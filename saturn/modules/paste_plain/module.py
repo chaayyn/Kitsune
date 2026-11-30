@@ -25,6 +25,8 @@ MAX_TYPED = 500
 #: L'historique ignore nos écritures pendant ce temps.
 PAUSE_SECONDS = 6
 HELPER_TIMEOUT = 15.0
+#: L'extension peut attendre la fin du raccourci et une appli lente, mais pas plus.
+SHELL_TIMEOUT = 15.0
 
 
 async def start_helper(*args: str, data: bytes | None = None) -> tuple[subprocess.Popen[bytes], dict[str, Any]]:
@@ -65,6 +67,7 @@ class PastePlainModule(Module):
     async def start(self) -> None:
         self._task: asyncio.Task[None] | None = None
         self._helper: subprocess.Popen[bytes] | None = None
+        self._answered = asyncio.Event()
 
     async def stop(self) -> None:
         if self._task is not None:
@@ -86,10 +89,12 @@ class PastePlainModule(Module):
             if not await self._shell_present():
                 raise ActionError("L'extension GNOME de Saturn est nécessaire pour coller en texte brut")
             await self._pause_history()
+            self._answered.clear()
             self.ctx.emit("paste-request", {
                 "delay": int(self.ctx.setting("restore_delay")),
                 "terminals": list(self.ctx.setting("terminals")),
             })
+            self._task = asyncio.get_running_loop().create_task(self._await_shell())
             return {"started": True}
         self._task = asyncio.get_running_loop().create_task(self._paste_here())
         return {"started": True}
@@ -112,10 +117,19 @@ class PastePlainModule(Module):
     @action()
     async def finished(self, params: dict[str, Any]) -> dict[str, Any]:
         """Compte rendu de l'extension GNOME."""
+        self._answered.set()
         self._emit_result(
             str(params.get("status", "error")), bool(params.get("restored", False)), str(params.get("message", ""))
         )
         return {}
+
+    async def _await_shell(self) -> None:
+        try:
+            await asyncio.wait_for(self._answered.wait(), SHELL_TIMEOUT)
+        except TimeoutError:
+            self._emit_result(
+                "error", False, "L'extension GNOME n'a pas répondu : déconnectez-vous puis reconnectez-vous."
+            )
 
     # -- X11 et Wayland hors GNOME ----------------------------------------------------------
 

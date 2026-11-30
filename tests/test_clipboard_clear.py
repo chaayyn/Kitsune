@@ -143,6 +143,10 @@ def test_real_lock_sleep_and_gnome_extension(bus, monkeypatch: pytest.MonkeyPatc
     try:
         wait_for_owner(connection)
         call_daemon(connection, "SetModuleEnabled", ("clipboard_clear", True), "(sb)")
+        notice = lambda: call_daemon(connection, "GetModule", ("clipboard_clear",), "(s)")[0]["notice"]  # noqa: E731
+        wait(lambda: "trop ancienne" in notice(), 6)  # l'extension ne s'est pas annoncée
+        call_daemon(connection, "CallAction", ("clipboard_clear", "hello", {}), "(ssa{sv})")
+        wait(lambda: notice() == "")
         wait(lambda: held() == ["sleep/delay"])  # la veille sera retenue le temps de vider
 
         test("Lock")
@@ -156,8 +160,10 @@ def test_real_lock_sleep_and_gnome_extension(bus, monkeypatch: pytest.MonkeyPatc
 
         # Une extension muette ne bloque pas la veille.
         ack[0] = False
+        events.clear()
         test("Sleep", GLib.Variant("(b)", (True,)))
         wait(lambda: held() == [], 4)
+        assert "cleared" not in [event for event, _ in events]  # jamais annoncé sans confirmation
         test("Sleep", GLib.Variant("(b)", (False,)))
         wait(lambda: held() == ["sleep/delay"])
 
@@ -166,8 +172,9 @@ def test_real_lock_sleep_and_gnome_extension(bus, monkeypatch: pytest.MonkeyPatc
         events.clear()
         time.sleep(0.2)
         test("Lock")
-        wait(lambda: ("cleared", {"reason": "lock"}) in events)
-        assert "clear" not in [event for event, _ in events]
+        time.sleep(0.5)
+        GLib.MainContext.default().iteration(False)
+        assert events == []
         name("RequestName")
         wait(lambda: "clear" in [event for event, _ in events])
     finally:

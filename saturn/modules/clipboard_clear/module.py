@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import time
 from typing import Any
 
@@ -16,6 +15,8 @@ from saturn.modules.clipboard_clear.watchers import PowerWatcher
 ECHO_SECONDS = 1.0
 #: Temps laissé à l'extension pour vider avant la veille.
 ACK_SECONDS = 1.5
+#: Temps laissé à l'extension pour s'annoncer.
+HELLO_SECONDS = 3.0
 
 
 class _Wl(backends.WlClipboardBackend):
@@ -39,9 +40,13 @@ class _Shell(backends.ClipboardBackend):
 
     name = "gnome-shell"
 
+    MISSING = "L'extension GNOME de Saturn est nécessaire (scripts/install.sh, puis reconnexion)."
+    OUTDATED = "Extension GNOME trop ancienne : déconnectez-vous puis reconnectez-vous."
+
     async def start(self) -> None:
         self.present = False
         self.pending = False
+        self._hello: asyncio.TimerHandle | None = None
         self.ack: asyncio.Event = asyncio.Event()
         self._watch = Gio.bus_watch_name(
             Gio.BusType.SESSION, backends.SHELL_BUS_NAME, Gio.BusNameWatcherFlags.NONE,
@@ -52,26 +57,40 @@ class _Shell(backends.ClipboardBackend):
         if getattr(self, "_watch", 0):
             Gio.bus_unwatch_name(self._watch)
             self._watch = 0
+        if self._hello is not None:
+            self._hello.cancel()
 
     def _appeared(self, *_args: Any) -> None:
         self.present = True
-        self.ctx.set_notice("")
+        # Une extension restée chargée d'une version précédente tient le nom sans savoir vider.
+        self._hello = asyncio.get_running_loop().call_later(
+            HELLO_SECONDS, lambda: self.ctx.set_notice(self.OUTDATED)
+        )
         if self.pending:
             self.pending = False
             self.ctx.emit("clear", {})
 
     def _vanished(self, *_args: Any) -> None:
         self.present = False
-        self.ctx.set_notice("L'extension GNOME de Saturn est nécessaire (scripts/install.sh, puis reconnexion).")
+        if self._hello is not None:
+            self._hello.cancel()
+        self.ctx.set_notice(self.MISSING)
+
+    def hello(self) -> None:
+        if self._hello is not None:
+            self._hello.cancel()
+        self.ctx.set_notice("")
 
     async def clear(self) -> None:
         self.ack.clear()
         if not self.present:
             self.pending = True
-            return
+            raise RuntimeError("extension GNOME absente, vidage fait à son retour")
         self.ctx.emit("clear", {})
-        with contextlib.suppress(TimeoutError):
+        try:
             await asyncio.wait_for(self.ack.wait(), ACK_SECONDS)
+        except TimeoutError:
+            raise RuntimeError("l'extension GNOME n'a pas confirmé") from None
 
 
 def make_backend(ctx, on_copy) -> backends.ClipboardBackend:
@@ -121,6 +140,13 @@ class ClipboardClearModule(Module):
     @action()
     async def clear(self, _params: dict[str, Any]) -> dict[str, Any]:
         await self._clear("user")
+        return {}
+
+    @action()
+    def hello(self, _params: dict[str, Any]) -> dict[str, Any]:
+        """L'extension GNOME sait vider le presse-papiers."""
+        if isinstance(self.backend, _Shell):
+            self.backend.hello()
         return {}
 
     @action()

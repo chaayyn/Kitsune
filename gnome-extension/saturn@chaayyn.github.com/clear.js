@@ -25,6 +25,7 @@ export class ClipboardClearer {
                 if (type === Meta.SelectionType.SELECTION_CLIPBOARD && source && !this._clearing)
                     this._call('touched');
             });
+            this._call('hello');
             this._load();
         } else if (!active && this._changedId) {
             selection.disconnect(this._changedId);

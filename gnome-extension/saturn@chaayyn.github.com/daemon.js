@@ -43,12 +43,14 @@ export class DaemonClient {
      * @param {(available: boolean) => void} handlers.onAvailableChanged
      * @param {(id: string, module: object) => void} handlers.onModuleChanged
      * @param {(id: string, event: string, data: object) => void} [handlers.onModuleEvent]
+     * @param {(id: string, key: string, value: any) => void} [handlers.onSettingChanged]
      */
-    constructor({onAvailableChanged, onModuleChanged, onModuleEvent}) {
+    constructor({onAvailableChanged, onModuleChanged, onModuleEvent, onSettingChanged}) {
         this.available = false;
         this._onAvailableChanged = onAvailableChanged;
         this._onModuleChanged = onModuleChanged;
         this._onModuleEvent = onModuleEvent;
+        this._onSettingChanged = onSettingChanged;
 
         this._watchId = Gio.bus_watch_name(Gio.BusType.SESSION, BUS_NAME,
             Gio.BusNameWatcherFlags.NONE,
@@ -66,6 +68,12 @@ export class DaemonClient {
             (_conn, _sender, _path, _iface, _signal, params) => {
                 const [id, event, data] = params.recursiveUnpack();
                 this._onModuleEvent?.(id, event, data);
+            });
+        this._settingId = Gio.DBus.session.signal_subscribe(BUS_NAME, INTERFACE,
+            'SettingChanged', OBJECT_PATH, null, Gio.DBusSignalFlags.NONE,
+            (_conn, _sender, _path, _iface, _signal, params) => {
+                const [id, key, value] = params.recursiveUnpack();
+                this._onSettingChanged?.(id, key, value);
             });
     }
 
@@ -152,7 +160,12 @@ export class DaemonClient {
         }
         this._onAvailableChanged = null;
         this._onModuleChanged = null;
+        if (this._settingId) {
+            Gio.DBus.session.signal_unsubscribe(this._settingId);
+            this._settingId = 0;
+        }
         this._onModuleEvent = null;
+        this._onSettingChanged = null;
     }
 }
 

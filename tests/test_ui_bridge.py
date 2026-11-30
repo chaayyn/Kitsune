@@ -527,3 +527,32 @@ def test_backend_color_picker_flow(qt_app, bus, monkeypatch) -> None:
         stop_process(fakes)
     pump(lambda: not backend.pickerAvailable and backend.pickerColors == [])
     client.close()
+
+
+@needs_dbus
+def test_backend_quick_actions(qt_app, bus, isolated_xdg) -> None:
+    address, connection = bus
+    client = DaemonClient(connection)
+    backend = Backend(client)
+    messages: list[tuple[str, str]] = []
+    backend.notify.connect(lambda message, level: messages.append((message, level)))
+    process = spawn_daemon(address)
+
+    def state(action_id: str):
+        return next((a for a in backend.quickActions if a["id"] == action_id), None)
+
+    try:
+        wait_for_owner(connection)
+        pump(lambda: state("dnd") is not None)
+        before = state("dnd")["active"]
+        backend.runQuick("dnd", False)
+        pump(lambda: state("dnd")["active"] is not before)
+        # Sans confirmation, la corbeille est refusée et le dit. (Jamais confirmée ici :
+        # ce démon verrait les vrais volumes montés.)
+        backend.runQuick("trash", False)
+        pump(lambda: bool(messages))
+        assert messages[-1][1] == "error" and "confirmation" in messages[-1][0]
+    finally:
+        assert stop_process(process) == 0, process.stderr.read()
+    pump(lambda: backend.quickActions == [])
+    client.close()

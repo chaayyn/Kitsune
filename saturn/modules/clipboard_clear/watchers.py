@@ -20,6 +20,17 @@ SCREENSAVERS = (
 )
 
 
+async def session_path(bus: Gio.DBusConnection) -> str:
+    """Session graphique de l'utilisateur (le démon, lui, peut tourner hors session)."""
+    reply = await dbus_async.call(bus, LOGIN, "/org/freedesktop/login1", MANAGER, "GetUser",
+                                  GLib.Variant("(u)", (os.getuid(),)), "(o)")
+    reply = await dbus_async.call(
+        bus, LOGIN, reply.unpack()[0], "org.freedesktop.DBus.Properties", "Get",
+        GLib.Variant("(ss)", ("org.freedesktop.login1.User", "Display")), "(v)",
+    )
+    return reply.unpack()[0][1]
+
+
 class PowerWatcher:
     """Prévient au verrouillage, et retient la veille le temps de ``on_sleep``."""
 
@@ -43,7 +54,7 @@ class PowerWatcher:
         try:
             system = await dbus_async.get_bus(Gio.BusType.SYSTEM)
             self._listen(system, LOGIN, MANAGER, "PrepareForSleep", None, self._sleep_signal)
-            path = await self._session_path(system)
+            path = await session_path(system)
             self._listen(system, LOGIN, SESSION, "Lock", path, lambda _p: self._on_lock())
             self._listen(system, LOGIN, "org.freedesktop.DBus.Properties", "PropertiesChanged", path,
                          lambda params: params.unpack()[1].get("LockedHint") and self._on_lock())
@@ -64,16 +75,6 @@ class PowerWatcher:
             sender, iface, member, path, None, Gio.DBusSignalFlags.NONE,
             lambda _c, _s, _p, _i, _m, params: callback(params),
         )))
-
-    async def _session_path(self, bus: Gio.DBusConnection) -> str:
-        """Session graphique de l'utilisateur (le démon, lui, peut tourner hors session)."""
-        reply = await dbus_async.call(bus, LOGIN, "/org/freedesktop/login1", MANAGER, "GetUser",
-                                      GLib.Variant("(u)", (os.getuid(),)), "(o)")
-        reply = await dbus_async.call(
-            bus, LOGIN, reply.unpack()[0], "org.freedesktop.DBus.Properties", "Get",
-            GLib.Variant("(ss)", ("org.freedesktop.login1.User", "Display")), "(v)",
-        )
-        return reply.unpack()[0][1]
 
     # -- veille ------------------------------------------------------------------------
 

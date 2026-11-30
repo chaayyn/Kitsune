@@ -106,6 +106,7 @@ class Backend(QObject):
     awakeChanged = Signal()
     cleaningChanged = Signal()
     pickerChanged = Signal()
+    quickChanged = Signal()
     notify = Signal(str, str)  # message, niveau ("error" ou "info")
 
     def __init__(self, client: DaemonClient, parent: QObject | None = None) -> None:
@@ -132,6 +133,8 @@ class Backend(QObject):
         self._colors: list[str] = []
         self._picking_from_panel = False
         self._picker_was_running = False
+        self._quick: list[dict[str, Any]] = []
+        self._quick_was_running = False
         # Filet de sécurité : si le démon ne dit plus rien, le voile tombe quand même.
         self._cleaning_safety = QTimer(self, singleShot=True)
         self._cleaning_safety.timeout.connect(lambda: self._set_cleaning({}))
@@ -307,6 +310,10 @@ class Backend(QObject):
     def pickerColors(self) -> list[str]:
         """Derniers prélèvements, du plus récent au plus ancien (HEX)."""
         return list(self._colors)
+
+    @Property("QVariantList", notify=quickChanged)
+    def quickActions(self) -> list[dict[str, Any]]:
+        return list(self._quick)
 
     @Property(bool, constant=True)
     def canPosition(self) -> bool:
@@ -509,6 +516,35 @@ class Backend(QObject):
         elif self._awake:
             self._awake = {}
             self.awakeChanged.emit()
+
+    # -- raccourcis rapides ----------------------------------------------------------------
+
+    @Slot()
+    def refreshQuick(self) -> None:
+        module = self._modules.module("quick_actions")
+        if not (self._connected and module and module["status"] == "running"):
+            if self._quick:
+                self._quick = []
+                self.quickChanged.emit()
+            return
+
+        def listed(result: dict[str, Any]) -> None:
+            self._quick = [dict(item) for item in result.get("actions", [])]
+            self.quickChanged.emit()
+
+        self.client.call_action("quick_actions", "list", {}, listed, None)
+
+    @Slot(str, bool)
+    def runQuick(self, action_id: str, confirm: bool) -> None:
+        params: dict[str, Any] = {"id": action_id}
+        if confirm:
+            params["confirm"] = True
+
+        def done(result: dict[str, Any]) -> None:
+            if result.get("message"):
+                self.notify.emit(str(result["message"]), "info")
+
+        self.client.call_action("quick_actions", "run", params, done, self._report)
 
     # -- pipette ------------------------------------------------------------------------
 
@@ -722,6 +758,8 @@ class Backend(QObject):
             self._reload_notes()
             if int(data.get("id", -1)) == self._current_note:
                 self._load_note(self._current_note)
+        elif module_id == "quick_actions" and event == "changed":
+            self.refreshQuick()
         elif module_id == "color_picker" and event == "picked":
             self._on_picked(data)
         elif module_id == "color_picker" and event == "history-changed":
@@ -750,6 +788,11 @@ class Backend(QObject):
         if awake != self._awake_was_running:
             self._awake_was_running = awake
             self._refresh_awake()
+        module = self._modules.module("quick_actions")
+        quick = bool(module and module["status"] == "running")
+        if quick != self._quick_was_running:
+            self._quick_was_running = quick
+            self.refreshQuick()
         picker = self.pickerAvailable
         if picker != self._picker_was_running:
             self._picker_was_running = picker

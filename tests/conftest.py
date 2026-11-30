@@ -13,7 +13,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from gi.repository import Gio, GLib
+# Avant tout usage de GSettings : les tests ne touchent jamais aux réglages du bureau.
+os.environ["GSETTINGS_BACKEND"] = "memory"
+
+from gi.repository import Gio, GLib  # noqa: E402
 
 from saturn import BUS_NAME, INTERFACE, OBJECT_PATH
 from saturn.config import Config
@@ -212,6 +215,7 @@ def spawn_daemon(address: str, *args: str) -> subprocess.Popen[str]:
     )
     # Bus système = bus de test, sauf si le test en fournit un : rien ne touche au vrai système.
     env.setdefault("DBUS_SYSTEM_BUS_ADDRESS", address)
+    env["GSETTINGS_BACKEND"] = "memory"
     return subprocess.Popen(
         [sys.executable, "-m", "saturn", "--verbose", *args],
         env=env,

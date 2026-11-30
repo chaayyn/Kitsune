@@ -136,7 +136,7 @@ ColumnLayout {
     Card {
         visible: pages.page === "app:about"
         InfoRow { first: true; label: "Licence"; value: "GPL-3.0-or-later" }
-        InfoRow { label: "Icônes"; value: "Saturn" }
+        InfoRow { label: "Icônes"; value: "Lucide (ISC)" }
         InfoRow { label: "Polices"; value: "Space Grotesk, JetBrains Mono (OFL)" }
     }
 

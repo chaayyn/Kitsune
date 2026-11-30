@@ -29,7 +29,6 @@ class ClipboardModule(Module):
     async def start(self) -> None:
         self.store = ClipboardStore(self.ctx.database().connection, self.ctx.data_dir / "images")
         self._tasks: set[asyncio.Task[Any]] = set()
-        self._clear_timer: asyncio.TimerHandle | None = None
         self._paused_until = 0.0
         self.backend = backends.make_backend(self.ctx, self._on_content)
         self.ctx.log.info("Presse-papiers suivi via %s", self.backend.name)
@@ -37,8 +36,6 @@ class ClipboardModule(Module):
         self._prune()
 
     async def stop(self) -> None:
-        if self._clear_timer is not None:
-            self._clear_timer.cancel()
         for task in list(self._tasks):
             task.cancel()
         for task in list(self._tasks):
@@ -71,7 +68,6 @@ class ClipboardModule(Module):
             if reason:
                 self.ctx.log.info("Copie ignorée : %s", reason)
                 self.ctx.emit("ignored", {"reason": reason})
-                self._schedule_clear()
                 return
         if content.kind == "image" and not settings["store_images"]:
             return
@@ -93,25 +89,6 @@ class ClipboardModule(Module):
         added = self.store.add(content)
         self._prune()
         self.ctx.emit("history-changed", {"id": added.id, "new": added.new})
-        self._schedule_clear()
-
-    def _schedule_clear(self) -> None:
-        if self._clear_timer is not None:
-            self._clear_timer.cancel()
-            self._clear_timer = None
-        seconds = self.ctx.settings["clear_after"]
-        if seconds <= 0:
-            return
-        loop = asyncio.get_running_loop()
-
-        def clear() -> None:
-            self._clear_timer = None
-            task = asyncio.ensure_future(self.backend.clear())
-            self._tasks.add(task)
-            task.add_done_callback(self._tasks.discard)
-            task.add_done_callback(self._log_failure)
-
-        self._clear_timer = loop.call_later(seconds, clear)
 
     def _prune(self) -> int:
         settings = self.ctx.settings
@@ -168,7 +145,6 @@ class ClipboardModule(Module):
         await self.backend.write(content)
         self.store.touch(entry_id)
         self.ctx.emit("history-changed", {"id": entry_id, "new": False})
-        self._schedule_clear()
         return {"copied": True}
 
     @action()

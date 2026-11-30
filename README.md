@@ -25,6 +25,7 @@ gnome-extension/saturn@chaayyn.github.com (GNOME Shell 50+, GJS)
 ├── indicator.js    menu ancré : modules, interrupteurs, état du démon
 ├── awake.js        « Rester éveillé » en tête du menu : interrupteur et durées
 ├── cleaning.js     voile du mode nettoyage (prise modale du Shell)
+├── clear.js        vidage automatique : signale les copies, vide au verrouillage
 ├── paste.js        coller en texte brut (lecture, Ctrl+V, restauration)
 ├── tools.js        tuiles Pipette / Nettoyage et nuancier du menu
 ├── clipboard.js    relais du presse-papiers sous GNOME Wayland
@@ -91,11 +92,21 @@ Historique local du presse-papiers : texte, images et fichiers copiés, avec rec
 
 - **Fenêtre d'historique** : `Super+Maj+V` sous GNOME (raccourci de l'extension), sinon `saturn --clipboard` à lier à un raccourci de son bureau, ou le menu de l'icône. Saisir pour chercher, `↑↓` pour naviguer, `Entrée` pour recopier, `Ctrl+P` pour épingler, `Ctrl+Suppr` pour supprimer.
 - **Secrets ignorés** : contenus marqués par un gestionnaire de mots de passe (KeePassXC…), clés privées, jetons GitHub / GitLab / Slack, clés AWS, Google, Stripe, clés d'API `sk-…`, JWT.
-- **Réglages** : nombre d'éléments et durée de conservation (les favoris ne sont jamais supprimés), images et fichiers on/off, nettoyage automatique des liens copiés (via Clean URL), vidage du presse-papiers après un délai.
+- **Réglages** : nombre d'éléments et durée de conservation (les favoris ne sont jamais supprimés), images et fichiers on/off, nettoyage automatique des liens copiés (via Clean URL).
 - **Selon le bureau** : sous GNOME Wayland, seule l'extension peut lire le presse-papiers, elle relaie donc les copies au démon. Sous KDE, Hyprland, Sway… c'est `wl-paste` / `wl-copy` (paquet `wl-clipboard`). Sous X11, c'est Gtk 3.
 - **Stockage** : `~/.local/share/saturn/modules/clipboard.db` et les images dans `~/.local/share/saturn/modules/clipboard/images/`, lisibles par vous seul.
 
 Actions : `push`, `list`, `get`, `copy`, `pin`, `delete`, `clear`. Évènements : `history-changed`, `ignored`, `link-cleaned`, `write` (écriture demandée à l'extension GNOME).
+
+### Vidage automatique
+
+Vide le presse-papiers du système après un délai (60 s, réglable, 0 = jamais), au verrouillage et à la mise en veille. L'historique n'est jamais touché, et le contenu des copies n'est pas lu. Désactivé par défaut ; fonctionne avec ou sans l'historique.
+
+- **GNOME Wayland** : l'extension vide à la demande du démon. GNOME la désactive en verrouillant, elle vide donc juste avant ; un vidage demandé pendant le verrouillage est fait à son retour.
+- **Ailleurs** : `wl-paste --watch` / `wl-copy --clear` sous Wayland, Gtk 3 sous X11.
+- **Verrouillage et veille** : systemd-logind (`LockedHint`, `Lock`, `PrepareForSleep`) et `org.freedesktop.ScreenSaver` ; la veille est retenue au plus 1,5 s, le temps de vider.
+
+Actions : `clear`, `status`, `touched` et `cleared` (extension). Évènements : `clear`, `cleared`.
 
 ### Coller en texte brut
 

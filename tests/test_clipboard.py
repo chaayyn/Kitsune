@@ -218,20 +218,6 @@ def test_settings_disable_images_and_clean_links(clip_manager: ModuleManager, ru
     run(scenario())
 
 
-def test_clear_after_delay(clip_manager: ModuleManager, run) -> None:
-    async def scenario():
-        await clip_manager.start()
-        clip_manager.set_setting("clipboard", "clear_after", 1)
-        await clip_manager.set_enabled("clipboard", True)
-        await clip_manager.call_action("clipboard", "push", {"text": "éphémère"})
-        await asyncio.sleep(1.3)
-        cleared = FakeBackend.instances[-1].cleared
-        await clip_manager.stop()
-        return cleared
-
-    assert run(scenario()) == 1
-
-
 def test_wl_clipboard_is_only_required_outside_gnome(isolated_xdg, monkeypatch) -> None:
     monkeypatch.setenv("PATH", "/nonexistent")
     registry = Registry()

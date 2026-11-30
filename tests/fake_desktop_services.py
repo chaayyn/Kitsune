@@ -37,6 +37,10 @@ XML = """
       <arg type="s" direction="in"/><arg type="s" direction="in"/>
       <arg type="h" direction="out"/>
     </method>
+    <method name="GetUser"><arg type="u" direction="in"/><arg type="o" direction="out"/></method>
+  </interface>
+  <interface name="org.freedesktop.login1.User">
+    <property name="Display" type="(so)" access="read"/>
   </interface>
   <interface name="org.freedesktop.UPower">
     <property name="OnBattery" type="b" access="read"/>
@@ -64,6 +68,8 @@ XML = """
     <method name="SetBattery">
       <arg type="b" direction="in"/><arg type="d" direction="in"/>
     </method>
+    <method name="Sleep"><arg type="b" direction="in"/></method>
+    <method name="Lock"/>
   </interface>
 </node>
 """
@@ -97,6 +103,8 @@ def on_call(conn, _sender, path, interface, method, params, invocation) -> None:
     elif interface == "org.freedesktop.ScreenSaver" and method == "UnInhibit":
         state["screensaver"].pop(str(args[0]), None)
         invocation.return_value(None)
+    elif interface == "org.freedesktop.login1.Manager" and method == "GetUser":
+        invocation.return_value(GLib.Variant("(o)", ("/org/freedesktop/login1/user/fake",)))
     elif interface == "org.freedesktop.login1.Manager":
         what, _who, _why, mode = args
         if "handle-lid-switch" in what and os.environ.get("FAKE_LOGIND_REFUSE_LID"):
@@ -152,6 +160,15 @@ def on_call(conn, _sender, path, interface, method, params, invocation) -> None:
         GLib.timeout_add(150, respond)  # l'utilisateur vise
     elif interface == "org.saturn.Test1" and method == "State":
         invocation.return_value(GLib.Variant("(s)", (json.dumps(state),)))
+    elif interface == "org.saturn.Test1" and method == "Sleep":
+        conn.emit_signal(None, "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "PrepareForSleep",
+                         GLib.Variant("(b)", args))
+        invocation.return_value(None)
+    elif interface == "org.saturn.Test1" and method == "Lock":
+        conn.emit_signal(None, "/org/freedesktop/login1/session/fake", "org.freedesktop.DBus.Properties",
+                         "PropertiesChanged", GLib.Variant("(sa{sv}as)", (
+                             "org.freedesktop.login1.Session", {"LockedHint": GLib.Variant("b", True)}, [])))
+        invocation.return_value(None)
     elif interface == "org.saturn.Test1" and method == "SetBattery":
         battery["on_battery"], battery["percentage"] = args
         for obj, prop_iface, name, value in (
@@ -167,6 +184,8 @@ def on_call(conn, _sender, path, interface, method, params, invocation) -> None:
 
 
 def on_get(_conn, _sender, _path, _interface, prop):
+    if prop == "Display":
+        return GLib.Variant("(so)", ("2", "/org/freedesktop/login1/session/fake"))
     if prop == "OnBattery":
         return GLib.Variant("b", battery["on_battery"])
     return GLib.Variant("d", battery["percentage"])
@@ -178,6 +197,7 @@ def main() -> None:
     objects = [
         ("/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver"),
         ("/org/freedesktop/login1", "org.freedesktop.login1.Manager"),
+        ("/org/freedesktop/login1/user/fake", "org.freedesktop.login1.User"),
         ("/org/freedesktop/UPower", "org.freedesktop.UPower"),
         ("/org/freedesktop/UPower/devices/DisplayDevice", "org.freedesktop.UPower.Device"),
         ("/org/saturn/Test", "org.saturn.Test1"),

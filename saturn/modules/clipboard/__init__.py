@@ -52,14 +52,5 @@ MANIFEST = ModuleInfo(
             "Nettoyer les liens copiés",
             "Retire le pistage des liens dès la copie (module Clean URL requis).",
         ),
-        Setting(
-            "clear_after",
-            SettingType.INT,
-            0,
-            "Vider le presse-papiers après (secondes)",
-            "0 = jamais. L'historique est conservé.",
-            minimum=0,
-            maximum=3600,
-        ),
     ),
 )

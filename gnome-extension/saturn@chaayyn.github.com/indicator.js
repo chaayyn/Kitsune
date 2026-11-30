@@ -17,6 +17,7 @@ import {MODULE_ID as PASTE_ID, PlainPaster} from './paste.js';
 import {ToolsItem, swatchIcon} from './tools.js';
 
 const PICKER_ID = 'color_picker';
+import {ClipboardClearer, MODULE_ID as CLEAR_ID} from './clear.js';
 import {ClipboardBridge} from './clipboard.js';
 import {DaemonClient, openClipboard, openScratchpad, openSettings} from './daemon.js';
 
@@ -200,10 +201,12 @@ class SaturnIndicator extends PanelMenu.Button {
         this._clipboard = new ClipboardBridge();
         this._cleaning = new CleaningOverlay(() => this._exitCleaning());
         this._paster = new PlainPaster(() => this._client);
+        this._clearer = new ClipboardClearer(() => this._client);
         this._client = new DaemonClient({
             onAvailableChanged: available => this._onAvailableChanged(available),
             onModuleChanged: (id, module) => this._upsert(module),
             onModuleEvent: (id, event, data) => this._onModuleEvent(id, event, data),
+            onSettingChanged: (id, key, value) => id === CLEAR_ID && this._clearer?.settingChanged(key, value),
         });
         this._sync();
 
@@ -403,6 +406,11 @@ class SaturnIndicator extends PanelMenu.Button {
     _onModuleEvent(id, event, data) {
         if (id === PICKER_ID) {
             this._onPickerEvent(event, data);
+            return;
+        }
+        if (id === CLEAR_ID) {
+            if (event === 'clear')
+                this._clearer?.clear();
             return;
         }
         if (id === PASTE_ID) {
@@ -605,6 +613,9 @@ class SaturnIndicator extends PanelMenu.Button {
         const notes = this._items.get('scratchpad')?.module;
         this._notesButton.visible = online && notes !== undefined && moduleStatus(notes) === 'running';
         this._clipboard?.setActive(clipboardOn && this._environment.session === 'wayland');
+        const clearer = this._items.get(CLEAR_ID)?.module;
+        this._clearer?.setActive(online && clearer !== undefined && moduleStatus(clearer) === 'running' &&
+            this._environment.session === 'wayland');
         const cleaning = this._items.get(CLEANING_ID)?.module;
         const cleaningOn = online && cleaning !== undefined && moduleStatus(cleaning) === 'running';
         const picker = this._items.get(PICKER_ID)?.module;
@@ -630,6 +641,8 @@ class SaturnIndicator extends PanelMenu.Button {
         }
         this._clipboard?.destroy();
         this._clipboard = null;
+        this._clearer?.destroy();  // avant le client : il peut encore prévenir le démon
+        this._clearer = null;
         this._cleaning?.destroy();
         this._cleaning = null;
         this._paster?.destroy();

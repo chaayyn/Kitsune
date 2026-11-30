@@ -206,6 +206,8 @@ class SettingsModel(_RoleModel):
     def load(self, schema: Iterable[Mapping[str, Any]], values: Mapping[str, Any]) -> None:
         rows = []
         for entry in schema:
+            if entry.get("hidden"):
+                continue
             key = str(entry["key"])
             default = entry.get("default")
             value = values.get(key, default)

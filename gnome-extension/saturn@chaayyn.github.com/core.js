@@ -253,6 +253,7 @@ export class Core extends Signals.EventEmitter {
         else if (!before)
             this._load(module.id);
         this._syncBridges();
+        this._load('island');  // son catalogue dépend des modules actifs
         this._changed(module.id);
     }
 

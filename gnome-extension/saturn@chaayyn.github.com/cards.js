@@ -159,9 +159,10 @@ const TILES = [
 
 export class MonitorGrid {
     /** @param {number} width largeur utile, pour répartir les tuiles par rangées */
-    constructor(core, {compact = false} = {}) {
+    constructor(core, {compact = false, onBuilt = null} = {}) {
         this._core = core;
         this._compact = compact;
+        this._onBuilt = onBuilt;
         this._tiles = new Map();
         this._busy = false;
         this.actor = column(compact ? 'saturn-monitor saturn-monitor-compact' : 'saturn-monitor');
@@ -206,6 +207,7 @@ export class MonitorGrid {
             first = false;
             this.actor.add_child(line);
         }
+        this._onBuilt?.();
     }
 
     _tile([key, iconName, name, , bar, sub]) {

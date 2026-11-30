@@ -12,11 +12,15 @@ Window {
     property string tab: ""
     readonly property var allTabs: [
         { id: "awake", icon: "moon", title: "Rester éveillé", modules: ["keep_awake"], source: "AwakeSection.qml" },
+        { id: "display", icon: "sun", title: "Écran", modules: ["brightness"], source: "DisplaySection.qml", state: "brightness" },
+        { id: "sound", icon: "volume", title: "Son", modules: ["audio", "media"], source: "SoundSection.qml" },
+        { id: "system", icon: "cpu", title: "Système", modules: ["monitor"], source: "SystemSection.qml", bare: true },
         { id: "clipboard", icon: "clipboard", title: "Presse-papiers", modules: ["clipboard", "paste_plain", "clipboard_clear"], source: "ClipboardSection.qml" },
         { id: "tools", icon: "wrench", title: "Outils", modules: ["color_picker", "cleaning", "scratchpad"], source: "ToolsSection.qml" },
         { id: "quick", icon: "toggles", title: "Raccourcis rapides", modules: ["quick_actions"], source: "QuickSection.qml" }
     ]
-    readonly property var tabs: allTabs.filter(t => t.modules.some(m => Saturn.running(m, Saturn.modulesRevision)))
+    readonly property var tabs: allTabs.filter(t => t.modules.some(m => Saturn.running(m, Saturn.modulesRevision))
+                                                        && (!t.state || Saturn.state(t.state, Saturn.statesRevision).available === true))
     readonly property var current: tabs.find(t => t.id === tab) || tabs[0] || null
 
     width: 344
@@ -146,7 +150,9 @@ Window {
             }
             Card {
                 visible: Saturn.connected && panel.current !== null
-                padding: 11
+                padding: panel.current && panel.current.bare ? 0 : 11
+                color: panel.current && panel.current.bare ? "transparent" : Theme.surface
+                border.width: panel.current && panel.current.bare ? 0 : 1
                 Loader {
                     id: loader
                     Layout.fillWidth: true

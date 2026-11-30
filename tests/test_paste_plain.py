@@ -102,6 +102,18 @@ def test_nothing_to_paste(wl: Path) -> None:
 # -- GNOME : la demande part à l'extension, et seulement si elle est là ------------------------
 
 
+def test_a_silent_extension_is_reported(env, monkeypatch) -> None:
+    from saturn.modules.paste_plain import module
+
+    async def present(_self) -> bool:
+        return True
+
+    monkeypatch.setattr(module, "SHELL_TIMEOUT", 0.1)
+    monkeypatch.setattr(module.PastePlainModule, "_shell_present", present)
+    result = _paste(env)
+    assert result["status"] == "error" and "reconnectez-vous" in result["message"]
+
+
 @needs_dbus
 def test_gnome_delegates_to_the_extension(bus) -> None:
     address, connection = bus

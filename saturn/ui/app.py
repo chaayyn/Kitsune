@@ -66,6 +66,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--action", metavar="ID",
         help="raccourci rapide : dark_theme, dnd, night_light, mic_mute, lock, eject",
     )
+    parser.add_argument("--call", metavar="MODULE.ACTION", help="appeler une action sans paramètre (ex. audio.next_output)")
     parser.add_argument("--paste-plain", action="store_true", help="coller en texte brut dans l'appli active")
     parser.add_argument("--pick", action="store_true", help="prélever une couleur à l'écran")
     parser.add_argument("-v", "--verbose", action="store_true", help="journal détaillé")
@@ -293,6 +294,10 @@ def main(argv: list[str] | None = None) -> int:
             session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
             return 0 if daemon_action(session, module_id, action_name) else 1
 
+    if args.call:
+        module_id, _, action_name = args.call.partition(".")
+        session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        return 0 if daemon_action(session, module_id, action_name) else 1
     if args.action:
         session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         params = {"id": GLib.Variant("s", args.action)}

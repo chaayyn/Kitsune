@@ -26,5 +26,10 @@
       <summary>Raccourci de l'îlot</summary>
       <description>Ouvre ou ferme l'îlot.</description>
     </key>
+    <key name="next-output" type="as">
+      <default><![CDATA[['<Super><Shift>o']]]></default>
+      <summary>Sortie audio suivante</summary>
+      <description>Passe à la sortie audio suivante.</description>
+    </key>
   </schema>
 </schemalist>

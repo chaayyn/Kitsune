@@ -93,7 +93,7 @@ AWAKE_STOP_MESSAGES = {
 #: Modules dont l'état est gardé ici : (action de lecture, évènement qui le change).
 STATES = {
     "media": ("status", "changed"),
-    "audio": ("status", ""),
+    "audio": ("status", "changed"),
     "brightness": ("status", ""),
     "monitor": ("sample", ""),
     "island": ("layout", "changed"),
@@ -105,6 +105,7 @@ SHORTCUTS = (
     ("paste-text", "Coller en texte brut", "Super + Alt + V", "saturn --paste-plain"),
     ("note", "Bloc-notes", "Super + Maj + N", "saturn --scratchpad"),
     ("pipette", "Pipette", "Super + Maj + C", "saturn --pick"),
+    ("speaker", "Sortie audio suivante", "Super + Maj + O", "saturn --call audio.next_output"),
     ("island", "Îlot", "Super + Maj + I", "saturn --island"),
     ("sparkles", "Mode nettoyage", "", "saturn --clean"),
 )
@@ -152,6 +153,7 @@ class Backend(QObject):
         self._current_note = -1
         self._note_font = 14
         self._saving = 0
+        self._edits = 0
         self._origin = f"ui-{os.getpid()}"
         self._pad_was_active = False
         self._awake: dict[str, Any] = {}
@@ -392,7 +394,7 @@ class Backend(QObject):
     def act(self, module_id: str, action_name: str, params: dict[str, Any]) -> None:
         """Action dont la réponse est le nouvel état (curseurs), ou sans réponse utile."""
         def done(result: dict[str, Any]) -> None:
-            if action_name in {"set", "place", "remove", "reset"}:
+            if action_name in {"set", "select", "route", "prefer_mic", "next_output", "place", "remove", "reset"}:
                 self._set_state(module_id, result)
 
         self.client.call_action(module_id, action_name, dict(params), done, self._report)
@@ -620,6 +622,7 @@ class Backend(QObject):
     @Slot(int, str)
     def saveNote(self, note_id: int, body: str) -> None:
         self._saving += 1
+        self._edits += 1
         self.scratchpadStateChanged.emit()
 
         def finished(_result: Any = None) -> None:
@@ -680,8 +683,11 @@ class Backend(QObject):
             self.noteLoaded.emit(-1, "")
             return
 
+        edits = self._edits
+
         def got(result: dict[str, Any]) -> None:
-            if note_id == self._current_note:
+            # Une lecture partie avant la dernière frappe ne doit pas l'effacer.
+            if note_id == self._current_note and edits == self._edits:
                 self.noteLoaded.emit(note_id, str(result["note"].get("body", "")))
 
         self.client.call_action("scratchpad", "get", {"id": note_id}, got, self._report)

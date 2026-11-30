@@ -11,7 +11,7 @@ import {ClipboardClearer, MODULE_ID as CLEAR} from './clear.js';
 import {ClipboardBridge} from './clipboard.js';
 import {DaemonClient, openClipboard, openScratchpad, openSettings} from './daemon.js';
 import {MODULE_ID as PASTE, PlainPaster} from './paste.js';
-import {swatchIcon} from './ui.js';
+import {gicon, swatchIcon} from './ui.js';
 
 const STOP_MESSAGES = {
     timer: 'Durée écoulée : la mise en veille est de nouveau permise.',
@@ -278,6 +278,9 @@ export class Core extends Signals.EventEmitter {
             this._paster?.run(data).catch(error => logError(error, 'Saturn : collage en texte brut'));
         } else if (id === PASTE && event === 'pasted' && data.message) {
             Main.notify('Saturn', data.message);
+        } else if (id === 'audio' && event === 'selected') {
+            Main.osdWindowManager.showOne(Main.layoutManager.primaryIndex,
+                gicon(data.kind === 'input' ? 'mic' : 'speaker', '#ffffff'), data.label, null);
         } else if (id === 'color_picker' && event === 'picked') {
             this._onPicked(data);
         } else if (id === 'keep_awake' && STOP_MESSAGES[data.reason]) {

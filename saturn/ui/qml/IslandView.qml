@@ -13,7 +13,7 @@ Item {
     property real reveal: 1
     readonly property var layout: Saturn.state("island", Saturn.statesRevision)
     readonly property var items: layout.items || []
-    readonly property var widths: ({ home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532 })
+    readonly property var widths: ({ home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440 })
     readonly property int buttonSize: 44
     readonly property int gap: 10
     readonly property int side: buttonSize + gap
@@ -86,7 +86,7 @@ Item {
         Loader {
             id: loader
             width: parent.width
-            sourceComponent: ({ home: homePage, media: mediaPage, system: systemPage, tools: toolsPage, clipboard: clipboardPage, panel: panelPage })[view.page]
+            sourceComponent: ({ home: homePage, media: mediaPage, system: systemPage, tools: toolsPage, clipboard: clipboardPage, panel: panelPage, mixer: mixerPage })[view.page]
         }
     }
 
@@ -176,7 +176,6 @@ Item {
                 Layout.leftMargin: 14
                 Layout.rightMargin: 16
                 spacing: 16
-                Timer { interval: 1500; repeat: true; running: !view.editing; triggeredOnStart: true; onTriggered: Saturn.loadState("audio") }
                 Component.onCompleted: Saturn.loadState("brightness")
                 Repeater {
                     model: view.layout.sliders || []
@@ -220,6 +219,15 @@ Item {
             Item { implicitHeight: 24 }
             MediaCard { art: 92; Layout.leftMargin: 14; Layout.rightMargin: 14 }
             LevelSlider { Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 16; Layout.bottomMargin: 18; kind: "volume" }
+        }
+    }
+    Component {
+        id: mixerPage
+        ColumnLayout {
+            spacing: 8
+            LevelSlider { Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 16; Layout.topMargin: 38; kind: "volume" }
+            DeviceList { Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14; kind: "output" }
+            MixerList { Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 16; Layout.bottomMargin: 18 }
         }
     }
     Component {

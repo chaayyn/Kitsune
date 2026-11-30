@@ -36,6 +36,7 @@ export default class SaturnExtension extends Extension {
             'scratchpad': () => this._core.open('scratchpad'),
             'color-picker': () => this._core.pickColor(),
             'island': () => this._island.toggle(),
+            'next-output': () => this._core.call('audio', 'next_output'),
             'paste-plain': () => this._core.pastePlain(),
         };
         for (const [key, run] of Object.entries(this._keys)) {

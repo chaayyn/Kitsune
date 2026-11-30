@@ -7,6 +7,8 @@ ColumnLayout {
 
     readonly property string page: Saturn.currentPage
     readonly property var module: Saturn.currentModule
+    // Modules dont la page a un contenu à eux, au-dessus des réglages.
+    readonly property var special: ({ island: "IslandEditor.qml", audio: "AudioSettings.qml" })
     readonly property bool isModule: !page.startsWith("app:")
 
     spacing: 22
@@ -177,8 +179,8 @@ ColumnLayout {
     Loader {
         Layout.fillWidth: true
         visible: active
-        active: pages.page === "island" && pages.module.status === "running"
-        sourceComponent: Component { IslandEditor {} }
+        active: pages.module.status === "running" && pages.special[pages.page] !== undefined
+        source: active ? pages.special[pages.page] : ""
     }
     Card {
         visible: pages.isModule && Saturn.settings.count > 0

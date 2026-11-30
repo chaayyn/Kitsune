@@ -13,7 +13,7 @@ Item {
     property real reveal: 1
     readonly property var layout: Saturn.state("island", Saturn.statesRevision)
     readonly property var items: layout.items || []
-    readonly property var widths: ({ home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440 })
+    readonly property var widths: ({ home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440, timer: 408 })
     readonly property int buttonSize: 44
     readonly property int gap: 10
     readonly property int side: buttonSize + gap
@@ -31,6 +31,7 @@ Item {
     function active(item) {
         if (item.kind === "awake") return Saturn.awakeActive
         if (item.kind === "mute") return Saturn.state("audio", Saturn.statesRevision).muted === true
+        if (item.kind === "page") return item.target === "timer" && Saturn.state("timer", Saturn.statesRevision).running === true
         if (item.kind === "quick") { const a = Saturn.quickActions.find(q => q.id === item.target); return a ? a.active : false }
         return false
     }
@@ -86,7 +87,7 @@ Item {
         Loader {
             id: loader
             width: parent.width
-            sourceComponent: ({ home: homePage, media: mediaPage, system: systemPage, tools: toolsPage, clipboard: clipboardPage, panel: panelPage, mixer: mixerPage })[view.page]
+            sourceComponent: ({ home: homePage, media: mediaPage, system: systemPage, tools: toolsPage, clipboard: clipboardPage, panel: panelPage, mixer: mixerPage, timer: timerPage })[view.page]
         }
     }
 
@@ -228,6 +229,12 @@ Item {
             LevelSlider { Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 16; Layout.topMargin: 38; kind: "volume" }
             DeviceList { Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14; kind: "output" }
             MixerList { Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 16; Layout.bottomMargin: 18 }
+        }
+    }
+    Component {
+        id: timerPage
+        ColumnLayout {
+            TimerCard { Layout.fillWidth: true; Layout.margins: 14; Layout.topMargin: 38; Layout.bottomMargin: 18 }
         }
     }
     Component {

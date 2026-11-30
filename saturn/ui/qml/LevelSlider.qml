@@ -73,7 +73,9 @@ RowLayout {
             border.color: Theme.accent
             clip: true
             Behavior on height { NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } }
-            Rectangle { height: parent.height; radius: height / 2; width: Math.max(level.value > 0 ? height : 0, parent.width * level.value / level.maximum); color: level.value > 1 ? "#FF9F43" : Theme.text }
+            Rectangle { height: parent.height; radius: height / 2; width: Math.max(level.value > 0 ? height : 0, parent.width * level.value / level.maximum); color: Theme.text
+                Rectangle { visible: level.value > 1; x: track.width / level.maximum; width: parent.width - x; height: parent.height; topRightRadius: height / 2; bottomRightRadius: height / 2; color: "#FF9F43" }
+            }
             Rectangle { visible: level.maximum > 1; x: parent.width / level.maximum; width: 1; height: parent.height; color: Qt.rgba(0, 0, 0, 0.6) }
         }
         MouseArea {

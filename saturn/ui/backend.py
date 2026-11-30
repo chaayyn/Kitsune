@@ -96,7 +96,16 @@ STATES = {
     "audio": ("status", "changed"),
     "brightness": ("status", ""),
     "monitor": ("sample", ""),
+    "timer": ("status", "changed"),
     "island": ("layout", "changed"),
+}
+
+#: Actions qui rendent le nouvel état de leur module.
+STATE_ACTIONS = {
+    "audio": {"set", "select", "route", "prefer_mic", "next_output"},
+    "brightness": {"set"},
+    "island": {"place", "remove", "reset"},
+    "timer": {"start", "pause", "resume", "add", "stop", "sw_toggle", "sw_lap", "sw_reset"},
 }
 
 #: Raccourcis de l'extension GNOME (schéma GSettings) et commandes équivalentes.
@@ -394,7 +403,7 @@ class Backend(QObject):
     def act(self, module_id: str, action_name: str, params: dict[str, Any]) -> None:
         """Action dont la réponse est le nouvel état (curseurs), ou sans réponse utile."""
         def done(result: dict[str, Any]) -> None:
-            if action_name in {"set", "select", "route", "prefer_mic", "next_output", "place", "remove", "reset"}:
+            if action_name in STATE_ACTIONS.get(module_id, ()):
                 self._set_state(module_id, result)
 
         self.client.call_action(module_id, action_name, dict(params), done, self._report)

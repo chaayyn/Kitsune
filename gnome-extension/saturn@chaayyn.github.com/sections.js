@@ -6,6 +6,7 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {DeviceChips, LevelSlider, MediaCard, MicLevel, Mixer, MonitorGrid} from './cards.js';
+import {TimerSection} from './timer.js';
 import {COLORS, EASE, Toggle, button, clockTime, column, duration, icon, label, row, wrapped} from './ui.js';
 
 const separator = () => new St.Widget({style_class: 'saturn-separator', x_expand: true});
@@ -407,6 +408,7 @@ export const SECTIONS = [
         shown: core => ['display', 'keyboard'].some(kind => LevelSlider.available(core, kind)), Section: DisplaySection},
     {id: 'sound', icon: 'volume', title: 'Son', modules: ['audio', 'media'], Section: SoundSection},
     {id: 'system', icon: 'cpu', title: 'Système', modules: ['monitor'], Section: SystemSection},
+    {id: 'timer', icon: 'timer', title: 'Minuteur', modules: ['timer'], Section: TimerSection},
     {id: 'clipboard', icon: 'clipboard', title: 'Presse-papiers',
         modules: ['clipboard', 'paste_plain', 'clipboard_clear'], Section: ClipboardSection},
     {id: 'tools', icon: 'wrench', title: 'Outils', modules: ['color_picker', 'cleaning', 'scratchpad'],

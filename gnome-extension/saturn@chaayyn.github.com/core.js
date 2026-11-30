@@ -27,6 +27,7 @@ const STATES = {
     media: ['status', 'changed'],
     audio: ['status', 'changed'],
     brightness: ['status', 'changed'],
+    timer: ['status', 'changed'],
     island: ['layout', 'changed'],
 };
 

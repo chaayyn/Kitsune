@@ -21,9 +21,13 @@ const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 
-function getContent(clipboard, mime) {
+// St libère les octets dès la fin du rappel : GJS n'en garde pas de référence. Les
+// lire plus tard (après un await) plante GNOME Shell. On copie donc tout de suite.
+/** @returns {Promise<Uint8Array|null>} une copie, sûre à garder */
+export function getContent(clipboard, mime) {
     return new Promise(resolve =>
-        clipboard.get_content(St.ClipboardType.CLIPBOARD, mime, (_c, bytes) => resolve(bytes)));
+        clipboard.get_content(St.ClipboardType.CLIPBOARD, mime, (_c, bytes) =>
+            resolve(bytes ? Uint8Array.from(bytes.toArray()) : null)));
 }
 
 function getText(clipboard) {
@@ -96,12 +100,12 @@ export class ClipboardBridge {
             const bytes = await getContent(clipboard, URI_LIST);
             if (!bytes)
                 return;
-            params.uris = new GLib.Variant('s', decoder.decode(bytes.toArray()));
+            params.uris = new GLib.Variant('s', decoder.decode(bytes));
         } else if (this._storeImages && image) {
             const bytes = await getContent(clipboard, image);
-            if (!bytes || bytes.get_size() === 0 || bytes.get_size() > MAX_IMAGE_BYTES)
+            if (!bytes || bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES)
                 return;
-            params.image = GLib.Variant.new_from_bytes(new GLib.VariantType('ay'), bytes, true);
+            params.image = GLib.Variant.new_from_bytes(new GLib.VariantType('ay'), new GLib.Bytes(bytes), true);
             params.mime = new GLib.Variant('s', image);
         } else if (TEXT_MIMES.some(mime => mimes.includes(mime))) {
             const text = await getText(clipboard);

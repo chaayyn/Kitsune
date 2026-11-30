@@ -13,6 +13,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {AwakeItem, MODULE_ID as AWAKE_ID, STOP_MESSAGES} from './awake.js';
 import {CleaningOverlay, MODULE_ID as CLEANING_ID} from './cleaning.js';
+import {MODULE_ID as PASTE_ID, PlainPaster} from './paste.js';
 import {ToolsItem, swatchIcon} from './tools.js';
 
 const PICKER_ID = 'color_picker';
@@ -198,6 +199,7 @@ class SaturnIndicator extends PanelMenu.Button {
 
         this._clipboard = new ClipboardBridge();
         this._cleaning = new CleaningOverlay(() => this._exitCleaning());
+        this._paster = new PlainPaster(() => this._client);
         this._client = new DaemonClient({
             onAvailableChanged: available => this._onAvailableChanged(available),
             onModuleChanged: (id, module) => this._upsert(module),
@@ -403,6 +405,13 @@ class SaturnIndicator extends PanelMenu.Button {
             this._onPickerEvent(event, data);
             return;
         }
+        if (id === PASTE_ID) {
+            if (event === 'paste-request')
+                this._paster?.run(data).catch(error => logError(error, 'Saturn : collage en texte brut'));
+            else if (event === 'pasted' && data.message)
+                Main.notify('Saturn', data.message);
+            return;
+        }
         if (id === CLEANING_ID && event === 'state-changed') {
             this._applyCleaning(data);
             return;
@@ -455,6 +464,16 @@ class SaturnIndicator extends PanelMenu.Button {
             this._icon.add_style_class_name('saturn-panel-icon-awake');
         else
             this._icon.remove_style_class_name('saturn-panel-icon-awake');
+    }
+
+    // -- coller en texte brut --------------------------------------------------------
+
+    async pastePlain() {
+        try {
+            await this._client.callAction(PASTE_ID, 'paste');
+        } catch (error) {
+            Main.notifyError('Saturn', error.message);
+        }
     }
 
     // -- pipette -------------------------------------------------------------------
@@ -613,6 +632,8 @@ class SaturnIndicator extends PanelMenu.Button {
         this._clipboard = null;
         this._cleaning?.destroy();
         this._cleaning = null;
+        this._paster?.destroy();
+        this._paster = null;
         this._client?.destroy();
         this._client = null;
     }

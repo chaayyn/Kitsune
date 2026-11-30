@@ -206,3 +206,41 @@ def test_portal_pick_and_shell_copy(bus, monkeypatch: pytest.MonkeyPatch, answer
     finally:
         assert stop_process(daemon) == 0, daemon.stderr.read()
         stop_process(fakes)
+
+
+@needs_dbus
+def test_pick_works_while_the_portal_holds_an_inhibition(bus, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Deux modules passent par le portail : leurs jetons de requête ne doivent pas se heurter."""
+    address, connection = bus
+    monkeypatch.setenv("DBUS_SYSTEM_BUS_ADDRESS", address)
+    fakes = subprocess.Popen([sys.executable, str(FAKE), "--no-gnome", "--portal", "ok", "--pick", "#3366CC"],
+                             env=dict(os.environ, DBUS_SESSION_BUS_ADDRESS=address))
+    picked: list[dict] = []
+
+    def on_event(*args: Any) -> None:
+        _module, event, data = args[5].unpack()
+        if event == "picked":
+            picked.append(data)
+
+    connection.signal_subscribe("org.saturn.Daemon", "org.saturn.Daemon1", "ModuleEvent", None, None,
+                                Gio.DBusSignalFlags.NONE, on_event)
+
+    def call(module_id: str, action: str):
+        return connection.call_sync(
+            "org.saturn.Daemon", "/org/saturn/Daemon", "org.saturn.Daemon1", "CallAction",
+            GLib.Variant("(ssa{sv})", (module_id, action, {})), None, 0, 5000, None).unpack()[0]
+
+    time.sleep(0.4)
+    daemon = spawn_daemon(address)
+    try:
+        wait_for_owner(connection)
+        assert call("keep_awake", "start")["backends"] == ["portal"]
+        call("color_picker", "pick")
+        deadline = time.monotonic() + 4
+        while not picked and time.monotonic() < deadline:
+            GLib.MainContext.default().iteration(False)
+            time.sleep(0.01)
+        assert picked and picked[0]["hex"] == "#3366CC"
+    finally:
+        assert stop_process(daemon) == 0, daemon.stderr.read()
+        stop_process(fakes)

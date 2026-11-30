@@ -8,9 +8,7 @@ Dans l'ordre : le portail XDG (``Screenshot.PickColor`` : GNOME, KDE…), puis
 from __future__ import annotations
 
 import asyncio
-import itertools
 import logging
-import os
 import re
 import shutil
 
@@ -22,7 +20,6 @@ from saturn.modules.color_picker.colors import RGB, from_unit, parse_hex
 #: Laisse le temps de viser, mais pas indéfiniment.
 PICK_TIMEOUT = 300.0
 
-_tokens = itertools.count(1)
 
 
 class PickCancelled(Exception):
@@ -36,7 +33,7 @@ class PickUnavailable(Exception):
 async def pick_portal(log: logging.Logger) -> RGB:
     bus = await dbus_async.get_bus(Gio.BusType.SESSION)
     name = "org.freedesktop.portal.Desktop"
-    token = f"saturn{os.getpid()}_{next(_tokens)}"
+    token = dbus_async.portal_token()
     sender = (bus.get_unique_name() or ":0").lstrip(":").replace(".", "_")
     expected = f"/org/freedesktop/portal/desktop/request/{sender}/{token}"
     response: asyncio.Future[tuple[int, dict]] = asyncio.get_running_loop().create_future()

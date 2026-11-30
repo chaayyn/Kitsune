@@ -7,6 +7,7 @@ dans le même fil que les coroutines, il suffit de résoudre un ``Future``.
 from __future__ import annotations
 
 import asyncio
+import itertools
 import os
 from typing import Any
 
@@ -14,6 +15,14 @@ from gi.repository import Gio, GLib
 
 #: Délai par défaut d'un appel, en millisecondes.
 TIMEOUT_MS = 5000
+
+_tokens = itertools.count(1)
+
+
+def portal_token() -> str:
+    """Jeton de requête de portail. Un seul compteur pour tous les modules : avec un
+    doublon, le portail répond sur un autre chemin et la réponse est perdue."""
+    return f"saturn{os.getpid()}_{next(_tokens)}"
 
 
 async def get_bus(bus_type: Gio.BusType) -> Gio.DBusConnection:

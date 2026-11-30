@@ -1,23 +1,26 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Layouts
-import QtQuick.Controls.Basic as C
 
-// Panneau flottant ouvert depuis l'icône : modules par catégorie + interrupteurs.
+// Menu de Saturn hors GNOME : logo, onglets d'icônes, une section, Réglages et Quitter.
+// Un onglet n'existe que si au moins une de ses fonctions tourne.
 Window {
     id: panel
 
     property real reveal: 0
     property real lastAutoHide: 0
+    property string tab: ""
+    readonly property var allTabs: [
+        { id: "awake", icon: "moon", title: "Rester éveillé", modules: ["keep_awake"], source: "AwakeSection.qml" },
+        { id: "clipboard", icon: "clipboard", title: "Presse-papiers", modules: ["clipboard", "paste_plain", "clipboard_clear"], source: "ClipboardSection.qml" },
+        { id: "tools", icon: "wrench", title: "Outils", modules: ["color_picker", "cleaning", "scratchpad"], source: "ToolsSection.qml" },
+        { id: "quick", icon: "toggles", title: "Raccourcis rapides", modules: ["quick_actions"], source: "QuickSection.qml" }
+    ]
+    readonly property var tabs: allTabs.filter(t => t.modules.some(m => Saturn.running(m, Saturn.modulesRevision)))
+    readonly property var current: tabs.find(t => t.id === tab) || tabs[0] || null
 
-    width: 400
-    // S'ajuste au contenu : en-tête + pied ≈ 200 px, puis la liste (bornée).
-    // « Rester éveillé » ajoute sa carte et un séparateur au-dessus de la liste.
-    readonly property real awakeHeight: (awakeCard.visible ? awakeCard.implicitHeight + 37 : 0)
-                                        + (toolsCard.visible ? toolsCard.implicitHeight + 33 : 0)
-                                        + (quickRow.visible ? quickRow.implicitHeight + 33 : 0)
-    height: Math.round(Math.min(820, 200 + awakeHeight
-                                + (Saturn.connected && list.count > 0 ? Math.max(120, list.contentHeight) : 300)))
+    width: 344
+    height: Math.round(body.implicitHeight + 44)
     title: "Saturn"
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Tool | Qt.WindowStaysOnTopHint
@@ -34,13 +37,12 @@ Window {
         requestActivate()
         revealAnim.restart()
         Saturn.refreshQuick()
+        Saturn.refreshRecent()
     }
-
     function dismiss() {
         if (visible && !hideAnim.running)
             hideAnim.restart()
     }
-
     function toggle() {
         if (visible)
             dismiss()
@@ -54,248 +56,122 @@ Window {
             dismiss()
         }
     }
-
-    NumberAnimation {
-        id: revealAnim
-        target: panel; property: "reveal"; from: 0; to: 1
-        duration: Theme.durationSlow; easing.type: Easing.OutExpo
-    }
+    NumberAnimation { id: revealAnim; target: panel; property: "reveal"; from: 0; to: 1; duration: Theme.durationSlow; easing.type: Easing.OutExpo }
     SequentialAnimation {
         id: hideAnim
-        NumberAnimation {
-            target: panel; property: "reveal"; to: 0
-            duration: Theme.durationFast; easing.type: Easing.OutExpo
-        }
+        NumberAnimation { target: panel; property: "reveal"; to: 0; duration: Theme.durationFast; easing.type: Easing.OutExpo }
         ScriptAction { script: panel.hide() }
     }
-
-    Shortcut {
-        sequence: "Escape"
-        onActivated: panel.dismiss()
-    }
+    Shortcut { sequence: "Escape"; onActivated: panel.dismiss() }
 
     Rectangle {
         id: card
         anchors.fill: parent
         anchors.margins: 6
-        radius: 16
-        color: Theme.background
+        radius: 20
+        color: "#17181C"
         border.width: 1
-        border.color: Theme.border
+        border.color: Qt.rgba(1, 1, 1, 0.12)
         clip: true
         opacity: panel.reveal
-        transform: [
-            Translate { y: (1 - panel.reveal) * -10 },
-            Scale {
-                origin.x: card.width / 2
-                origin.y: 0
-                xScale: 0.97 + 0.03 * panel.reveal
-                yScale: xScale
-            }
-        ]
+        transform: Translate { y: (1 - panel.reveal) * -10 }
 
         ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 22
-            anchors.bottomMargin: 16
+            id: body
+            x: 12
+            y: 16
+            width: parent.width - 24
             spacing: 0
 
-            // -- en-tête -----------------------------------------------------------
-            RowLayout {
+            Image {
+                Layout.alignment: Qt.AlignHCenter
+                source: SaturnIcon
+                sourceSize.width: 88
+                sourceSize.height: 88
+                Layout.preferredWidth: 44
+                Layout.preferredHeight: 44
+            }
+            Rectangle {
+                visible: panel.tabs.length > 1
                 Layout.fillWidth: true
-                spacing: 10
-
-                Image {
-                    source: SaturnIcon
-                    sourceSize.width: 22
-                    sourceSize.height: 22
-                    Layout.preferredWidth: 22
-                    Layout.preferredHeight: 22
-                    rotation: (1 - panel.reveal) * -30
-                }
-                Text {
-                    text: "Saturn"
-                    color: Theme.text
-                    font.family: Theme.displayFont
-                    font.pixelSize: 28
-                    font.weight: Font.DemiBold
-                    font.variableAxes: ({ "wght": 600 })  // Space Grotesk est variable
-                    font.letterSpacing: -1
-                }
-                Item { Layout.fillWidth: true }
-                StatusPill {
-                    status: Saturn.connected ? "running" : "error"
-                    pending: Saturn.starting
-                    labels: ({ "running": "En ligne", "error": "Hors ligne" })
+                Layout.topMargin: 14
+                implicitHeight: 38
+                radius: 13
+                color: "#202126"
+                border.width: 1
+                border.color: Theme.border
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    spacing: 2
+                    Repeater {
+                        model: panel.tabs
+                        delegate: Item {
+                            id: tabItem
+                            required property var modelData
+                            readonly property bool active: panel.current && panel.current.id === modelData.id
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.PageTab
+                            Accessible.name: modelData.title
+                            Keys.onSpacePressed: panel.tab = modelData.id
+                            Keys.onReturnPressed: panel.tab = modelData.id
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 9
+                                color: tabItem.active ? Qt.alpha(Theme.accent, 0.24) : (tabHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent")
+                                border.width: tabItem.activeFocus ? 1 : 0
+                                border.color: Theme.accent
+                                Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } }
+                            }
+                            Icon { anchors.centerIn: parent; size: 17; name: tabItem.modelData.icon; tint: tabItem.active ? Theme.accent : Theme.textMuted }
+                            HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: panel.tab = tabItem.modelData.id }
+                        }
+                    }
                 }
             }
-
             Text {
-                Layout.topMargin: 6
-                text: Saturn.connected
-                      ? ["v" + Saturn.version, Saturn.desktop, Saturn.session].filter(s => s.length > 1).join("  ·  ")
-                      : "saturnd ne répond pas"
-                color: Theme.textFaint
-                font.family: Theme.monoFont
-                font.pixelSize: 10
-                font.letterSpacing: 0.8
+                visible: Saturn.connected && panel.current !== null
+                Layout.topMargin: 13
+                Layout.bottomMargin: 8
+                text: panel.current ? panel.current.title : ""
+                color: "#8E8F96"
+                font.family: Theme.displayFont
+                font.variableAxes: ({ "wght": 700 })
+                font.pixelSize: 11
+                font.letterSpacing: 0.6
                 font.capitalization: Font.AllUppercase
             }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.topMargin: 18
-                Layout.preferredHeight: 1
-                color: Theme.border
+            Card {
+                visible: Saturn.connected && panel.current !== null
+                padding: 11
+                Loader {
+                    id: loader
+                    Layout.fillWidth: true
+                    source: panel.current ? panel.current.source : ""
+                    onLoaded: if (item.used) item.used.connect(panel.dismiss)
+                }
             }
-
-            // -- rester éveillé -------------------------------------------------------
-            KeepAwakeCard {
-                id: awakeCard
-                visible: Saturn.awakeAvailable
-                Layout.fillWidth: true
-                Layout.topMargin: 18
-                opacity: Math.max(0, Math.min(1, panel.reveal * 1.4 - 0.1))
-                transform: Translate { y: (1 - panel.reveal) * 6 }
-            }
-            Rectangle {
-                visible: awakeCard.visible
-                Layout.fillWidth: true
-                Layout.topMargin: 18
-                Layout.preferredHeight: 1
-                color: Theme.border
-            }
-
-            // -- outils rapides : pipette, nettoyage, nuancier ---------------------------
-            ToolsCard {
-                id: toolsCard
-                visible: Saturn.pickerAvailable || Saturn.cleaningAvailable
-                Layout.fillWidth: true
-                Layout.topMargin: 16
-                opacity: Math.max(0, Math.min(1, panel.reveal * 1.4 - 0.15))
-                onUsed: panel.dismiss()
-            }
-            Rectangle {
-                visible: toolsCard.visible
-                Layout.fillWidth: true
-                Layout.topMargin: 16
-                Layout.preferredHeight: 1
-                color: Theme.border
-            }
-
-            // -- raccourcis rapides -----------------------------------------------------------
-            QuickActions {
-                id: quickRow
-                visible: Saturn.quickActions.length > 0
-                Layout.fillWidth: true
-                Layout.topMargin: 16
-                opacity: Math.max(0, Math.min(1, panel.reveal * 1.4 - 0.2))
-            }
-            Rectangle {
-                visible: quickRow.visible
-                Layout.fillWidth: true
-                Layout.topMargin: 16
-                Layout.preferredHeight: 1
-                color: Theme.border
-            }
-
-            // -- contenu -----------------------------------------------------------
             OfflineState {
                 visible: !Saturn.connected
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                Layout.topMargin: 16
+                implicitHeight: 200
             }
-
-            ListView {
-                id: list
-                visible: Saturn.connected
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.topMargin: 6
-                clip: true
-                model: Saturn.modules
-                spacing: 2
-                boundsBehavior: Flickable.StopAtBounds
-                section.property: "categoryLabel"
-                section.delegate: Item {
-                    required property string section
-                    width: ListView.view.width
-                    height: 38
-                    Text {
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 6
-                        text: parent.section
-                        color: Theme.textFaint
-                        font.family: Theme.monoFont
-                        font.pixelSize: 10
-                        font.letterSpacing: 1.6
-                        font.capitalization: Font.AllUppercase
-                    }
-                }
-                delegate: ModuleRow {
-                    width: ListView.view.width
-                    reveal: panel.reveal
-                }
-                C.ScrollBar.vertical: C.ScrollBar {
-                    policy: list.contentHeight > list.height ? C.ScrollBar.AsNeeded : C.ScrollBar.AlwaysOff
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    visible: Saturn.connected && list.count === 0
-                    text: "Aucun module installé."
-                    color: Theme.textMuted
-                    font.family: Theme.displayFont
-                    font.variableAxes: ({ "wght": 450 })
-                    font.pixelSize: 13
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 1
-                color: Theme.border
-            }
-
-            // -- pied ----------------------------------------------------------------
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: 14
+                Layout.topMargin: 16
                 spacing: 8
-
-                Text {
-                    text: Saturn.connected
-                          ? Saturn.modules.activeCount + " / " + Saturn.modules.count + " actifs"
-                          : "—"
-                    color: Theme.textMuted
-                    font.family: Theme.monoFont
-                    font.pixelSize: 11
-                    font.letterSpacing: 0.6
-                    font.capitalization: Font.AllUppercase
-                }
-                Item { Layout.fillWidth: true }
-                ActionButton {
-                    text: "Quitter"
-                    compact: true
-                    onClicked: Saturn.quit()
-                }
-                ActionButton {
-                    text: "Réglages ↗"
-                    compact: true
-                    variant: "primary"
-                    onClicked: Saturn.openSettings("")
-                }
+                ActionButton { Layout.fillWidth: true; compact: true; icon: "settings"; text: "Réglages"; onClicked: Saturn.openSettings("") }
+                ActionButton { Layout.fillWidth: true; compact: true; icon: "power"; text: "Quitter"; onClicked: Saturn.quit() }
             }
         }
-
         Toast { id: toast }
     }
-
     Connections {
         target: Saturn
-        function onNotify(message, level) {
-            if (panel.visible)
-                toast.show(message, level)
-        }
+        function onNotify(message, level) { if (panel.visible) toast.show(message, level) }
     }
 }

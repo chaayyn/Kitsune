@@ -1,4 +1,4 @@
-/* Saturn : palette courte (fond, texte, un accent doré), bordures 1 px. */
+/* Saturn : fond quasi noir, cartes gris très foncé, un accent bleu, bordures fines. */
 
 .saturn-panel-icon {
   icon-size: 16px;
@@ -7,329 +7,392 @@
 
 /* Rester éveillé actif : l'icône passe à l'accent. */
 .saturn-panel-icon-awake {
-  color: #e8b44a;
+  color: #5591ff;
 }
 
+/* -- menu --------------------------------------------------------------------- */
+
 .saturn-menu .popup-menu-content {
-  background-color: #0b0b0c;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  padding: 14px 8px 10px;
-  min-width: 360px;
+  background-color: #17181c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  padding: 0;
+  width: 332px;
   box-shadow: none;
 }
 
-.saturn-menu .popup-separator-menu-item-separator {
-  background-color: rgba(255, 255, 255, 0.1);
-  height: 1px;
-}
-
-.saturn-menu .popup-menu-item {
-  border-radius: 10px;
-  transition-duration: 200ms;
-}
-
-.saturn-menu .popup-menu-item:hover,
-.saturn-menu .popup-menu-item:focus {
-  background-color: #1f1f23;
-}
-
-/* -- typographie ---------------------------------------------------------- */
-
-.saturn-title {
-  font-family: Space Grotesk, Adwaita Sans, sans-serif;
-  font-size: 22pt;
-  font-weight: 600;
-  letter-spacing: -0.8px;
-  color: #f2efe8;
-}
-
-.saturn-meta,
-.saturn-eyebrow,
-.saturn-status-label,
-.saturn-counter {
-  font-family: JetBrains Mono, Fira Code, monospace;
-  font-size: 7.5pt;
-  letter-spacing: 1.2px;
-  color: #5a5853;
-}
-
-.saturn-meta {
-  margin-top: 4px;
-}
-
-.saturn-counter {
-  color: #8d8a84;
-  font-size: 8pt;
-}
-
-.saturn-eyebrow-danger {
-  color: #ff6a55;
-}
-
-/* -- en-tête, sections ---------------------------------------------------- */
-
-.saturn-header {
-  padding: 6px 14px 10px;
-}
-
-.saturn-section {
-  padding: 14px 14px 4px;
-}
-
-/* -- modules -------------------------------------------------------------- */
-
-.saturn-modules-scroll {
-  max-height: 190px;
-}
-
-.saturn-module {
-  padding: 10px 14px;
-  spacing: 14px;
-}
-
-.saturn-module-text {
-  spacing: 3px;
-}
-
-.saturn-module-name {
-  font-family: Space Grotesk, Adwaita Sans, sans-serif;
-  font-size: 11.5pt;
-  font-weight: 500;
-  color: #f2efe8;
-}
-
-.saturn-module-description {
-  font-family: Space Grotesk, Adwaita Sans, sans-serif;
-  font-size: 9pt;
-  color: #8d8a84;
-  max-width: 250px;
-}
-
-.saturn-module:insensitive {
-  color: #5a5853;
-}
-
-/* -- état ----------------------------------------------------------------- */
-
-.saturn-status {
-  spacing: 6px;
-}
-
-.saturn-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background-color: #5a5853;
-}
-
-.saturn-status-running .saturn-dot {
-  background-color: #e8b44a;
-}
-
-.saturn-status-running .saturn-status-label {
-  color: #f2efe8;
-}
-
-.saturn-status-error .saturn-dot,
-.saturn-status-unavailable .saturn-dot {
-  background-color: #ff6a55;
-}
-
-/* -- interrupteur ----------------------------------------------------------- */
-
-.saturn-menu .toggle-switch {
-  background-color: #18181b;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition-duration: 200ms;
-}
-
-.saturn-menu .toggle-switch:hover {
-  background-color: #1f1f23;
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.saturn-menu .toggle-switch:checked {
-  background-color: #e8b44a;
-  border-color: #e8b44a;
-}
-
-.saturn-menu .toggle-switch:checked:hover {
-  background-color: #f3c566;
-}
-
-.saturn-menu .toggle-switch .handle {
-  background-color: #f2efe8;
-}
-
-.saturn-menu .toggle-switch:checked .handle {
-  background-color: #0b0b0c;
-}
-
-/* -- boutons ---------------------------------------------------------------- */
-
-.saturn-button {
-  font-family: JetBrains Mono, Fira Code, monospace;
-  font-size: 8pt;
-  font-weight: 500;
-  letter-spacing: 0.8px;
-  color: #f2efe8;
-  padding: 7px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+.saturn-root,
+.saturn-root:hover,
+.saturn-root:focus {
+  padding: 0;
+  margin: 0;
   background-color: transparent;
-  transition-duration: 200ms;
 }
 
-.saturn-button:hover,
-.saturn-button:focus {
-  background-color: #1f1f23;
-  border-color: rgba(255, 255, 255, 0.2);
+.saturn-root .popup-menu-ornament {
+  width: 0;
 }
 
-.saturn-button-primary {
-  color: #0b0b0c;
-  background-color: #e8b44a;
-  border-color: #e8b44a;
+.saturn-root-box {
+  padding: 14px 12px 18px;
 }
 
-.saturn-button-primary:hover,
-.saturn-button-primary:focus {
-  background-color: #f3c566;
-  border-color: #f3c566;
-}
-
-.saturn-button:insensitive {
-  color: #5a5853;
-}
-
-/* -- hors ligne, pied --------------------------------------------------------- */
-
-.saturn-offline {
-  padding: 16px 14px;
-}
-
-.saturn-offline-title {
-  font-family: Space Grotesk, Adwaita Sans, sans-serif;
-  font-size: 18pt;
-  font-weight: 600;
-  letter-spacing: -0.6px;
-  color: #f2efe8;
-  margin: 10px 0 8px;
-}
-
-.saturn-offline-hint {
-  font-size: 9.5pt;
-  color: #8d8a84;
+.saturn-logo {
+  color: #ffffff;
   margin-bottom: 14px;
 }
 
+.saturn-tabs {
+  background-color: #202126;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 13px;
+  padding: 3px;
+  spacing: 2px;
+}
+
+.saturn-tab {
+  height: 30px;
+  border-radius: 9px;
+  transition-duration: 200ms;
+}
+
+.saturn-tab:hover,
+.saturn-tab:focus {
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+.saturn-tab-active,
+.saturn-tab-active:hover,
+.saturn-tab-active:focus {
+  background-color: rgba(52, 120, 246, 0.24);
+}
+
+.saturn-section-title {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 8.5pt;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: #8e8f96;
+  margin: 13px 0 8px;
+}
+
+.saturn-card {
+  background-color: #24262c;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 10px 10px 11px;
+  spacing: 6px;
+}
+
 .saturn-footer {
-  padding: 8px 6px 2px 14px;
+  margin-top: 16px;
+  spacing: 8px;
 }
 
-/* -- rester éveillé ------------------------------------------------------------ */
+/* -- textes -------------------------------------------------------------------- */
 
-.saturn-awake {
-  padding: 10px 14px 12px;
-}
-
-.saturn-awake-top {
-  spacing: 14px;
-}
-
-.saturn-awake-active .saturn-eyebrow {
-  color: #e8b44a;
-}
-
-.saturn-awake-headline {
+.saturn-status-text,
+.saturn-row-title,
+.saturn-entry-label,
+.saturn-tool-label,
+.saturn-btn-label,
+.saturn-disclosure-label,
+.saturn-hint,
+.saturn-row-subtitle,
+.saturn-headline {
   font-family: Space Grotesk, Adwaita Sans, sans-serif;
-  font-size: 14pt;
+}
+
+.saturn-status-text {
+  font-size: 10pt;
+  color: #a9aab0;
+}
+
+.saturn-headline {
+  font-size: 13pt;
   font-weight: 600;
-  letter-spacing: -0.4px;
-  color: #f2efe8;
-  margin-top: 3px;
+  color: #ededef;
 }
 
-.saturn-awake-detail {
-  font-family: JetBrains Mono, Fira Code, monospace;
-  font-size: 8pt;
-  letter-spacing: 0.8px;
-  color: #8d8a84;
-  margin-top: 2px;
-  max-width: 270px;
-}
-
-.saturn-awake-notice {
-  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+.saturn-hint {
   font-size: 9pt;
-  letter-spacing: 0;
-  color: #ff6a55;
+  color: #74757c;
+  margin: 2px 0;
+}
+
+.saturn-row {
+  spacing: 12px;
+  min-height: 30px;
+}
+
+.saturn-row-title {
+  font-size: 10pt;
+  font-weight: 500;
+  color: #ededef;
+}
+
+.saturn-row-subtitle {
+  font-size: 9pt;
+  color: #8e8f96;
+}
+
+.saturn-separator {
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.14);
+  margin: 4px 0;
+}
+
+.saturn-disclosure {
+  border-radius: 8px;
+  padding: 3px 6px;
+}
+
+.saturn-disclosure:hover,
+.saturn-disclosure:focus {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.saturn-disclosure-label {
+  font-size: 10pt;
+  font-weight: 600;
+  color: #a9aab0;
+}
+
+/* -- boutons, puces --------------------------------------------------------------- */
+
+.saturn-btn-box {
+  spacing: 7px;
+}
+
+.saturn-btn {
+  height: 28px;
+  border-radius: 9px;
+  padding: 0 10px;
+  background-color: #32343b;
+  transition-duration: 200ms;
+}
+
+.saturn-btn:hover,
+.saturn-btn:focus {
+  background-color: #3f424a;
+}
+
+.saturn-btn:active {
+  background-color: #4a4d56;
+}
+
+.saturn-btn-label {
+  font-size: 9.5pt;
+  font-weight: 600;
+  color: #d6d7db;
+}
+
+.saturn-btn-large {
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: #24262c;
+}
+
+.saturn-btn-large .saturn-btn-label {
+  color: #a9aab0;
+}
+
+.saturn-btn-primary {
+  background-color: #3478f6;
+  margin-top: 6px;
+}
+
+.saturn-btn-primary:hover,
+.saturn-btn-primary:focus {
+  background-color: #5591ff;
+}
+
+.saturn-btn-danger {
+  border: 1px solid #ff5f52;
+}
+
+.saturn-btn-danger .saturn-btn-label {
+  color: #ff5f52;
+}
+
+.saturn-buttons,
+.saturn-buttons-column {
+  spacing: 6px;
 }
 
 .saturn-chips {
-  spacing: 6px;
-  margin-top: 12px;
+  spacing: 4px;
 }
 
 .saturn-chip {
-  padding: 5px 0;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background-color: transparent;
+  height: 24px;
+  border-radius: 12px;
+  background-color: #363840;
+  padding: 0 4px;
   transition-duration: 200ms;
+}
+
+.saturn-chip .saturn-btn-box {
+  spacing: 4px;
 }
 
 .saturn-chip:hover,
 .saturn-chip:focus {
-  background-color: #1f1f23;
-  border-color: rgba(255, 255, 255, 0.2);
+  background-color: #44474f;
 }
 
-.saturn-chip:checked {
-  background-color: #e8b44a;
-  border-color: #e8b44a;
+.saturn-chip:checked,
+.saturn-chip-go {
+  background-color: #3478f6;
 }
 
-.saturn-chip-label {
+.saturn-chip:checked:hover,
+.saturn-chip-go:hover,
+.saturn-chip-go:focus {
+  background-color: #5591ff;
+}
+
+.saturn-chip .saturn-btn-label {
+  color: #ededef;
+}
+
+.saturn-chip-small {
+  padding: 0 9px;
+}
+
+.saturn-time {
   font-family: JetBrains Mono, Fira Code, monospace;
-  font-size: 7.5pt;
+  font-size: 11pt;
+  font-weight: 600;
+  color: #ededef;
+}
+
+/* -- interrupteur ------------------------------------------------------------------ */
+
+.saturn-toggle {
+  width: 50px;
+  height: 24px;
+  border-radius: 12px;
+  background-color: #494c54;
+  transition-duration: 320ms;
+  padding: 2px;
+}
+
+.saturn-toggle:hover,
+.saturn-toggle:focus {
+  background-color: #565962;
+}
+
+.saturn-toggle-knob {
+  width: 26px;
+  height: 20px;
+  border-radius: 10px;
+  background-color: #ffffff;
+}
+
+.saturn-toggle-small {
+  width: 36px;
+  height: 18px;
+  border-radius: 9px;
+}
+
+.saturn-toggle-small .saturn-toggle-knob {
+  width: 18px;
+  height: 14px;
+  border-radius: 7px;
+}
+
+.saturn-toggle-on {
+  background-color: #3478f6;
+}
+
+.saturn-toggle-on:hover,
+.saturn-toggle-on:focus {
+  background-color: #5591ff;
+}
+
+/* -- listes et outils ---------------------------------------------------------------- */
+
+.saturn-list {
+  spacing: 1px;
+}
+
+.saturn-entry {
+  border-radius: 8px;
+  padding: 6px 8px;
+  transition-duration: 200ms;
+}
+
+.saturn-entry:hover,
+.saturn-entry:focus {
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+.saturn-entry-box {
+  spacing: 9px;
+}
+
+.saturn-entry-label {
+  font-size: 9.5pt;
+  color: #d6d7db;
+}
+
+.saturn-tools {
+  spacing: 4px;
+}
+
+.saturn-tool {
+  border-radius: 12px;
+  padding: 8px 2px;
+}
+
+.saturn-tool-box {
+  spacing: 7px;
+}
+
+.saturn-disc {
+  width: 38px;
+  height: 38px;
+  border-radius: 19px;
+  background-color: #383a42;
+  transition-duration: 200ms;
+}
+
+.saturn-tool:hover .saturn-disc,
+.saturn-tool:focus .saturn-disc {
+  background-color: #474a53;
+}
+
+.saturn-tool-active .saturn-disc {
+  background-color: #3478f6;
+}
+
+.saturn-tool-label {
+  font-size: 9pt;
   font-weight: 500;
-  letter-spacing: 0.6px;
-  color: #f2efe8;
+  color: #ededef;
 }
 
-.saturn-chip-infinite .saturn-chip-label {
-  font-size: 10.5pt;
+.saturn-swatches {
+  spacing: 8px;
 }
 
-.saturn-chip:checked .saturn-chip-label {
-  color: #0b0b0c;
+.saturn-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-/* -- mode nettoyage ------------------------------------------------------------ */
-
-.saturn-action-row {
-  padding: 10px 14px;
-  spacing: 14px;
+.saturn-swatch:hover,
+.saturn-swatch:focus {
+  border: 2px solid #ffffff;
 }
 
-.saturn-action-hint {
-  font-family: JetBrains Mono, Fira Code, monospace;
-  font-size: 7.5pt;
-  letter-spacing: 1.2px;
-  color: #5a5853;
-  margin-top: 3px;
-}
-
-.saturn-action-arrow {
-  font-family: JetBrains Mono, Fira Code, monospace;
-  font-size: 10pt;
-  color: #e8b44a;
-}
+/* -- mode nettoyage -------------------------------------------------------------------- */
 
 .saturn-cleaning {
-  background-color: #0b0b0c;
+  background-color: #000000;
 }
 
 .saturn-cleaning-eyebrow,
@@ -342,7 +405,7 @@
 }
 
 .saturn-cleaning-eyebrow {
-  color: #e8b44a;
+  color: #3478f6;
 }
 
 .saturn-cleaning-title {
@@ -374,18 +437,18 @@
 }
 
 .saturn-cleaning-exit:hover {
-  border-color: #e8b44a;
+  border-color: #3478f6;
   background-color: #18181b;
 }
 
 .saturn-cleaning-exit:active {
-  border-color: #e8b44a;
+  border-color: #3478f6;
 }
 
 /* Teinte dorée translucide : le libellé reste lisible par-dessus. */
 .saturn-cleaning-fill {
   border-radius: 26px;
-  background-color: rgba(232, 180, 74, 0.32);
+  background-color: rgba(52, 120, 246, 0.4);
 }
 
 .saturn-cleaning-exit-label {
@@ -399,98 +462,6 @@
 
 .saturn-cleaning-bar {
   height: 1px;
-  background-color: #e8b44a;
+  background-color: #3478f6;
 }
 
-/* -- outils rapides : tuiles et nuancier ---------------------------------------- */
-
-.saturn-tools {
-  padding: 8px 14px 10px;
-}
-
-.saturn-tiles {
-  spacing: 8px;
-}
-
-.saturn-tile {
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background-color: transparent;
-  transition-duration: 200ms;
-}
-
-.saturn-tile:hover,
-.saturn-tile:focus {
-  background-color: #18181b;
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.saturn-tile:active {
-  border-color: #e8b44a;
-}
-
-.saturn-tile-eyebrow,
-.saturn-tile-hint {
-  font-family: JetBrains Mono, Fira Code, monospace;
-  font-size: 7pt;
-  letter-spacing: 1.2px;
-  color: #5a5853;
-}
-
-.saturn-tile:hover .saturn-tile-eyebrow {
-  color: #e8b44a;
-}
-
-.saturn-tile-title {
-  font-family: Space Grotesk, Adwaita Sans, sans-serif;
-  font-size: 12.5pt;
-  font-weight: 600;
-  letter-spacing: -0.3px;
-  color: #f2efe8;
-  margin: 6px 0 2px;
-}
-
-.saturn-tile-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 5px;
-  background-color: #e8b44a;
-}
-
-.saturn-swatches {
-  spacing: 8px;
-  margin-top: 10px;
-}
-
-.saturn-swatch {
-  width: 22px;
-  height: 22px;
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transition-duration: 200ms;
-}
-
-.saturn-swatch:hover,
-.saturn-swatch:focus {
-  border: 2px solid #f2efe8;
-}
-
-/* -- raccourcis rapides ---------------------------------------------------------- */
-
-.saturn-quick {
-  padding: 8px 14px 10px;
-}
-
-.saturn-quick-rows,
-.saturn-chips-row {
-  spacing: 6px;
-}
-
-.saturn-chip-armed {
-  border-color: #ff6a55;
-}
-
-.saturn-chip-armed .saturn-chip-label {
-  color: #ff6a55;
-}

@@ -8,12 +8,14 @@ Item {
     property string variant: "ghost"
     property bool busy: false
     property bool compact: false
+    property bool danger: false
+    property string icon: ""
     signal clicked()
 
     readonly property bool primary: variant === "primary"
     readonly property bool hovered: hover.hovered
 
-    implicitWidth: label.implicitWidth + (compact ? 24 : 36)
+    implicitWidth: label.implicitWidth + (icon ? 23 : 0) + (compact ? 24 : 36)
     implicitHeight: compact ? 30 : 40
     opacity: enabled ? 1 : 0.4
     activeFocusOnTab: true
@@ -32,7 +34,7 @@ Item {
                ? (control.hovered ? Theme.accentHover : Theme.accent)
                : (control.hovered ? Theme.surfaceHover : "transparent")
         border.width: control.primary ? 0 : 1
-        border.color: control.hovered || control.activeFocus ? Theme.borderStrong : Theme.border
+        border.color: control.danger ? Theme.danger : control.hovered || control.activeFocus ? Theme.borderStrong : Theme.border
         scale: tap.pressed ? 0.97 : 1
 
         Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } }
@@ -42,9 +44,9 @@ Item {
     Text {
         id: label
         anchors.centerIn: parent
-        anchors.horizontalCenterOffset: control.hovered && !control.primary ? 2 : 0
+        anchors.horizontalCenterOffset: control.icon ? 11 : 0
         text: control.busy ? "…" : control.text
-        color: control.primary ? Theme.onAccent : Theme.text
+        color: control.danger ? Theme.danger : control.primary ? Theme.onAccent : Theme.text
         font.family: Theme.displayFont
         font.pixelSize: control.compact ? 12 : 13
         font.weight: Font.Medium
@@ -53,6 +55,16 @@ Item {
         Behavior on anchors.horizontalCenterOffset {
             NumberAnimation { duration: Theme.durationBase; easing.type: Easing.OutExpo }
         }
+    }
+
+    Icon {
+        visible: control.icon.length > 0
+        anchors.right: label.left
+        anchors.rightMargin: 7
+        anchors.verticalCenter: parent.verticalCenter
+        name: control.icon
+        size: 14
+        tint: Theme.textMuted
     }
 
     HoverHandler {

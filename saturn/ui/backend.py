@@ -120,6 +120,9 @@ class Backend(QObject):
     pickerChanged = Signal()
     quickChanged = Signal()
     navChanged = Signal()
+    modulesRevisionChanged = Signal()
+    awakeSettingsChanged = Signal()
+    recentChanged = Signal()
     pageChanged = Signal()
     notify = Signal(str, str)  # message, niveau ("error" ou "info")
 
@@ -149,6 +152,9 @@ class Backend(QObject):
         self._picker_was_running = False
         self._quick: list[dict[str, Any]] = []
         self._quick_was_running = False
+        self._revision = 0
+        self._awake_settings: dict[str, Any] = {}
+        self._recent: list[dict[str, Any]] = []
         self._page = "app:general"
         self._history: list[str] = [self._page]
         self._history_at = 0
@@ -175,6 +181,7 @@ class Backend(QObject):
             signal.connect(self.cleaningChanged)
             signal.connect(self.pickerChanged)
             signal.connect(self.navChanged)
+            signal.connect(self._bump_revision)
 
         client.on_available_changed = self._on_available_changed
         client.on_module_changed = self._on_module_changed
@@ -335,6 +342,28 @@ class Backend(QObject):
     def quickActions(self) -> list[dict[str, Any]]:
         return list(self._quick)
 
+    @Property(int, notify=modulesRevisionChanged)
+    def modulesRevision(self) -> int:
+        """Change à chaque état de module : à passer à ``running()`` pour que le QML se réévalue."""
+        return self._revision
+
+    def _bump_revision(self, *_args: Any) -> None:
+        self._revision += 1
+        self.modulesRevisionChanged.emit()
+
+    @Slot(str, int, result=bool)
+    def running(self, module_id: str, _revision: int = 0) -> bool:
+        module = self._modules.module(module_id)
+        return bool(self._connected and module and module["status"] == "running")
+
+    @Property("QVariantMap", notify=awakeSettingsChanged)
+    def awakeSettings(self) -> dict[str, Any]:
+        return dict(self._awake_settings)
+
+    @Property("QVariantList", notify=recentChanged)
+    def recentClips(self) -> list[dict[str, Any]]:
+        return list(self._recent)
+
     @Property("QVariantList", notify=navChanged)
     def settingsNav(self) -> list[dict[str, Any]]:
         return build_nav(self._modules.rows(), self._schemas, self._nav_query)
@@ -384,6 +413,28 @@ class Backend(QObject):
         if module_id:
             self.openPage(module_id)
         self.settingsRequested.emit(module_id)
+
+    @Slot(str, str)
+    def runAction(self, module_id: str, action_name: str) -> None:
+        self.client.call_action(module_id, action_name, {}, None, self._report)
+
+    @Slot(str, str, bool)
+    def setModuleSetting(self, module_id: str, key: str, value: bool) -> None:
+        self.client.set_setting(module_id, key, "b", value, None, self._report)
+
+    @Slot()
+    def refreshRecent(self) -> None:
+        if not self.clipboardActive:
+            return
+
+        def listed(result: dict[str, Any]) -> None:
+            self._recent = [
+                {"id": item["id"], "kind": item["kind"], "preview": item.get("preview", "")}
+                for item in result.get("items", [])
+            ]
+            self.recentChanged.emit()
+
+        self.client.call_action("clipboard", "list", {"limit": 5}, listed, None)
 
     # -- navigation des réglages ------------------------------------------------------------
 
@@ -579,6 +630,10 @@ class Backend(QObject):
         params = {} if minutes < 0 else {"minutes": int(minutes)}
         self._awake_call("start", params)
 
+    @Slot(int)
+    def startAwakeSeconds(self, seconds: int) -> None:
+        self._awake_call("start", {"seconds": int(seconds)})
+
     @Slot()
     def stopAwake(self) -> None:
         self._awake_call("stop", {})
@@ -601,6 +656,10 @@ class Backend(QObject):
         self._awake_busy = False
         self.awakeChanged.emit()
 
+    def _set_awake_settings(self, values: dict[str, Any]) -> None:
+        self._awake_settings = dict(values)
+        self.awakeSettingsChanged.emit()
+
     def _set_awake_busy(self, busy: bool) -> None:
         if busy != self._awake_busy:
             self._awake_busy = busy
@@ -609,6 +668,7 @@ class Backend(QObject):
     def _refresh_awake(self) -> None:
         if self.awakeAvailable:
             self.client.call_action("keep_awake", "status", {}, self._set_awake, None)
+            self.client.get_settings("keep_awake", self._set_awake_settings, None)
         elif self._awake:
             self._awake = {}
             self.awakeChanged.emit()
@@ -743,7 +803,10 @@ class Backend(QObject):
 
     @Slot()
     def quit(self) -> None:
-        QGuiApplication.quit()
+        if self._connected:
+            self.client.call("Quit", None, lambda *_: QGuiApplication.quit(), lambda *_: QGuiApplication.quit())
+        else:
+            QGuiApplication.quit()
 
     @Slot(int, int, result=QPoint)
     def panelPosition(self, width: int, height: int) -> QPoint:
@@ -846,11 +909,15 @@ class Backend(QObject):
     def _on_setting_changed(self, module_id: str, key: str, value: Any) -> None:
         if module_id == self._current_id:
             self._settings.set_value(key, value)
+        if module_id == "keep_awake":
+            self._set_awake_settings({**self._awake_settings, key: value})
         if module_id == "scratchpad" and key == "font_size":
             self._note_font = int(value)
             self.scratchpadStateChanged.emit()
 
     def _on_module_event(self, module_id: str, event: str, data: dict[str, Any]) -> None:
+        if module_id == "clipboard" and event == "history-changed":
+            self.refreshRecent()
         if module_id == "clipboard" and event == "history-changed" and self._clip_visible:
             self.searchClipboard(self._clip_query)
         elif module_id == "scratchpad" and event == "notes-changed" and data.get("origin") != self._origin:

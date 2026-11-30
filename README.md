@@ -87,6 +87,7 @@ L'interface parle au démon avec Gio plutôt que QtDBus : PySide6 convertit mal 
 
 - **Îlot** (`island`) : catalogue et disposition. Un élément dont le module ne tourne pas n'apparaît nulle part, et retrouve sa place quand il revient. Actions `layout`, `place`, `remove`, `reset`.
 - **Média** (`media`) : lecteurs MPRIS ; celui qui joue passe devant. Pochettes locales ; celles en ligne (Spotify…) seulement si on l'autorise. Actions `status`, `play_pause`, `next`, `previous`.
+- **Minuteur** (`timer`) : minuteur et chronomètre (tours), dans le menu et l'îlot, notification à la fin. L'état survit à un redémarrage du démon et suit l'horloge, veille comprise. Actions `status`, `start`, `pause`, `resume`, `add`, `stop`, `sw_toggle`, `sw_lap`, `sw_reset`.
 - **Son** (`audio`) : volume, mélangeur par application (amplification réglable jusqu'à 200 %), sortie par application, sortie et micro par défaut, micro préféré repris dès qu'il est branché, `Super+Maj+O` pour la sortie suivante. PipeWire (`pw-dump`, `wpctl`, `pw-metadata`) ou PulseAudio (`pactl`). Actions `status`, `set`, `select`, `route`, `next_output`, `prefer_mic`.
 - **Luminosité** (`brightness`) : écran intégré et clavier, par systemd-logind ; l'écran ne descend jamais jusqu'au noir. Actions `status`, `set`.
 - **Moniteur** (`monitor`) : processeur, GPU (`gpu_busy_percent`, AMD), mémoire, batterie, réseau, disque, énergie. Aucune tâche de fond : il ne mesure que lorsqu'on regarde. Action `sample`.

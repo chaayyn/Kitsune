@@ -13,6 +13,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {DeviceChips, LevelSlider, MediaCard, Mixer, MonitorGrid} from './cards.js';
 import {roundTool} from './sections.js';
+import {TimerCard} from './timer.js';
 import {COLORS, EASE, button, column, icon, label, row} from './ui.js';
 
 const DWELL_MS = 140;
@@ -25,7 +26,7 @@ const BUTTON = 44;
 const GAP = 10;
 const SIDE_TOP = 29;
 const BELOW = 12;
-const WIDTHS = {home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440};
+const WIDTHS = {home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440, timer: 408};
 const PANEL_COLUMNS = 5;
 const TOOL_COLUMNS = 5;
 
@@ -111,6 +112,32 @@ class MixerPage {
     update() {
         [this._volume, this._outputs, this._mixer].forEach(part => part.update());
     }
+}
+
+/** Page faite d'une seule carte, commune avec le menu. */
+function cardPage(Card) {
+    return class {
+        constructor(island) {
+            this._card = new Card(island.core, {onBuilt: () => island.relayout(), island});
+            this.actor = column('saturn-island-page', this._card.actor);
+        }
+
+        update(id) {
+            this._card.update?.(id);
+        }
+
+        onEvent(id, event, data) {
+            this._card.onEvent?.(id, event, data);
+        }
+
+        refresh() {
+            this._card.refresh?.();
+        }
+
+        destroy() {
+            this._card.destroy?.();
+        }
+    };
 }
 
 class SystemPage {
@@ -264,7 +291,7 @@ class PanelPage {
 }
 
 const PAGES = {home: HomePage, media: MediaPage, system: SystemPage, tools: ToolsPage, clipboard: ClipboardPage,
-    panel: PanelPage, mixer: MixerPage};
+    panel: PanelPage, mixer: MixerPage, timer: cardPage(TimerCard)};
 
 // -- îlot -----------------------------------------------------------------------------------
 
@@ -320,6 +347,7 @@ export class Island {
         case 'awake': return Boolean(this.core.state('keep_awake').active);
         case 'mute': return Boolean(this.core.state('audio').muted);
         case 'quick': return Boolean(this.core.quick(item.target)?.active);
+        case 'page': return item.target === 'timer' && Boolean(this.core.state('timer').running);
         default: return false;
         }
     }
@@ -573,7 +601,7 @@ export class Island {
         if (!this.isOpen)
             return;
         this._content?.update?.(id);
-        if (['island', 'keep_awake', 'audio', 'quick_actions'].includes(id))
+        if (['island', 'keep_awake', 'audio', 'quick_actions', 'timer'].includes(id))
             this._buildButtons();
         this.relayout(false);
     }

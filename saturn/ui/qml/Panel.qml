@@ -15,6 +15,7 @@ Window {
         { id: "display", icon: "sun", title: "Écran", modules: ["brightness"], source: "DisplaySection.qml", state: "brightness" },
         { id: "sound", icon: "volume", title: "Son", modules: ["audio", "media"], source: "SoundSection.qml" },
         { id: "system", icon: "cpu", title: "Système", modules: ["monitor"], source: "SystemSection.qml", bare: true },
+        { id: "timer", icon: "timer", title: "Minuteur", modules: ["timer"], source: "TimerCard.qml" },
         { id: "clipboard", icon: "clipboard", title: "Presse-papiers", modules: ["clipboard", "paste_plain", "clipboard_clear"], source: "ClipboardSection.qml" },
         { id: "tools", icon: "wrench", title: "Outils", modules: ["color_picker", "cleaning", "scratchpad"], source: "ToolsSection.qml" },
         { id: "quick", icon: "toggles", title: "Raccourcis rapides", modules: ["quick_actions"], source: "QuickSection.qml" }

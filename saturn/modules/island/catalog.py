@@ -46,6 +46,7 @@ CATALOG: tuple[Item, ...] = (
     _item("mixer", "Mélangeur", "mixer", "page", "mixer", "button tile panel", "audio"),
     _item("next_output", "Sortie suivante", "speaker", "call", "audio.next_output", "button tile panel tool", "audio",
           key="Super+Maj+O"),
+    _item("timer", "Minuteur", "timer", "page", "timer", "button tile panel tool", "timer"),
     _item("pipette", "Pipette", "pipette", "call", "color_picker.pick", "button tile panel tool", "color_picker",
           key="Super+Maj+C"),
     _item("cleaning", "Nettoyage", "sparkles", "call", "cleaning.start", "button tile panel tool", "cleaning"),

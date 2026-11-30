@@ -754,6 +754,59 @@
   text-align: right;
 }
 
+/* -- minuteur -------------------------------------------------------------------------- */
+
+.saturn-timer {
+  spacing: 8px;
+}
+
+.saturn-big-time {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 30pt;
+  font-weight: 600;
+  letter-spacing: -1px;
+  color: #ffffff;
+  margin: 6px 0 2px;
+}
+
+.saturn-mono {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 10pt;
+  color: #a9aab0;
+}
+
+.saturn-btn-go {
+  height: 24px;
+  border-radius: 12px;
+  background-color: #3478f6;
+}
+
+.saturn-btn-go:hover,
+.saturn-btn-go:focus {
+  background-color: #5591ff;
+}
+
+.saturn-btn-go .saturn-btn-label {
+  color: #ffffff;
+}
+
+.saturn-island .saturn-btn,
+.saturn-island .saturn-chip {
+  background-color: #26272b;
+}
+
+.saturn-island .saturn-btn:hover,
+.saturn-island .saturn-btn:focus,
+.saturn-island .saturn-chip:hover,
+.saturn-island .saturn-chip:focus {
+  background-color: #34353a;
+}
+
+.saturn-island .saturn-btn-go,
+.saturn-island .saturn-chip:checked {
+  background-color: #3478f6;
+}
+
 /* -- mode nettoyage -------------------------------------------------------------------- */
 
 .saturn-cleaning {

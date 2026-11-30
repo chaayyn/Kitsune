@@ -8,6 +8,7 @@ MANIFEST = ModuleInfo(
     category=Category.CLIPBOARD,
     entrypoint=".module:PastePlainModule",
     default_enabled=True,
+    icon="paste-text",
     requirements=(
         Requirement.binary("xdotool", "xdotool", sessions=("x11",)),
         Requirement.binary("wl-copy", "wl-clipboard", sessions=("wayland",), families=("kde", "wlroots", "other")),

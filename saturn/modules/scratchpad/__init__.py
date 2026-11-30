@@ -8,6 +8,7 @@ MANIFEST = ModuleInfo(
     category=Category.TOOLS,
     entrypoint=".module:ScratchpadModule",
     default_enabled=True,
+    icon="note",
     settings=(
         Setting(
             "export_dir",

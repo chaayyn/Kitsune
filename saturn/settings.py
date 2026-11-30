@@ -44,6 +44,8 @@ class Setting:
     label: str
     description: str = ""
     choices: tuple[str, ...] = ()
+    #: Libellés affichés, dans le même ordre (les valeurs par défaut).
+    choice_labels: tuple[str, ...] = ()
     minimum: float | None = None
     maximum: float | None = None
     _normalized_default: Any = field(init=False, repr=False, compare=False)
@@ -115,6 +117,7 @@ class Setting:
         }
         if self.choices:
             info["choices"] = list(self.choices)
+            info["choice_labels"] = list(self.choice_labels or self.choices)
         if self.minimum is not None:
             info["minimum"] = float(self.minimum)
         if self.maximum is not None:

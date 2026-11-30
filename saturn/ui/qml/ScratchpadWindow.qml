@@ -235,6 +235,7 @@ Window {
                             text: tab.confirming ? "Supprimer ?" : tab.title
                             color: tab.confirming ? Theme.danger : (tab.selected || tabHover.hovered ? Theme.text : Theme.textMuted)
                             font.family: Theme.displayFont
+                            font.variableAxes: ({ "wght": 450 })
                             font.pixelSize: 13
                             elide: Text.ElideRight
                         }
@@ -360,7 +361,7 @@ Window {
                             placeholderTextColor: Theme.textFaint
                             color: Theme.text
                             selectionColor: Theme.accent
-                            selectedTextColor: Theme.background
+                            selectedTextColor: Theme.onAccent
                             font.family: Theme.monoFont
                             font.pixelSize: Saturn.noteFontSize
                             background: null
@@ -400,6 +401,7 @@ Window {
                             color: Theme.text
                             linkColor: Theme.accent
                             font.family: Theme.displayFont
+                            font.variableAxes: ({ "wght": 450 })
                             font.pixelSize: Saturn.noteFontSize + 1
                             lineHeight: 1.25
                             onLinkActivated: (link) => Qt.openUrlExternally(link)

@@ -11,6 +11,7 @@ MANIFEST = ModuleInfo(
     category=Category.CLIPBOARD,
     entrypoint=".module:ClipboardClearModule",
     default_enabled=False,
+    icon="timer-off",
     requirements=(
         Requirement.binary("wl-paste", "wl-clipboard", **_WL),
         Requirement.binary("wl-copy", "wl-clipboard", **_WL),

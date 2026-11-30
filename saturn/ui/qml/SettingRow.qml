@@ -13,36 +13,27 @@ Item {
     required property var defaultValue
     required property bool isDefault
     required property var choices
+    required property var choiceLabels
+    required property int index
     required property real minimum
     required property real maximum
     required property bool hasMinimum
     required property bool hasMaximum
 
-    implicitHeight: layout.implicitHeight + 36
+    readonly property bool numeric: type === "int" || type === "float"
 
-    Rectangle {
-        anchors.fill: parent
-        anchors.leftMargin: -14
-        anchors.rightMargin: -14
-        radius: 12
-        color: hover.hovered ? Theme.surface : "transparent"
-        Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } }
-    }
-    HoverHandler { id: hover }
+    implicitHeight: layout.implicitHeight + 24
 
-    Rectangle {
-        anchors.bottom: parent.bottom
-        width: parent.width
-        height: 1
-        color: Theme.border
-    }
+    Rectangle { visible: row.index > 0; x: 16; width: parent.width - 32; height: 1; color: Theme.border }
 
     ColumnLayout {
         id: layout
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 12
+        spacing: 10
 
         RowLayout {
             Layout.fillWidth: true
@@ -50,12 +41,12 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: 2
                 Text {
                     text: row.label
                     color: Theme.text
                     font.family: Theme.displayFont
-                    font.pixelSize: 15
+                    font.pixelSize: 13
                     font.weight: Font.Medium
                     font.variableAxes: ({ "wght": 500 })  // Space Grotesk est variable
                 }
@@ -65,7 +56,8 @@ Item {
                     text: row.description
                     color: Theme.textMuted
                     font.family: Theme.displayFont
-                    font.pixelSize: 12
+                    font.variableAxes: ({ "wght": 450 })
+                    font.pixelSize: 11
                     wrapMode: Text.WordWrap
                 }
             }
@@ -74,10 +66,9 @@ Item {
                 visible: !row.isDefault
                 text: "Rétablir"
                 color: resetHover.hovered ? Theme.accent : Theme.textMuted
-                font.family: Theme.monoFont
-                font.pixelSize: 10
-                font.letterSpacing: 1
-                font.capitalization: Font.AllUppercase
+                font.family: Theme.displayFont
+                font.variableAxes: ({ "wght": 450 })
+                font.pixelSize: 11
                 font.underline: resetHover.hovered
                 Accessible.role: Accessible.Button
                 Accessible.name: "Rétablir " + row.label
@@ -85,21 +76,19 @@ Item {
                 TapHandler { onTapped: Saturn.resetSetting(row.key) }
             }
 
-            Toggle {
-                visible: row.type === "bool"
-                label: row.label
-                checked: row.type === "bool" && row.value === true
-                onToggled: (value) => Saturn.setSetting(row.key, value)
+            Text {
+                visible: row.numeric && (row.hasMinimum || row.hasMaximum)
+                text: (row.hasMinimum ? row.minimum : "−∞") + " – " + (row.hasMaximum ? row.maximum : "∞")
+                color: Theme.textFaint
+                font.family: Theme.monoFont
+                font.pixelSize: 10
             }
-        }
-
-        // Nombres
-        RowLayout {
-            visible: row.type === "int" || row.type === "float"
-            spacing: 8
             TextInputField {
                 id: numberField
-                Layout.preferredWidth: 140
+                visible: row.numeric
+                Layout.preferredWidth: 84
+                implicitHeight: 30
+                horizontalAlignment: TextInput.AlignRight
                 text: row.value !== undefined && row.value !== null ? String(row.value) : ""
                 inputMethodHints: Qt.ImhFormattedNumbersOnly
                 validator: row.type === "int" ? intValidator : doubleValidator
@@ -107,12 +96,12 @@ Item {
                 IntValidator { id: intValidator; bottom: row.hasMinimum ? row.minimum : -2147483647; top: row.hasMaximum ? row.maximum : 2147483647 }
                 DoubleValidator { id: doubleValidator; bottom: row.hasMinimum ? row.minimum : -1e12; top: row.hasMaximum ? row.maximum : 1e12; notation: DoubleValidator.StandardNotation }
             }
-            Text {
-                visible: row.hasMinimum || row.hasMaximum
-                text: (row.hasMinimum ? row.minimum : "−∞") + " → " + (row.hasMaximum ? row.maximum : "∞")
-                color: Theme.textFaint
-                font.family: Theme.monoFont
-                font.pixelSize: 10
+
+            Toggle {
+                visible: row.type === "bool"
+                label: row.label
+                checked: row.type === "bool" && row.value === true
+                onToggled: (value) => Saturn.setSetting(row.key, value)
             }
         }
 
@@ -133,7 +122,8 @@ Item {
                 model: row.type === "choice" ? row.choices : []
                 delegate: ActionButton {
                     required property string modelData
-                    text: modelData
+                    required property int index
+                    text: row.choiceLabels[index] || modelData
                     compact: true
                     variant: row.value === modelData ? "primary" : "ghost"
                     onClicked: Saturn.setSetting(row.key, modelData)

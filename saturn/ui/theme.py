@@ -7,12 +7,14 @@ demande moins d'animations (GNOME ``enable-animations``, ou
 
 from __future__ import annotations
 
+import base64
+import functools
 import logging
 import os
 from pathlib import Path
 
 from gi.repository import Gio
-from PySide6.QtCore import Property, QObject, Signal
+from PySide6.QtCore import Property, QObject, Signal, Slot
 from PySide6.QtGui import QColor, QFontDatabase, QGuiApplication, QPalette
 
 log = logging.getLogger(__name__)
@@ -39,6 +41,19 @@ def load_bundled_fonts(directory: Path) -> list[str]:
     return families
 
 
+ICONS = Path(__file__).resolve().parents[2] / "assets" / "icons" / "ui"
+
+
+@functools.lru_cache(maxsize=512)
+def icon_url(name: str, color: str) -> str:
+    """Icône de ``assets/icons/ui`` dans la couleur voulue, en ``data:`` pour une Image QML."""
+    path = ICONS / f"{name}.svg"
+    if not path.is_file():
+        return ""
+    svg = path.read_text(encoding="utf-8").replace("currentColor", color)
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
 def apply_palette(app: QGuiApplication) -> None:
     """Couleur des liens de l'appli : le rendu Markdown du QML lit la palette globale."""
     palette = app.palette()
@@ -61,20 +76,22 @@ def pick_family(
 class Theme(QObject):
     reducedMotionChanged = Signal()
 
-    # Palette courte : fond, texte, un accent (anneaux de Saturne), une couleur d'alerte.
+    # Fond quasi noir, cartes gris très foncé, un seul accent bleu, une couleur d'alerte.
     _COLORS = {
-        "background": "#0B0B0C",
-        "surface": "#111113",
-        "surfaceRaised": "#18181B",
-        "surfaceHover": "#1F1F23",
-        "text": "#F2EFE8",
-        "textMuted": "#8D8A84",
-        "textFaint": "#5A5853",
-        "border": "#1AFFFFFF",  # rgba(255,255,255,0.10)
+        "background": "#1A1B1D",
+        "sidebar": "#212226",
+        "surface": "#242529",
+        "surfaceRaised": "#2E2F34",
+        "surfaceHover": "#37383E",
+        "text": "#EDEDEF",
+        "textMuted": "#9C9DA3",
+        "textFaint": "#6B6C72",
+        "border": "#14FFFFFF",  # rgba(255,255,255,0.08)
         "borderStrong": "#33FFFFFF",  # rgba(255,255,255,0.20)
-        "accent": "#E8B44A",
-        "accentHover": "#F3C566",
-        "danger": "#FF6A55",
+        "accent": "#3478F6",
+        "accentHover": "#5591FF",
+        "onAccent": "#FFFFFF",
+        "danger": "#FF5F52",
     }
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -142,9 +159,15 @@ class Theme(QObject):
     def monoFont(self) -> str:
         return self._mono
 
+    @Slot(str, str, result=str)
+    def icon(self, name: str, color: str) -> str:
+        return icon_url(name, color)
+
     # -- couleurs (constantes, lues par le QML) ---------------------------------------
 
     background = Property(str, lambda self: Theme._COLORS["background"], constant=True)
+    sidebar = Property(str, lambda self: Theme._COLORS["sidebar"], constant=True)
+    onAccent = Property(str, lambda self: Theme._COLORS["onAccent"], constant=True)
     surface = Property(str, lambda self: Theme._COLORS["surface"], constant=True)
     surfaceRaised = Property(str, lambda self: Theme._COLORS["surfaceRaised"], constant=True)
     surfaceHover = Property(str, lambda self: Theme._COLORS["surfaceHover"], constant=True)

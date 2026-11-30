@@ -151,7 +151,7 @@ Item {
                         anchors.centerIn: parent
                         width: 22
                         height: 22
-                        property color ink: card.active ? Theme.background : Theme.text
+                        property color ink: card.active ? Theme.onAccent : Theme.text
                         onInkChanged: requestPaint()
                         opacity: Saturn.awakeBusy ? 0.4 : 1
                         onPaint: {
@@ -212,7 +212,7 @@ Item {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: chipHover.hovered && !chip.current ? -1 : 0
                         text: chip.modelData.label
-                        color: chip.current ? Theme.background : Theme.text
+                        color: chip.current ? Theme.onAccent : Theme.text
                         font.family: Theme.monoFont
                         font.pixelSize: chip.modelData.minutes === 0 ? 14 : 10
                         font.weight: Font.Medium

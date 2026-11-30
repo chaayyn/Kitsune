@@ -76,6 +76,7 @@ Item {
                 text: row.status === "error" && row.error ? row.error : (row.notice || row.description)
                 color: row.status === "error" || row.notice ? Theme.danger : Theme.textMuted
                 font.family: Theme.displayFont
+                font.variableAxes: ({ "wght": 450 })
                 font.pixelSize: 12
                 elide: Text.ElideRight
             }

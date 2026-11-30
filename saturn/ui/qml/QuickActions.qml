@@ -54,7 +54,7 @@ Flow {
                 anchors.centerIn: parent
                 text: chip.armed ? "Supprimer définitivement " + chip.modelData.count + " ?"
                       : chip.modelData.label + (chip.counted && chip.modelData.count > 0 ? "  " + chip.modelData.count : "")
-                color: chip.armed ? Theme.danger : (chip.modelData.active ? Theme.background : Theme.text)
+                color: chip.armed ? Theme.danger : (chip.modelData.active ? Theme.onAccent : Theme.text)
                 font.family: Theme.monoFont
                 font.pixelSize: 10
                 font.weight: Font.Medium

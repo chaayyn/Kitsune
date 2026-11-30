@@ -47,7 +47,7 @@ Item {
         radius: width / 2
         y: 4
         x: control.checked ? control.width - width - 4 : 4
-        color: control.checked ? Theme.background : Theme.text
+        color: Theme.onAccent
         scale: tap.pressed ? 0.85 : 1
 
         Behavior on x { NumberAnimation { duration: Theme.durationBase; easing.type: Easing.OutExpo } }

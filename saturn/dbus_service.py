@@ -36,6 +36,8 @@ INTROSPECTION_XML = f"""
     </method>
     <!-- Chaque entrée : id, name, description, category, enabled, running,
          available, missing (as), error, actions (as). -->
+    <!-- Arrête le démon. -->
+    <method name="Quit"/>
     <method name="ListModules">
       <arg name="modules" type="aa{{sv}}" direction="out"/>
     </method>
@@ -107,6 +109,8 @@ class DBusService:
         self.replace = replace
         #: Appelé si une autre instance lancée avec ``--replace`` prend le nom.
         self.on_name_lost: Callable[[], None] | None = None
+        #: Appelé par la méthode ``Quit``.
+        self.on_quit: Callable[[], None] | None = None
         self._connection: Gio.DBusConnection | None = None
         self._owner_id = 0
         self._registration_id = 0
@@ -116,6 +120,7 @@ class DBusService:
         )
         self._methods: dict[str, Callable[..., Any]] = {
             "GetEnvironment": self._get_environment,
+            "Quit": self._quit,
             "ListModules": self._list_modules,
             "GetModule": self._get_module,
             "SetModuleEnabled": self._set_module_enabled,
@@ -195,6 +200,11 @@ class DBusService:
         self._connection = None
 
     # -- méthodes --------------------------------------------------------------------
+
+    def _quit(self) -> None:
+        # Laisse partir la réponse avant d'arrêter.
+        if self.on_quit is not None:
+            asyncio.get_running_loop().call_later(0.05, self.on_quit)
 
     def _get_environment(self) -> tuple[Any, ...]:
         return (vardict(self.env.to_dict()),)

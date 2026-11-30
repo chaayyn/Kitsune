@@ -6,6 +6,7 @@ Exposé au QML sous le nom ``Saturn``. Toute la logique métier reste dans
 
 from __future__ import annotations
 
+import functools
 import logging
 import os
 import shutil
@@ -16,12 +17,13 @@ from pathlib import Path
 from typing import Any
 
 import shiboken6
-from PySide6.QtCore import Property, QObject, QPoint, QTimer, Signal, Slot
-from PySide6.QtGui import QCursor, QGuiApplication
+from PySide6.QtCore import Property, QObject, QPoint, QTimer, QUrl, Signal, Slot
+from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication
 from PySide6.QtQuick import QQuickWindow
 
 from saturn import paths
 from saturn.ui.client import CallError, DaemonClient
+from saturn.ui.settings_nav import build_nav
 from saturn.ui.models import ClipboardModel, ModuleListModel, NotesModel, SettingsModel, module_status
 
 log = logging.getLogger(__name__)
@@ -88,6 +90,16 @@ AWAKE_STOP_MESSAGES = {
 }
 
 
+#: Raccourcis de l'extension GNOME (schéma GSettings) et commandes équivalentes.
+SHORTCUTS = (
+    ("clipboard", "Historique du presse-papiers", "Super + Maj + V", "saturn --clipboard"),
+    ("paste-text", "Coller en texte brut", "Super + Alt + V", "saturn --paste-plain"),
+    ("note", "Bloc-notes", "Super + Maj + N", "saturn --scratchpad"),
+    ("pipette", "Pipette", "Super + Maj + C", "saturn --pick"),
+    ("sparkles", "Mode nettoyage", "", "saturn --clean"),
+)
+
+
 class Backend(QObject):
     connectedChanged = Signal()
     startingChanged = Signal()
@@ -107,6 +119,8 @@ class Backend(QObject):
     cleaningChanged = Signal()
     pickerChanged = Signal()
     quickChanged = Signal()
+    navChanged = Signal()
+    pageChanged = Signal()
     notify = Signal(str, str)  # message, niveau ("error" ou "info")
 
     def __init__(self, client: DaemonClient, parent: QObject | None = None) -> None:
@@ -135,6 +149,11 @@ class Backend(QObject):
         self._picker_was_running = False
         self._quick: list[dict[str, Any]] = []
         self._quick_was_running = False
+        self._page = "app:general"
+        self._history: list[str] = [self._page]
+        self._history_at = 0
+        self._nav_query = ""
+        self._schemas: dict[str, list[dict[str, Any]]] = {}
         # Filet de sécurité : si le démon ne dit plus rien, le voile tombe quand même.
         self._cleaning_safety = QTimer(self, singleShot=True)
         self._cleaning_safety.timeout.connect(lambda: self._set_cleaning({}))
@@ -155,6 +174,7 @@ class Backend(QObject):
             signal.connect(self.awakeChanged)
             signal.connect(self.cleaningChanged)
             signal.connect(self.pickerChanged)
+            signal.connect(self.navChanged)
 
         client.on_available_changed = self._on_available_changed
         client.on_module_changed = self._on_module_changed
@@ -315,6 +335,35 @@ class Backend(QObject):
     def quickActions(self) -> list[dict[str, Any]]:
         return list(self._quick)
 
+    @Property("QVariantList", notify=navChanged)
+    def settingsNav(self) -> list[dict[str, Any]]:
+        return build_nav(self._modules.rows(), self._schemas, self._nav_query)
+
+    @Property("QVariantList", notify=navChanged)
+    def features(self) -> list[dict[str, Any]]:
+        """Tous les modules, indisponibles compris, pour la page « Fonctions »."""
+        return self._modules.rows()
+
+    @Property(str, notify=pageChanged)
+    def currentPage(self) -> str:
+        return self._page
+
+    @Property(bool, notify=pageChanged)
+    def canGoBack(self) -> bool:
+        return self._history_at > 0
+
+    @Property(bool, notify=pageChanged)
+    def canGoForward(self) -> bool:
+        return self._history_at < len(self._history) - 1
+
+    @Property("QVariantList", constant=True)
+    def shortcuts(self) -> list[dict[str, str]]:
+        return [dict(zip(("icon", "label", "keys", "command"), row, strict=True)) for row in SHORTCUTS]
+
+    @Property(str, constant=True)
+    def dataFolder(self) -> str:
+        return str(paths.data_dir())
+
     @Property(bool, constant=True)
     def canPosition(self) -> bool:
         """Sous Wayland, seule le compositeur place les fenêtres."""
@@ -332,12 +381,59 @@ class Backend(QObject):
 
     @Slot(str)
     def openSettings(self, module_id: str = "") -> None:
-        target = module_id or self._current_id
-        if not target and self._modules.count:
-            target = self._modules.get(0)["moduleId"]
-        if target:
-            self.selectModule(target)
-        self.settingsRequested.emit(target)
+        if module_id:
+            self.openPage(module_id)
+        self.settingsRequested.emit(module_id)
+
+    # -- navigation des réglages ------------------------------------------------------------
+
+    @Slot(str)
+    def openPage(self, page: str) -> None:
+        if page == self._page:
+            return
+        del self._history[self._history_at + 1:]
+        self._history.append(page)
+        self._history_at = len(self._history) - 1
+        self._show_page(page)
+
+    @Slot()
+    def goBack(self) -> None:
+        if self.canGoBack:
+            self._history_at -= 1
+            self._show_page(self._history[self._history_at])
+
+    @Slot()
+    def goForward(self) -> None:
+        if self.canGoForward:
+            self._history_at += 1
+            self._show_page(self._history[self._history_at])
+
+    @Slot(str)
+    def searchSettings(self, query: str) -> None:
+        if query != self._nav_query:
+            self._nav_query = query
+            self.navChanged.emit()
+
+    def _show_page(self, page: str) -> None:
+        self._page = page
+        if not page.startswith("app:"):
+            self.selectModule(page)
+        self.pageChanged.emit()
+
+    def _load_schemas(self, modules: list[dict[str, Any]]) -> None:
+        """Schémas de tous les modules : la recherche porte aussi sur les réglages."""
+        def store(module_id: str, schema: list[dict[str, Any]]) -> None:
+            self._schemas[module_id] = schema
+            self.navChanged.emit()
+
+        for module in modules:
+            module_id = str(module["id"])
+            if module_id not in self._schemas:
+                self.client.get_settings_schema(module_id, functools.partial(store, module_id), None)
+
+    @Slot()
+    def openDataFolder(self) -> None:
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(paths.ensure_dir(paths.data_dir()))))
 
     # -- presse-papiers ----------------------------------------------------------------
 
@@ -662,7 +758,11 @@ class Backend(QObject):
     def refresh(self) -> None:
         if not self._connected:
             return
-        self.client.list_modules(self._modules.reset, self._report)
+        def listed(modules: list[dict[str, Any]]) -> None:
+            self._modules.reset(modules)
+            self._load_schemas(modules)
+
+        self.client.list_modules(listed, self._report)
         self.client.get_environment(self._set_environment, self._report)
         self.client.get_version(self._set_version, self._report)
 

@@ -246,6 +246,7 @@ Window {
                     text: "Aucun module installé."
                     color: Theme.textMuted
                     font.family: Theme.displayFont
+                    font.variableAxes: ({ "wght": 450 })
                     font.pixelSize: 13
                 }
             }

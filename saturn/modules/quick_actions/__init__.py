@@ -4,7 +4,8 @@ MANIFEST = ModuleInfo(
     id="quick_actions",
     name="Raccourcis rapides",
     description="Thème, Ne pas déranger, éclairage nocturne, micro, verrouillage, corbeille et disques.",
-    category=Category.SYSTEM,
+    category=Category.TOOLS,
     entrypoint=".module:QuickActionsModule",
     default_enabled=True,
+    icon="toggles",
 )

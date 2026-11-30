@@ -86,6 +86,7 @@ Item {
                 text: row.preview
                 color: row.selected || hover.hovered ? Theme.text : Theme.textMuted
                 font.family: Theme.displayFont
+                font.variableAxes: ({ "wght": 450 })
                 font.pixelSize: 13
                 maximumLineCount: row.kind === "text" ? 2 : 1
                 wrapMode: Text.Wrap

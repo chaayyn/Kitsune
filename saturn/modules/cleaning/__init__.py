@@ -5,9 +5,10 @@ MANIFEST = ModuleInfo(
     id="cleaning",
     name="Mode nettoyage",
     description="Écran noir qui bloque le clavier, le temps de nettoyer l'écran et les touches.",
-    category=Category.SYSTEM,
+    category=Category.TOOLS,
     entrypoint=".module:CleaningModule",
     default_enabled=True,
+    icon="sparkles",
     settings=(
         Setting(
             "duration",

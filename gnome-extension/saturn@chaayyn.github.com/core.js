@@ -233,7 +233,12 @@ export class Core extends Signals.EventEmitter {
             if (id === CLEANING)
                 this._applyCleaning(await this._client.callAction(id, 'status'));
         } catch (error) {
-            if (this._client)
+            // Un module qui s'arrête pendant la lecture n'est pas une erreur.
+            await new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
+                resolve();
+                return GLib.SOURCE_REMOVE;
+            }));
+            if (this.running(id))
                 logError(error, `Saturn : état de ${id} illisible`);
             return;
         }

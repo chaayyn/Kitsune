@@ -7,6 +7,7 @@ QtObject {
     property Panel panel: Panel {}
     property SettingsWindow settingsWindow: SettingsWindow {}
     property ClipboardWindow clipboardWindow: ClipboardWindow {}
+    property IslandWindow islandWindow: IslandWindow {}
     property ScratchpadWindow scratchpadWindow: ScratchpadWindow {}
 
     // Mode nettoyage : un voile par écran, créé seulement pendant le nettoyage.

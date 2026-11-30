@@ -2,7 +2,7 @@
 
 Boîte à outils modulaire et *local-first* pour les bureaux Linux (GNOME, KDE, Hyprland, Sway…, sous Wayland comme sous X11). Chaque fonction est un module que l'on active ou désactive ; un module désactivé n'est même pas chargé.
 
-> État : V1 « Presse-papiers & outils ». Neuf modules : Clean URL, Presse-papiers, Coller en texte brut, Vidage automatique, Bloc-notes, Pipette, Mode nettoyage, Raccourcis rapides, Rester éveillé.
+> État : V1 « Presse-papiers & outils », nouvelle interface (Réglages, menu à onglets, îlot) et quatorze modules.
 
 ## Architecture
 
@@ -21,15 +21,13 @@ saturn (interface PySide6 + QML, aucune logique métier)
 └── qml/            icône, panneau flottant, fenêtre de réglages
 
 gnome-extension/saturn@chaayyn.github.com (GNOME Shell 50+, GJS)
-├── extension.js    bouton dans la barre du haut, nom org.saturn.Shell
-├── indicator.js    menu ancré : modules, interrupteurs, état du démon
-├── awake.js        « Rester éveillé » en tête du menu : interrupteur et durées
-├── cleaning.js     voile du mode nettoyage (prise modale du Shell)
-├── clear.js        vidage automatique : signale les copies, vide au verrouillage
-├── paste.js        coller en texte brut (lecture, Ctrl+V, restauration)
-├── quick.js        raccourcis rapides
-├── tools.js        tuiles Pipette / Nettoyage et nuancier du menu
-├── clipboard.js    relais du presse-papiers sous GNOME Wayland
+├── extension.js    raccourcis, nom org.saturn.Shell
+├── core.js         état des modules, évènements, actions : le reste ne fait que lire
+├── menu.js         menu de la barre du haut : onglets, une section à la fois
+├── sections.js     sections du menu
+├── island.js       îlot : pages, boutons autour, panneau rapide, outils
+├── cards.js, ui.js curseurs, média, moniteur ; briques visuelles
+├── cleaning.js, paste.js, clear.js, clipboard.js   ce que seul le Shell peut faire
 └── daemon.js       client D-Bus de saturnd, ouverture des fenêtres Qt
 ```
 
@@ -66,8 +64,10 @@ python3 -m saturn.ui               # ou `saturn` après `pip install -e .`
 ```
 
 - **Icône** dans la zone de notification (StatusNotifierItem), pour KDE, Hyprland, Sway… Sous GNOME, l'extension de Saturn la remplace : l'icône Qt se masque toute seule tant que l'extension tourne (nom D-Bus `org.saturn.Shell`).
-- **Panneau** (clic sur l'icône) : modules par catégorie, état et interrupteur. Il se ferme quand il perd le focus ou avec Échap. Sous Wayland, c'est le compositeur qui le place (souvent au centre) : une appli ne peut pas se positionner elle-même.
-- **Réglages** : liste des modules à gauche, détail et réglages générés à partir du schéma du démon à droite. Tout se met à jour en direct par les signaux D-Bus.
+- **Menu** (clic sur l'icône) : onglets d'icônes par catégorie, une section, Réglages et Quitter (qui arrête `saturnd`). Un onglet n'existe que si une de ses fonctions tourne. Sous Wayland, c'est le compositeur qui place la fenêtre.
+- **Îlot** : curseurs de volume et de luminosité, carte média, tuiles, boutons ronds autour, pages Système, Outils, Presse-papiers, Média et panneau rapide (avec recherche). Sous GNOME, il est dans l'extension : languette en haut au centre (au survol ou au clic) ou `Super+Maj+I`. Ailleurs : `saturn --island`, collé en haut avec LayerShellQt s'il est installé (module QML `org.kde.layershell`), placé par Saturn sous X11, par le compositeur sinon.
+- **Réglages** : barre latérale avec recherche (réglages compris, sans tenir compte des accents) et groupes repliables, une page par fonction, éditeur visuel de l'îlot (ajout par +, glisser-déposer, poignée de taille).
+- **Icônes** : jeu dessiné pour Saturn, dans `assets/icons/ui` (grille de 24, trait de 1,75).
 - **Démon arrêté** : l'interface l'indique et propose de lancer `saturnd` (journal dans `~/.local/state/saturn/saturnd.log`).
 - **Une seule instance** : relancer `saturn` ouvre le panneau de l'instance existante (`--panel`, `--settings [module]`, `--clipboard`, `--scratchpad`, `--clean`). `--pick`, `--paste-plain` et `--action ID` ne font qu'une demande au démon, sans ouvrir l'interface.
 - **Polices** : Space Grotesk (titres, livrée dans `assets/fonts/` sous licence OFL) et JetBrains Mono (valeurs, paquet `fonts-jetbrains-mono`). Sans elles, repli sur Adwaita Sans / Fira Code ; `SATURN_DISPLAY_FONT` et `SATURN_MONO_FONT` imposent une autre famille installée.
@@ -75,13 +75,21 @@ python3 -m saturn.ui               # ou `saturn` après `pip install -e .`
 
 ## Extension GNOME Shell
 
-Un bouton Saturn dans la barre du haut, avec un menu ancré dessous : modules par catégorie, état et interrupteur (cliquer sur la ligne bascule le module sans fermer le menu), état du démon et bouton « Réglages » qui ouvre la fenêtre Qt. À l'activation, l'extension démarre `saturnd` par activation D-Bus s'il ne tourne pas ; sinon le menu propose de le lancer.
+Le menu et l'îlot de Saturn dans le Shell. À l'activation, l'extension démarre `saturnd` par activation D-Bus s'il ne tourne pas ; sinon le menu propose de le lancer.
 
 Elle ne fait que relayer l'API D-Bus du démon : aucune logique métier côté Shell. Pour la tester sans toucher à sa session, on peut lancer un GNOME Shell isolé : `dbus-run-session gnome-shell --headless --wayland --virtual-monitor 1280x800`, avec `XDG_DATA_HOME` / `XDG_CONFIG_HOME` temporaires.
 
 L'interface parle au démon avec Gio plutôt que QtDBus : PySide6 convertit mal les `a{sv}` de l'API, et la boucle Qt sous Linux est une boucle GLib, donc les rappels Gio y sont traités directement.
 
 ## Modules
+
+### Îlot, Média, Volume, Luminosité, Moniteur
+
+- **Îlot** (`island`) : catalogue et disposition. Un élément dont le module ne tourne pas n'apparaît nulle part, et retrouve sa place quand il revient. Actions `layout`, `place`, `remove`, `reset`.
+- **Média** (`media`) : lecteurs MPRIS ; celui qui joue passe devant. Pochettes locales ; celles en ligne (Spotify…) seulement si on l'autorise. Actions `status`, `play_pause`, `next`, `previous`.
+- **Volume** (`audio`) : `wpctl` ou `pactl`, jamais au-delà de 100 %. Actions `status`, `set`.
+- **Luminosité** (`brightness`) : écran intégré et clavier, par systemd-logind ; l'écran ne descend jamais jusqu'au noir. Actions `status`, `set`.
+- **Moniteur** (`monitor`) : processeur, GPU (`gpu_busy_percent`, AMD), mémoire, batterie, réseau, disque, énergie. Aucune tâche de fond : il ne mesure que lorsqu'on regarde. Action `sample`.
 
 ### Clean URL
 
@@ -195,6 +203,7 @@ Nom `org.saturn.Daemon`, objet `/org/saturn/Daemon`, interface `org.saturn.Daemo
 | `GetSettings(s) → a{sv}` / `SetSetting(s, s, v)` / `ResetSetting(s, s)` | réglages |
 | `CallAction(s, s, a{sv}) → a{sv}` | action propre à un module |
 | `GetEnvironment() → a{sv}` | bureau et session détectés |
+| `Quit()` | arrête le démon |
 
 Propriété `Version`. Signaux : `ModuleStateChanged(s, a{sv})`, `SettingChanged(s, s, v)`, `ModuleEvent(s, s, a{sv})`. Les erreurs ont des noms `org.saturn.Error.*`.
 

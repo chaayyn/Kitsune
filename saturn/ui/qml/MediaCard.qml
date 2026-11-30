@@ -56,8 +56,8 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 1
-            Text { Layout.fillWidth: true; text: card.on ? card.media.title : "Aucune lecture"; color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 600 }); font.pixelSize: Math.max(8, Math.round(card.art * 0.25)); elide: Text.ElideRight; textFormat: Text.PlainText }
-            Text { Layout.fillWidth: true; text: card.on ? (card.media.artist || card.media.album || card.media.player) : "Votre musique et ses commandes apparaissent ici."; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: Math.max(7, Math.round(card.art * 0.21)); elide: Text.ElideRight; textFormat: Text.PlainText }
+            Text { Layout.fillWidth: true; text: card.on ? card.media.title : "Aucune lecture"; color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 600 }); font.pixelSize: Math.min(15, Math.max(8, Math.round(card.art * 0.25))); elide: Text.ElideRight; textFormat: Text.PlainText }
+            Text { Layout.fillWidth: true; text: card.on ? (card.media.artist || card.media.album || card.media.player) : "Votre musique et ses commandes apparaissent ici."; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: Math.min(13, Math.max(7, Math.round(card.art * 0.21))); elide: Text.ElideRight; textFormat: Text.PlainText }
         }
         Row {
             visible: card.on

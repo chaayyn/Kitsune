@@ -34,6 +34,7 @@ UI_XML = f"""
     <method name="OpenSettings"><arg name="id" type="s" direction="in"/></method>
     <method name="OpenClipboard"/>
     <method name="OpenScratchpad"/>
+    <method name="ToggleIsland"/>
   </interface>
 </node>
 """
@@ -59,6 +60,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--clipboard", action="store_true", help="ouvrir l'historique du presse-papiers"
     )
     parser.add_argument("--scratchpad", action="store_true", help="ouvrir le bloc-notes")
+    parser.add_argument("--island", action="store_true", help="ouvrir ou fermer l'îlot (hors GNOME)")
     parser.add_argument("--clean", action="store_true", help="lancer le mode nettoyage")
     parser.add_argument(
         "--action", metavar="ID",
@@ -139,6 +141,8 @@ class SingleInstance:
             self.backend.openClipboard()
         elif method == "OpenScratchpad":
             self.backend.openScratchpad()
+        elif method == "ToggleIsland":
+            self.backend.toggleIsland()
         invocation.return_value(None)
 
 
@@ -155,6 +159,7 @@ def build_tray(app: QApplication, backend: Backend, icon: QIcon) -> QSystemTrayI
     menu.addAction("Ouvrir Saturn", backend.showPanel)
     menu.addAction("Historique du presse-papiers", backend.openClipboard)
     menu.addAction("Bloc-notes", backend.openScratchpad)
+    menu.addAction("Îlot", backend.toggleIsland)
     awake_menu = build_awake_menu(menu, backend)
     picker = menu.addAction("Pipette", backend.pickColor)
     picker.setVisible(backend.pickerAvailable)
@@ -311,7 +316,9 @@ def main(argv: list[str] | None = None) -> int:
     if not instance.acquire():
         if args.clean:
             return 0 if start_cleaning(connection) else 1
-        if args.clipboard:
+        if args.island:
+            instance.forward("ToggleIsland")
+        elif args.clipboard:
             instance.forward("OpenClipboard")
         elif args.scratchpad:
             instance.forward("OpenScratchpad")
@@ -345,7 +352,7 @@ def main(argv: list[str] | None = None) -> int:
     if tray is not None:
         follow_shell_extension(connection, tray)
     # Sans icône ni extension GNOME, le panneau est le seul point d'entrée : on l'ouvre.
-    requested = args.settings is not None or args.clipboard or args.scratchpad or args.clean
+    requested = args.settings is not None or args.clipboard or args.scratchpad or args.clean or args.island
     if args.panel or (tray is None and not requested and not name_has_owner(connection, SHELL_BUS_NAME)):
         QTimer.singleShot(0, backend.showPanel)
     if args.settings is not None:
@@ -355,6 +362,8 @@ def main(argv: list[str] | None = None) -> int:
         QTimer.singleShot(300, backend.openClipboard)
     if args.scratchpad:
         QTimer.singleShot(300, backend.openScratchpad)
+    if args.island:
+        QTimer.singleShot(400, backend.toggleIsland)
     if args.clean:
         QTimer.singleShot(300, lambda: start_cleaning(connection))
 

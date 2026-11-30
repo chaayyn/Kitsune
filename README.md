@@ -2,7 +2,7 @@
 
 Boîte à outils modulaire et *local-first* pour les bureaux Linux (GNOME, KDE, Hyprland, Sway…, sous Wayland comme sous X11). Chaque fonction est un module que l'on active ou désactive ; un module désactivé n'est même pas chargé.
 
-> État : étape 8. Le démon, le système de modules, l'API D-Bus, l'interface Qt/QML, l'extension GNOME Shell et six modules (Clean URL, Presse-papiers, Bloc-notes, Rester éveillé, Mode nettoyage, Pipette) fonctionnent.
+> État : V1 « Presse-papiers & outils ». Neuf modules : Clean URL, Presse-papiers, Coller en texte brut, Vidage automatique, Bloc-notes, Pipette, Mode nettoyage, Raccourcis rapides, Rester éveillé.
 
 ## Architecture
 
@@ -27,6 +27,7 @@ gnome-extension/saturn@chaayyn.github.com (GNOME Shell 50+, GJS)
 ├── cleaning.js     voile du mode nettoyage (prise modale du Shell)
 ├── clear.js        vidage automatique : signale les copies, vide au verrouillage
 ├── paste.js        coller en texte brut (lecture, Ctrl+V, restauration)
+├── quick.js        raccourcis rapides
 ├── tools.js        tuiles Pipette / Nettoyage et nuancier du menu
 ├── clipboard.js    relais du presse-papiers sous GNOME Wayland
 └── daemon.js       client D-Bus de saturnd, ouverture des fenêtres Qt
@@ -68,7 +69,7 @@ python3 -m saturn.ui               # ou `saturn` après `pip install -e .`
 - **Panneau** (clic sur l'icône) : modules par catégorie, état et interrupteur. Il se ferme quand il perd le focus ou avec Échap. Sous Wayland, c'est le compositeur qui le place (souvent au centre) : une appli ne peut pas se positionner elle-même.
 - **Réglages** : liste des modules à gauche, détail et réglages générés à partir du schéma du démon à droite. Tout se met à jour en direct par les signaux D-Bus.
 - **Démon arrêté** : l'interface l'indique et propose de lancer `saturnd` (journal dans `~/.local/state/saturn/saturnd.log`).
-- **Une seule instance** : relancer `saturn` ouvre le panneau de l'instance existante (`--panel`, `--settings [module]`, `--clipboard`, `--scratchpad`, `--clean`). `--pick` et `--paste-plain` ne font qu'une demande au démon, sans ouvrir l'interface.
+- **Une seule instance** : relancer `saturn` ouvre le panneau de l'instance existante (`--panel`, `--settings [module]`, `--clipboard`, `--scratchpad`, `--clean`). `--pick`, `--paste-plain` et `--action ID` ne font qu'une demande au démon, sans ouvrir l'interface.
 - **Polices** : Space Grotesk (titres, livrée dans `assets/fonts/` sous licence OFL) et JetBrains Mono (valeurs, paquet `fonts-jetbrains-mono`). Sans elles, repli sur Adwaita Sans / Fira Code ; `SATURN_DISPLAY_FONT` et `SATURN_MONO_FONT` imposent une autre famille installée.
 - **Animations** : expo-out, 200 à 450 ms, coupées si GNOME a désactivé les animations ou si `SATURN_REDUCED_MOTION=1`.
 
@@ -128,6 +129,25 @@ Notes rapides en onglets, enregistrées au fil de la frappe (dans `~/.local/shar
 - Plusieurs fenêtres ou clients restent synchronisés : chaque modification est diffusée (`notes-changed`).
 
 Actions : `list`, `get`, `create`, `save`, `delete`, `move`, `export`. Réglages : dossier d'export, taille du texte.
+
+### Raccourcis rapides
+
+Des puces dans le menu GNOME et le panneau, ou `saturn --action ID` à lier à un raccourci. Seuls ceux qui sont possibles sur le bureau s'affichent.
+
+| ID | GNOME | KDE | Ailleurs |
+|---|---|---|---|
+| `dark_theme` | GSettings, et le thème GTK 3 si sa variante est installée | `plasma-apply-colorscheme` | GSettings |
+| `dnd` | GSettings | `Notifications.Inhibit` | `makoctl`, `dunstctl`, `swaync-client`, Xfce |
+| `night_light` | GSettings | – | – |
+| `mic_mute` | `wpctl` ou `pactl` | idem | idem |
+| `lock` | `org.gnome.ScreenSaver` | `org.freedesktop.ScreenSaver` | systemd-logind |
+| `trash` | corbeille FreeDesktop | idem | idem |
+| `eject` | UDisks2 | idem | idem |
+
+- **Corbeille** : définitif, donc refusé sans `confirm` (deux clics dans l'interface, pas disponible en ligne de commande). Les liens symboliques ne sont jamais suivis.
+- **Disques** : seulement les disques amovibles, jamais un disque qui porte `/`, `/home`… Un volume occupé n'est pas forcé.
+
+Actions : `list`, `run` (`id`, `value`, `confirm`). Évènement : `changed`.
 
 ### Rester éveillé
 

@@ -15,6 +15,7 @@ Window {
     // « Rester éveillé » ajoute sa carte et un séparateur au-dessus de la liste.
     readonly property real awakeHeight: (awakeCard.visible ? awakeCard.implicitHeight + 37 : 0)
                                         + (toolsCard.visible ? toolsCard.implicitHeight + 33 : 0)
+                                        + (quickRow.visible ? quickRow.implicitHeight + 33 : 0)
     height: Math.round(Math.min(820, 200 + awakeHeight
                                 + (Saturn.connected && list.count > 0 ? Math.max(120, list.contentHeight) : 300)))
     title: "Saturn"
@@ -32,6 +33,7 @@ Window {
         raise()
         requestActivate()
         revealAnim.restart()
+        Saturn.refreshQuick()
     }
 
     function dismiss() {
@@ -175,6 +177,22 @@ Window {
             }
             Rectangle {
                 visible: toolsCard.visible
+                Layout.fillWidth: true
+                Layout.topMargin: 16
+                Layout.preferredHeight: 1
+                color: Theme.border
+            }
+
+            // -- raccourcis rapides -----------------------------------------------------------
+            QuickActions {
+                id: quickRow
+                visible: Saturn.quickActions.length > 0
+                Layout.fillWidth: true
+                Layout.topMargin: 16
+                opacity: Math.max(0, Math.min(1, panel.reveal * 1.4 - 0.2))
+            }
+            Rectangle {
+                visible: quickRow.visible
                 Layout.fillWidth: true
                 Layout.topMargin: 16
                 Layout.preferredHeight: 1

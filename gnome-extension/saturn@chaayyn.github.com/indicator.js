@@ -14,6 +14,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {AwakeItem, MODULE_ID as AWAKE_ID, STOP_MESSAGES} from './awake.js';
 import {CleaningOverlay, MODULE_ID as CLEANING_ID} from './cleaning.js';
 import {MODULE_ID as PASTE_ID, PlainPaster} from './paste.js';
+import {MODULE_ID as QUICK_ID, QuickItem} from './quick.js';
 import {ToolsItem, swatchIcon} from './tools.js';
 
 const PICKER_ID = 'color_picker';
@@ -269,6 +270,11 @@ class SaturnIndicator extends PanelMenu.Button {
         this._toolsSeparator = new PopupMenu.PopupSeparatorMenuItem();
         this.menu.addMenuItem(this._toolsSeparator);
 
+        this._quick = new QuickItem((id, confirm) => this._runQuick(id, confirm));
+        this.menu.addMenuItem(this._quick);
+        this._quickSeparator = new PopupMenu.PopupSeparatorMenuItem();
+        this.menu.addMenuItem(this._quickSeparator);
+
         // Liste des modules.
         // Liste des modules dans une zone qui défile : le menu tient sur l'écran.
         this._modulesSection = new PopupMenu.PopupMenuSection();
@@ -353,6 +359,7 @@ class SaturnIndicator extends PanelMenu.Button {
             this._syncCleaning();
             if (this._items.has(PICKER_ID))
                 this._loadColors();
+            this._loadQuick();
         } catch (error) {
             logError(error, 'Saturn : lecture des modules impossible');
         }
@@ -408,6 +415,11 @@ class SaturnIndicator extends PanelMenu.Button {
             this._onPickerEvent(event, data);
             return;
         }
+        if (id === QUICK_ID) {
+            if (event === 'changed')
+                this._loadQuick();
+            return;
+        }
         if (id === CLEAR_ID) {
             if (event === 'clear')
                 this._clearer?.clear();
@@ -441,6 +453,10 @@ class SaturnIndicator extends PanelMenu.Button {
         } catch (error) {
             Main.notifyError('Saturn', error.message);
         }
+        if (!online || !this._items.has(QUICK_ID) || moduleStatus(this._items.get(QUICK_ID).module) !== 'running') {
+            this._quick.setActions([]);
+            this._quickSeparator.visible = false;
+        }
         this._syncAwake();
     }
 
@@ -472,6 +488,39 @@ class SaturnIndicator extends PanelMenu.Button {
             this._icon.add_style_class_name('saturn-panel-icon-awake');
         else
             this._icon.remove_style_class_name('saturn-panel-icon-awake');
+    }
+
+    // -- raccourcis rapides ----------------------------------------------------------
+
+    async _loadQuick() {
+        const module = this._items.get(QUICK_ID)?.module;
+        let actions = [];
+        if (this._client?.available && module && moduleStatus(module) === 'running') {
+            try {
+                ({actions} = await this._client.callAction(QUICK_ID, 'list'));
+            } catch (error) {
+                logError(error, 'Saturn : raccourcis rapides illisibles');
+            }
+        }
+        if (!this._client)
+            return;  // détruit pendant l'attente
+        this._quick.setActions(actions);
+        this._quickSeparator.visible = actions.length > 0;
+    }
+
+    async _runQuick(id, confirm) {
+        if (id === 'lock')
+            this.menu.close();
+        const params = {id: new GLib.Variant('s', id)};
+        if (confirm)
+            params.confirm = new GLib.Variant('b', true);
+        try {
+            const {message} = await this._client.callAction(QUICK_ID, 'run', params);
+            if (message)
+                Main.notify('Saturn', message);
+        } catch (error) {
+            Main.notifyError('Saturn', error.message);
+        }
     }
 
     // -- coller en texte brut --------------------------------------------------------

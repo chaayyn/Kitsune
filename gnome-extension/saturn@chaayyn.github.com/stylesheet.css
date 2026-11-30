@@ -80,7 +80,7 @@
 /* -- modules -------------------------------------------------------------- */
 
 .saturn-modules-scroll {
-  max-height: 340px;
+  max-height: 190px;
 }
 
 .saturn-module {
@@ -474,4 +474,23 @@
 .saturn-swatch:hover,
 .saturn-swatch:focus {
   border: 2px solid #f2efe8;
+}
+
+/* -- raccourcis rapides ---------------------------------------------------------- */
+
+.saturn-quick {
+  padding: 8px 14px 10px;
+}
+
+.saturn-quick-rows,
+.saturn-chips-row {
+  spacing: 6px;
+}
+
+.saturn-chip-armed {
+  border-color: #ff6a55;
+}
+
+.saturn-chip-armed .saturn-chip-label {
+  color: #ff6a55;
 }

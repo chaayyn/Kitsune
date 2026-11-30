@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import shiboken6
-from PySide6.QtCore import Property, QObject, QPoint, QTimer, QUrl, Signal, Slot
+from PySide6.QtCore import Property, QLibraryInfo, QObject, QPoint, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication
 from PySide6.QtQuick import QQuickWindow
 
@@ -105,6 +105,7 @@ SHORTCUTS = (
     ("paste-text", "Coller en texte brut", "Super + Alt + V", "saturn --paste-plain"),
     ("note", "Bloc-notes", "Super + Maj + N", "saturn --scratchpad"),
     ("pipette", "Pipette", "Super + Maj + C", "saturn --pick"),
+    ("island", "Îlot", "Super + Maj + I", "saturn --island"),
     ("sparkles", "Mode nettoyage", "", "saturn --clean"),
 )
 
@@ -133,6 +134,7 @@ class Backend(QObject):
     awakeSettingsChanged = Signal()
     recentChanged = Signal()
     statesChanged = Signal()
+    islandRequested = Signal()
     pageChanged = Signal()
     notify = Signal(str, str)  # message, niveau ("error" ou "info")
 
@@ -441,6 +443,12 @@ class Backend(QObject):
     def shortcuts(self) -> list[dict[str, str]]:
         return [dict(zip(("icon", "label", "keys", "command"), row, strict=True)) for row in SHORTCUTS]
 
+    @Property(bool, constant=True)
+    def hasLayerShell(self) -> bool:
+        """Module QML de LayerShellQt installé (et session Wayland)."""
+        folder = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.QmlImportsPath)) / "org/kde/layershell"
+        return QGuiApplication.platformName() == "wayland" and folder.is_dir()
+
     @Property(str, constant=True)
     def dataFolder(self) -> str:
         return str(paths.data_dir())
@@ -465,6 +473,10 @@ class Backend(QObject):
         if module_id:
             self.openPage(module_id)
         self.settingsRequested.emit(module_id)
+
+    @Slot()
+    def toggleIsland(self) -> None:
+        self.islandRequested.emit()
 
     @Slot(str, str)
     def runAction(self, module_id: str, action_name: str) -> None:

@@ -1,0 +1,169 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls.Basic as C
+
+// Éditeur de l'îlot : aperçu, ajout par +, glisser-déposer, poignée de taille.
+ColumnLayout {
+    id: editor
+
+    readonly property var layout: Saturn.state("island", Saturn.statesRevision)
+    property real liveScale: -1
+    readonly property real islandScale: liveScale > 0 ? liveScale : (layout.scale || 1)
+
+    spacing: 12
+
+    Rectangle {
+        id: stage
+        Layout.fillWidth: true
+        implicitHeight: 400
+        radius: 22
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.border
+        clip: true
+
+        IslandView {
+            id: view
+            editing: true
+            transformOrigin: Item.Top
+            scale: Math.min(0.62, (stage.width - 60) / implicitWidth / 1.4) * editor.islandScale
+            width: implicitWidth
+            height: implicitHeight
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 22
+            onDropped: (item, zone, index) => Saturn.act("island", "place", { id: item.id, zone: zone, index: index })
+            onPicked: (item, zone, anchor) => menu.openFor(item, zone, anchor)
+            onAddRequested: (zone, anchor) => adder.openFor(zone, anchor)
+        }
+
+        // Poignée de taille, au coin de la surface.
+        Rectangle {
+            id: handle
+            readonly property point corner: view.mapToItem(stage, view.surface.x + view.surface.width, view.surface.height)
+            x: view.x + view.width / 2 + (view.surface.x + view.surface.width - view.width / 2) * view.scale - width / 2 + 4
+            y: view.y + view.surface.height * view.scale - height / 2 + 6
+            width: 26
+            height: 26
+            radius: 13
+            color: grip.containsMouse || grip.pressed ? Theme.accent : Theme.surface
+            border.width: 1.5
+            border.color: Theme.accent
+            Accessible.role: Accessible.Slider
+            Accessible.name: "Taille de l'îlot"
+            Icon { anchors.centerIn: parent; name: "resize"; size: 13; tint: grip.containsMouse || grip.pressed ? Theme.onAccent : Theme.accent }
+            MouseArea {
+                id: grip
+                property real startX: 0
+                property real startScale: 1
+                anchors.fill: parent
+                hoverEnabled: true
+                preventStealing: true
+                cursorShape: Qt.SizeFDiagCursor
+                onPressed: (m) => { startX = mapToItem(stage, m.x, m.y).x; startScale = editor.layout.scale || 1 }
+                onPositionChanged: (m) => {
+                    if (pressed)
+                        editor.liveScale = Math.max(0.8, Math.min(1.4, startScale + (mapToItem(stage, m.x, m.y).x - startX) / 160))
+                }
+                onReleased: {
+                    if (editor.liveScale > 0)
+                        Saturn.setSetting("scale", Math.round(editor.liveScale * 100))
+                    settle.restart()
+                }
+                Timer { id: settle; interval: 500; onTriggered: editor.liveScale = -1 }
+            }
+        }
+        Text {
+            visible: editor.liveScale > 0
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 14
+            text: Math.round(editor.islandScale * 100) + "%"
+            color: Theme.textMuted
+            font.family: Theme.monoFont
+            font.pixelSize: 12
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        Text {
+            Layout.fillWidth: true
+            text: "Cliquez sur + pour ajouter. Faites glisser les boutons autour de l'îlot. Cliquez pour modifier."
+            color: Theme.textMuted
+            font.family: Theme.displayFont
+            font.variableAxes: ({ "wght": 450 })
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        }
+        ActionButton { compact: true; text: "Rétablir"; onClicked: Saturn.act("island", "reset", {}) }
+    }
+
+    component MenuRow: Item {
+        id: menuRow
+        property string icon: ""
+        property string text: ""
+        property bool danger: false
+        signal chosen()
+        implicitWidth: 220
+        implicitHeight: 32
+        Accessible.role: Accessible.MenuItem
+        Accessible.name: text
+        Rectangle { anchors.fill: parent; radius: 8; color: rowHover.hovered ? Theme.accent : "transparent" }
+        Icon { x: 9; anchors.verticalCenter: parent.verticalCenter; name: menuRow.icon; size: 15; tint: rowHover.hovered ? Theme.onAccent : menuRow.danger ? Theme.danger : Theme.textMuted }
+        Text { x: 33; anchors.verticalCenter: parent.verticalCenter; text: menuRow.text; color: rowHover.hovered ? Theme.onAccent : menuRow.danger ? Theme.danger : Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 13 }
+        HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: menuRow.chosen() }
+    }
+    component Bubble: C.Popup {
+        padding: 6
+        modal: false
+        closePolicy: C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutside
+        background: Rectangle { radius: 12; color: Theme.surfaceRaised; border.width: 1; border.color: Theme.borderStrong }
+        function place(anchor) {
+            const p = anchor.mapToItem(stage, anchor.width / 2, anchor.height)
+            parent = stage
+            x = Math.max(8, Math.min(stage.width - implicitWidth - 8, p.x - implicitWidth / 2))
+            y = Math.max(8, Math.min(stage.height - implicitHeight - 8, p.y + 8))
+            open()
+        }
+    }
+    Bubble {
+        id: menu
+        property var item: null
+        property string zone: ""
+        function openFor(i, z, anchor) { item = i; zone = z; place(anchor) }
+        contentItem: Column {
+            Text { leftPadding: 9; bottomPadding: 5; topPadding: 4; text: menu.item ? menu.item.label : ""; color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 600 }); font.pixelSize: 11 }
+            Repeater {
+                model: menu.zone === "tiles" ? [] : [["left", "À gauche", "chevron-left"], ["right", "À droite", "chevron-right"], ["bottom", "En dessous", "chevron-down"]].filter(z => z[0] !== menu.zone)
+                delegate: MenuRow { required property var modelData; icon: modelData[2]; text: modelData[1]; onChosen: { Saturn.act("island", "place", { id: menu.item.id, zone: modelData[0] }); menu.close() } }
+            }
+            MenuRow { icon: "x"; text: "Retirer"; danger: true; onChosen: { Saturn.act("island", "remove", { id: menu.item.id, zone: menu.zone }); menu.close() } }
+        }
+    }
+    Bubble {
+        id: adder
+        property string zone: "bottom"
+        readonly property var choices: {
+            const kind = zone === "tiles" ? "tile" : "button"
+            const used = zone === "tiles" ? (editor.layout.tiles || []) : [].concat(editor.layout.left || [], editor.layout.right || [], editor.layout.bottom || [])
+            return (editor.layout.items || []).filter(i => i.places.includes(kind) && !used.includes(i.id))
+        }
+        function openFor(z, anchor) { zone = z; place(anchor) }
+        contentItem: Flickable {
+            implicitWidth: 220
+            implicitHeight: Math.min(300, choiceColumn.implicitHeight)
+            contentHeight: choiceColumn.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Column {
+                id: choiceColumn
+                Repeater {
+                    model: adder.choices
+                    delegate: MenuRow { required property var modelData; icon: modelData.icon; text: modelData.label; onChosen: { Saturn.act("island", "place", { id: modelData.id, zone: adder.zone }); adder.close() } }
+                }
+                Text { visible: adder.choices.length === 0; padding: 10; text: "Tout est déjà là."; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
+            }
+        }
+    }
+}

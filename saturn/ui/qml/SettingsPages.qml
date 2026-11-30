@@ -174,6 +174,12 @@ ColumnLayout {
             wrapMode: Text.WordWrap
         }
     }
+    Loader {
+        Layout.fillWidth: true
+        visible: active
+        active: pages.page === "island" && pages.module.status === "running"
+        sourceComponent: Component { IslandEditor {} }
+    }
     Card {
         visible: pages.isModule && Saturn.settings.count > 0
         Repeater {

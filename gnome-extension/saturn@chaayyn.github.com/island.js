@@ -500,10 +500,9 @@ export class Island {
     relayout(animate = true) {
         if (!this.isOpen || !this._content)
             return;
-        const scale = this._scale;
         const monitor = Main.layoutManager.primaryMonitor;
         const side = BUTTON + GAP;
-        const width = Math.round(Math.min(WIDTHS[this.page] * scale, monitor.width - 2 * side - 24));
+        const width = WIDTHS[this.page];
         // Le contenu, pas la surface : celle-ci a déjà une hauteur imposée.
         const [, natural] = this._content.actor.get_preferred_height(width - 2);
         const columns = Math.max(this._buttons.left.length, this._buttons.right.length) * (BUTTON + GAP) + SIDE_TOP;
@@ -517,6 +516,10 @@ export class Island {
         };
         this._root.set_position(monitor.x + Math.round((monitor.width - width) / 2) - side, monitor.y);
         this._root.set_size(width + side * 2, total);
+        // Tout grandit ensemble, comme dans l'aperçu des Réglages.
+        const fit = Math.min(this._scale, (monitor.width - 24) / (width + side * 2));
+        this._root.set_pivot_point(0.5, 0);
+        this._root.set_scale(fit, fit);
         move(this._surface, {x: side, y: 0, width, height});
         this._buttons.left.forEach((actor, k) => move(actor, {x: 0, y: SIDE_TOP + k * (BUTTON + GAP)}));
         this._buttons.right.forEach((actor, k) => move(actor, {x: width + side + GAP, y: SIDE_TOP + k * (BUTTON + GAP)}));

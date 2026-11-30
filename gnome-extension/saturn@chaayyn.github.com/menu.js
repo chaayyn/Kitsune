@@ -59,7 +59,8 @@ class SaturnIndicator extends PanelMenu.Button {
     }
 
     get _available() {
-        return SECTIONS.filter(section => section.modules.some(id => this._core.running(id)));
+        return SECTIONS.filter(section => section.modules.some(id => this._core.running(id)) &&
+            (section.shown?.(this._core) ?? true));
     }
 
     selectTab(id, animate = true) {

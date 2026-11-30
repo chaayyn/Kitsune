@@ -389,6 +389,159 @@
   border: 2px solid #ffffff;
 }
 
+/* -- curseurs, média, moniteur ------------------------------------------------------------ */
+
+.saturn-slider {
+  height: 20px;
+  -slider-handle-radius: 0px;
+  -slider-handle-border-width: 0;
+  -barlevel-height: 8px;
+  -barlevel-background-color: rgba(255, 255, 255, 0.16);
+  -barlevel-border-width: 0;
+  -barlevel-active-background-color: #ededef;
+  -barlevel-active-border-color: transparent;
+  color: transparent;
+}
+
+.saturn-slider-row {
+  spacing: 9px;
+  min-height: 30px;
+}
+
+.saturn-slider-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  padding: 0;
+}
+
+.saturn-slider-icon:hover,
+.saturn-slider-icon:focus {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.saturn-media {
+  background-color: #1b1b1d;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  padding: 11px;
+  spacing: 13px;
+}
+
+.saturn-media-compact {
+  background-color: rgba(0, 0, 0, 0.25);
+  border-radius: 12px;
+  padding: 8px;
+  spacing: 10px;
+}
+
+.saturn-art {
+  border-radius: 10px;
+  background-color: #0c0c0d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.saturn-media-title {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 11pt;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.saturn-media-artist {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 9.5pt;
+  color: #8e8f96;
+}
+
+.saturn-media-controls {
+  spacing: 8px;
+}
+
+.saturn-media-compact .saturn-media-controls {
+  spacing: 0;
+}
+
+.saturn-media-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  transition-duration: 200ms;
+}
+
+.saturn-media-compact .saturn-media-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.saturn-media-btn:hover,
+.saturn-media-btn:focus {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.saturn-monitor,
+.saturn-monitor-row {
+  spacing: 10px;
+}
+
+.saturn-monitor-compact,
+.saturn-monitor-compact .saturn-monitor-row {
+  spacing: 8px;
+}
+
+.saturn-tile {
+  background-color: #151517;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 9px 12px 10px;
+  min-height: 52px;
+  spacing: 2px;
+}
+
+.saturn-monitor-compact .saturn-tile {
+  background-color: #24262c;
+  border-radius: 14px;
+}
+
+.saturn-tile-head {
+  spacing: 8px;
+}
+
+.saturn-tile-name {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 9pt;
+  font-weight: 500;
+  color: #9c9da3;
+}
+
+.saturn-tile-value {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 16pt;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.saturn-tile-value-small {
+  font-size: 11.5pt;
+  margin-top: 3px;
+}
+
+.saturn-tile-sub {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 9pt;
+  color: #8e8f96;
+}
+
+.saturn-tile-bar {
+  height: 5px;
+  margin-top: 3px;
+  -barlevel-height: 5px;
+  -barlevel-background-color: rgba(255, 255, 255, 0.17);
+  -barlevel-border-width: 0;
+  -barlevel-active-background-color: #ededef;
+  -barlevel-active-border-color: transparent;
+}
+
 /* -- mode nettoyage -------------------------------------------------------------------- */
 
 .saturn-cleaning {

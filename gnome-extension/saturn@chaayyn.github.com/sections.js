@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
+import {LevelSlider, MediaCard, MonitorGrid} from './cards.js';
 import {COLORS, EASE, Toggle, button, clockTime, column, duration, icon, label, row, wrapped} from './ui.js';
 
 const separator = () => new St.Widget({style_class: 'saturn-separator', x_expand: true});
@@ -328,9 +329,85 @@ class QuickSection {
     }
 }
 
-/** Dans l'ordre des onglets. D'autres sections (son, écran, système…) s'ajoutent ici. */
+// -- son, écran, système -------------------------------------------------------------------------
+
+/** Bascules de quick_actions à montrer dans une autre section. */
+function quickToggles(core, ids) {
+    const box = column('');
+    box.sync = () => {
+        box.destroy_all_children();
+        for (const action of ids.map(id => core.quick(id)).filter(each => each)) {
+            const control = new Toggle(() => core.runQuick(action.id), {small: true, accessible: action.label});
+            control.state = action.active;
+            box.add_child(settingRow(action.label, '', control));
+        }
+    };
+    box.sync();
+    return box;
+}
+
+class SoundSection {
+    constructor(core) {
+        this._core = core;
+        this._volume = new LevelSlider(core, 'volume');
+        this._media = new MediaCard(core, {art: 44, styleClass: 'saturn-media saturn-media-compact'});
+        this._toggles = quickToggles(core, ['mic_mute']);
+        this.actor = column('saturn-card', this._volume.actor, this._media.actor, this._toggles);
+        core.reload('audio');
+        this.update('');
+    }
+
+    update(id) {
+        this._volume.update();
+        this._media.update();
+        this._media.actor.visible = this._core.running('media');
+        if (!id || id === 'quick_actions')
+            this._toggles.sync();
+    }
+
+    tick() {
+        this._core.reload('audio');
+    }
+}
+
+class DisplaySection {
+    constructor(core) {
+        this._core = core;
+        this._levels = [new LevelSlider(core, 'display'), new LevelSlider(core, 'keyboard')];
+        this._toggles = quickToggles(core, ['dark_theme', 'night_light']);
+        this.actor = column('saturn-card', ...this._levels.map(level => level.actor), this._toggles);
+        core.reload('brightness');
+    }
+
+    update(id) {
+        this._levels.forEach(level => level.update());
+        if (!id || id === 'quick_actions')
+            this._toggles.sync();
+    }
+}
+
+class SystemSection {
+    constructor(core) {
+        this._grid = new MonitorGrid(core, {compact: true});
+        this.actor = this._grid.actor;
+    }
+
+    tick() {
+        this._grid.refresh();
+    }
+
+    destroy() {
+        this._grid.destroy();
+    }
+}
+
+/** Dans l'ordre des onglets. Une section s'ajoute ici (mélangeur, calendrier…). */
 export const SECTIONS = [
     {id: 'awake', icon: 'moon', title: 'Rester éveillé', modules: ['keep_awake'], Section: AwakeSection},
+    {id: 'display', icon: 'sun', title: 'Écran', modules: ['brightness'],
+        shown: core => ['display', 'keyboard'].some(kind => LevelSlider.available(core, kind)), Section: DisplaySection},
+    {id: 'sound', icon: 'volume', title: 'Son', modules: ['audio', 'media'], Section: SoundSection},
+    {id: 'system', icon: 'cpu', title: 'Système', modules: ['monitor'], Section: SystemSection},
     {id: 'clipboard', icon: 'clipboard', title: 'Presse-papiers',
         modules: ['clipboard', 'paste_plain', 'clipboard_clear'], Section: ClipboardSection},
     {id: 'tools', icon: 'wrench', title: 'Outils', modules: ['color_picker', 'cleaning', 'scratchpad'],

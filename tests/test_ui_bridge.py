@@ -576,3 +576,28 @@ def test_settings_history(qt_app) -> None:
     assert not backend.canGoForward
     backend.goBack()
     assert backend.currentPage == "app:features"
+
+
+@needs_dbus
+def test_backend_module_states(qt_app, bus, tmp_path, monkeypatch) -> None:
+    """Volume par un faux wpctl : jamais le vrai."""
+    tool = tmp_path / "wpctl"
+    tool.write_text(f'#!/bin/sh\necho "$*" >> {tmp_path}/log\n[ "$1" = get-volume ] && echo "Volume: 0.40"\nexit 0\n')
+    tool.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    address, connection = bus
+    client = DaemonClient(connection)
+    backend = Backend(client)
+    process = spawn_daemon(address)
+    try:
+        wait_for_owner(connection)
+        pump(lambda: backend.state("audio").get("volume") == 0.4)
+        backend.act("audio", "set", {"volume": 0.75})
+        pump(lambda: "set-volume @DEFAULT_AUDIO_SINK@ 75%" in (tmp_path / "log").read_text())
+        backend.loadState("monitor")
+        pump(lambda: 0 <= backend.state("monitor").get("memory", -1) <= 1)
+        assert backend.state("media") == {"available": False}
+    finally:
+        assert stop_process(process) == 0, process.stderr.read()
+    pump(lambda: backend.state("audio") == {})
+    client.close()

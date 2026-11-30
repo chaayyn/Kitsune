@@ -90,6 +90,14 @@ AWAKE_STOP_MESSAGES = {
 }
 
 
+#: Modules dont l'état est gardé ici : (action de lecture, évènement qui le change).
+STATES = {
+    "media": ("status", "changed"),
+    "audio": ("status", ""),
+    "brightness": ("status", ""),
+    "monitor": ("sample", ""),
+}
+
 #: Raccourcis de l'extension GNOME (schéma GSettings) et commandes équivalentes.
 SHORTCUTS = (
     ("clipboard", "Historique du presse-papiers", "Super + Maj + V", "saturn --clipboard"),
@@ -123,6 +131,7 @@ class Backend(QObject):
     modulesRevisionChanged = Signal()
     awakeSettingsChanged = Signal()
     recentChanged = Signal()
+    statesChanged = Signal()
     pageChanged = Signal()
     notify = Signal(str, str)  # message, niveau ("error" ou "info")
 
@@ -153,6 +162,9 @@ class Backend(QObject):
         self._quick: list[dict[str, Any]] = []
         self._quick_was_running = False
         self._revision = 0
+        self._states: dict[str, dict[str, Any]] = {}
+        self._states_revision = 0
+        self._live: set[str] = set()
         self._awake_settings: dict[str, Any] = {}
         self._recent: list[dict[str, Any]] = []
         self._page = "app:general"
@@ -182,6 +194,7 @@ class Backend(QObject):
             signal.connect(self.pickerChanged)
             signal.connect(self.navChanged)
             signal.connect(self._bump_revision)
+            signal.connect(self._sync_states)
 
         client.on_available_changed = self._on_available_changed
         client.on_module_changed = self._on_module_changed
@@ -355,6 +368,42 @@ class Backend(QObject):
     def running(self, module_id: str, _revision: int = 0) -> bool:
         module = self._modules.module(module_id)
         return bool(self._connected and module and module["status"] == "running")
+
+    @Property(int, notify=statesChanged)
+    def statesRevision(self) -> int:
+        return self._states_revision
+
+    @Slot(str, int, result="QVariantMap")
+    def state(self, module_id: str, _revision: int = 0) -> dict[str, Any]:
+        """Dernier état lu d'un module actif (média, volume, luminosité…)."""
+        return dict(self._states.get(module_id, {})) if self.running(module_id) else {}
+
+    @Slot(str)
+    def loadState(self, module_id: str) -> None:
+        if self.running(module_id) and module_id in STATES:
+            self.client.call_action(
+                module_id, STATES[module_id][0], {}, functools.partial(self._set_state, module_id), None
+            )
+
+    @Slot(str, str, "QVariantMap")
+    def act(self, module_id: str, action_name: str, params: dict[str, Any]) -> None:
+        """Action dont la réponse est le nouvel état (curseurs), ou sans réponse utile."""
+        def done(result: dict[str, Any]) -> None:
+            if action_name == "set":
+                self._set_state(module_id, result)
+
+        self.client.call_action(module_id, action_name, dict(params), done, self._report)
+
+    def _set_state(self, module_id: str, state: dict[str, Any]) -> None:
+        self._states[module_id] = dict(state)
+        self._states_revision += 1
+        self.statesChanged.emit()
+
+    def _sync_states(self, *_args: Any) -> None:
+        live = {module_id for module_id in STATES if self.running(module_id)}
+        for module_id in live - self._live:
+            self.loadState(module_id)
+        self._live = live
 
     @Property("QVariantMap", notify=awakeSettingsChanged)
     def awakeSettings(self) -> dict[str, Any]:
@@ -916,6 +965,8 @@ class Backend(QObject):
             self.scratchpadStateChanged.emit()
 
     def _on_module_event(self, module_id: str, event: str, data: dict[str, Any]) -> None:
+        if module_id in STATES and STATES[module_id][1] == event:
+            self.loadState(module_id)
         if module_id == "clipboard" and event == "history-changed":
             self.refreshRecent()
         if module_id == "clipboard" and event == "history-changed" and self._clip_visible:

@@ -15,7 +15,7 @@ Window {
 
     objectName: "saturnCleaning"
     title: "Saturn — Nettoyage"
-    color: Theme.background
+    color: "#000000"
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
     visibility: Window.FullScreen
 
@@ -145,7 +145,7 @@ Window {
                         width: parent.width * veil.hold
                         height: parent.height
                         radius: height / 2
-                        color: Qt.rgba(232 / 255, 180 / 255, 74 / 255, 0.32)
+                        color: Qt.rgba(52 / 255, 120 / 255, 246 / 255, 0.35)
                     }
                 }
                 Text {

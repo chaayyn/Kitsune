@@ -58,6 +58,7 @@ async def run(args: argparse.Namespace) -> int:
 
     stop = asyncio.Event()
     service.on_name_lost = stop.set
+    service.on_quit = stop.set
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop.set)

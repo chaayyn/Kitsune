@@ -20,13 +20,14 @@ from PySide6.QtCore import (
 
 #: Ordre d'affichage et libellés des catégories.
 CATEGORIES: dict[str, str] = {
-    "clipboard": "Presse-papiers",
-    "tools": "Outils",
-    "system": "Système",
+    "essential": "Essentiel",
+    "tools": "Utilitaires",
     "sound": "Son",
+    "energy": "Énergie et écran",
     "windows": "Fenêtres",
-    "energy": "Énergie",
+    "clipboard": "Fichiers",
     "capture": "Capture",
+    "system": "Système",
 }
 _CATEGORY_ORDER = {key: rank for rank, key in enumerate(CATEGORIES)}
 
@@ -113,6 +114,7 @@ class ModuleListModel(_RoleModel):
         "status",
         "pending",
         "notice",
+        "icon",
     )
     activeCountChanged = Signal()
 
@@ -177,6 +179,7 @@ class ModuleListModel(_RoleModel):
             "status": module_status(module),
             "pending": False,
             "notice": str(module.get("notice", "")),
+            "icon": str(module.get("icon", "") or "wrench"),
         }
 
 
@@ -193,6 +196,7 @@ class SettingsModel(_RoleModel):
         "defaultValue",
         "isDefault",
         "choices",
+        "choiceLabels",
         "minimum",
         "maximum",
         "hasMinimum",
@@ -216,6 +220,7 @@ class SettingsModel(_RoleModel):
                     "defaultValue": default,
                     "isDefault": value == default,
                     "choices": list(entry.get("choices", [])),
+                    "choiceLabels": list(entry.get("choice_labels", entry.get("choices", []))),
                     "minimum": float(entry.get("minimum", 0.0)),
                     "maximum": float(entry.get("maximum", 0.0)),
                     "hasMinimum": "minimum" in entry,

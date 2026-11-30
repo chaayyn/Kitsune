@@ -8,6 +8,7 @@ MANIFEST = ModuleInfo(
     category=Category.TOOLS,
     entrypoint=".module:ColorPickerModule",
     default_enabled=True,
+    icon="pipette",
     settings=(
         Setting(
             "copy_format",
@@ -16,6 +17,7 @@ MANIFEST = ModuleInfo(
             "Format copié",
             "Ce qui part dans le presse-papiers après un prélèvement.",
             choices=("hex", "rgb", "hsl", "none"),
+            choice_labels=("HEX", "RGB", "HSL", "Ne pas copier"),
         ),
         Setting(
             "history_size",

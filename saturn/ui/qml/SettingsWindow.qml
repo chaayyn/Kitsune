@@ -3,21 +3,23 @@ import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Controls.Basic as C
 
-// Fenêtre de réglages : liste des modules à gauche, détail et réglages à droite.
+// Fenêtre Réglages : barre latérale (recherche, groupes repliables) et page.
+// Les boutons et le cadre de la fenêtre sont ceux du gestionnaire de fenêtres.
 Window {
     id: win
 
     property real reveal: 0
+    property bool sidebarShown: true
+    property var collapsed: ({})
 
-    width: 940
-    height: 640
-    minimumWidth: 760
-    minimumHeight: 520
-    title: "Saturn — Réglages"
-    color: "transparent"
-    flags: Qt.FramelessWindowHint | Qt.Window
+    width: 820
+    height: 700
+    minimumWidth: 620
+    minimumHeight: 480
+    title: "Réglages de Saturn"
+    color: Theme.background
 
-    function openFor(moduleId) {
+    function openFor(_moduleId) {
         show()
         raise()
         requestActivate()
@@ -29,390 +31,284 @@ Window {
         target: win; property: "reveal"; from: 0; to: 1
         duration: Theme.durationSlow; easing.type: Easing.OutExpo
     }
-
-    Shortcut {
-        sequences: ["Escape", StandardKey.Close]
-        onActivated: win.close()
+    NumberAnimation {
+        id: pageAnim
+        target: content; property: "shift"; from: 1; to: 0
+        duration: Theme.durationBase; easing.type: Easing.OutExpo
     }
-
-    readonly property var current: Saturn.currentModule
-    readonly property bool hasCurrent: current.moduleId !== undefined
-
-    Rectangle {
-        id: frame
-        anchors.fill: parent
-        radius: win.visibility === Window.Maximized ? 0 : 14
-        color: Theme.background
-        border.width: 1
-        border.color: Theme.border
-        clip: true
-        opacity: win.reveal
-
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 0
-
-            // -- barre de titre (déplacement de la fenêtre) ------------------------------
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 52
-
-                DragHandler {
-                    target: null
-                    onActiveChanged: if (active) win.startSystemMove()
-                }
-                TapHandler {
-                    acceptedButtons: Qt.LeftButton
-                    onDoubleTapped: win.visibility === Window.Maximized ? win.showNormal() : win.showMaximized()
-                }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 20
-                    anchors.rightMargin: 12
-                    spacing: 10
-
-                    Image {
-                        source: SaturnIcon
-                        sourceSize.width: 18
-                        sourceSize.height: 18
-                    }
-                    Text {
-                        text: "Saturn"
-                        color: Theme.text
-                        font.family: Theme.displayFont
-                        font.pixelSize: 15
-                        font.weight: Font.DemiBold
-                        font.variableAxes: ({ "wght": 600 })  // Space Grotesk est variable
-                        font.letterSpacing: -0.3
-                    }
-                    Text {
-                        text: "/  Réglages"
-                        color: Theme.textMuted
-                        font.family: Theme.monoFont
-                        font.pixelSize: 11
-                        font.letterSpacing: 0.6
-                        font.capitalization: Font.AllUppercase
-                    }
-                    Item { Layout.fillWidth: true }
-                    StatusPill {
-                        status: Saturn.connected ? "running" : "error"
-                        pending: Saturn.starting
-                        labels: ({ "running": "saturnd en ligne", "error": "saturnd hors ligne" })
-                    }
-                    Item { Layout.preferredWidth: 8 }
-                    Rectangle {
-                        id: closeButton
-                        Layout.preferredWidth: 30
-                        Layout.preferredHeight: 30
-                        radius: 8
-                        color: closeHover.hovered ? Theme.surfaceHover : "transparent"
-                        border.width: 1
-                        border.color: closeHover.hovered ? Theme.borderStrong : "transparent"
-                        Accessible.role: Accessible.Button
-                        Accessible.name: "Fermer"
-                        Text {
-                            anchors.centerIn: parent
-                            text: "×"
-                            color: closeHover.hovered ? Theme.text : Theme.textMuted
-                            font.family: Theme.monoFont
-                            font.pixelSize: 16
-                        }
-                        HoverHandler { id: closeHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: win.close() }
-                    }
-                }
-            }
-
-            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.border }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: 0
-
-                // -- liste des modules ------------------------------------------------------
-                Rectangle {
-                    Layout.preferredWidth: 268
-                    Layout.fillHeight: true
-                    color: Theme.surface
-
-                    ListView {
-                        id: sidebar
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        clip: true
-                        model: Saturn.modules
-                        spacing: 2
-                        boundsBehavior: Flickable.StopAtBounds
-                        section.property: "categoryLabel"
-                        section.delegate: Item {
-                            required property string section
-                            width: ListView.view.width
-                            height: 34
-                            Text {
-                                anchors.left: parent.left
-                                anchors.leftMargin: 10
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 6
-                                text: parent.section
-                                color: Theme.textFaint
-                                font.family: Theme.monoFont
-                                font.pixelSize: 10
-                                font.letterSpacing: 1.6
-                                font.capitalization: Font.AllUppercase
-                            }
-                        }
-                        delegate: Item {
-                            id: entry
-                            required property string moduleId
-                            required property string name
-                            required property string status
-                            required property bool pending
-                            readonly property bool selected: Saturn.currentModuleId === moduleId
-
-                            width: ListView.view.width
-                            height: 44
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 8
-                                color: entry.selected ? Theme.surfaceRaised
-                                       : (entryHover.hovered ? Theme.surfaceHover : "transparent")
-                                border.width: entry.selected ? 1 : 0
-                                border.color: Theme.border
-                                Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } }
-                            }
-                            Rectangle {
-                                width: 2
-                                height: entry.selected ? 18 : 0
-                                radius: 1
-                                anchors.left: parent.left
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: Theme.accent
-                                Behavior on height { NumberAnimation { duration: Theme.durationBase; easing.type: Easing.OutExpo } }
-                            }
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: entry.name
-                                    color: entry.selected || entryHover.hovered ? Theme.text : Theme.textMuted
-                                    font.family: Theme.displayFont
-                                    font.pixelSize: 14
-                                    font.weight: entry.selected ? Font.Medium : Font.Normal
-                                    font.variableAxes: ({ "wght": entry.selected ? 500 : 400 })  // Space Grotesk est variable
-                                    elide: Text.ElideRight
-                                }
-                                StatusPill {
-                                    status: entry.status
-                                    pending: entry.pending
-                                    showLabel: false
-                                }
-                            }
-                            HoverHandler { id: entryHover; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: Saturn.selectModule(entry.moduleId) }
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.right: parent.right
-                        width: 1
-                        height: parent.height
-                        color: Theme.border
-                    }
-                }
-
-                // -- détail du module ---------------------------------------------------------
-                Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-
-                    OfflineState {
-                        visible: !Saturn.connected
-                        large: true
-                        anchors.fill: parent
-                        anchors.leftMargin: 48
-                        anchors.rightMargin: 48
-                    }
-
-                    Text {
-                        visible: Saturn.connected && !win.hasCurrent
-                        anchors.centerIn: parent
-                        text: "Choisissez un module."
-                        color: Theme.textMuted
-                        font.family: Theme.displayFont
-                        font.pixelSize: 15
-                    }
-
-                    Flickable {
-                        id: detail
-                        visible: Saturn.connected && win.hasCurrent
-                        anchors.fill: parent
-                        contentHeight: content.implicitHeight + 96
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        C.ScrollBar.vertical: C.ScrollBar {}
-
-                        ColumnLayout {
-                            id: content
-                            x: 48
-                            y: 44 + (1 - win.reveal) * 12
-                            width: detail.width - 96
-                            spacing: 0
-
-                            Text {
-                                text: win.current.categoryLabel || ""
-                                color: Theme.accent
-                                font.family: Theme.monoFont
-                                font.pixelSize: 11
-                                font.letterSpacing: 1.6
-                                font.capitalization: Font.AllUppercase
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.topMargin: 10
-                                spacing: 24
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: win.current.name || ""
-                                    color: Theme.text
-                                    font.family: Theme.displayFont
-                                    font.pixelSize: 52
-                                    font.weight: Font.DemiBold
-                                    font.variableAxes: ({ "wght": 600 })  // Space Grotesk est variable
-                                    font.letterSpacing: -2
-                                    lineHeight: 0.92
-                                    wrapMode: Text.WordWrap
-                                }
-                                Toggle {
-                                    Layout.alignment: Qt.AlignVCenter
-                                    implicitWidth: 52
-                                    implicitHeight: 30
-                                    label: "Activer " + (win.current.name || "")
-                                    checked: win.current.isEnabled === true
-                                    busy: win.current.pending === true
-                                    enabled: win.current.available === true || win.current.isEnabled === true
-                                    onToggled: (value) => Saturn.setModuleEnabled(win.current.moduleId, value)
-                                }
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                Layout.maximumWidth: 560
-                                Layout.topMargin: 14
-                                text: win.current.description || ""
-                                color: Theme.textMuted
-                                font.family: Theme.displayFont
-                                font.pixelSize: 16
-                                lineHeight: 1.2
-                                wrapMode: Text.WordWrap
-                            }
-
-                            RowLayout {
-                                Layout.topMargin: 18
-                                spacing: 14
-                                StatusPill {
-                                    status: win.current.status || "off"
-                                    pending: win.current.pending === true
-                                }
-                                Text {
-                                    visible: (win.current.actions || []).length > 0
-                                    text: "Actions : " + (win.current.actions || []).join(", ")
-                                    color: Theme.textFaint
-                                    font.family: Theme.monoFont
-                                    font.pixelSize: 10
-                                    font.letterSpacing: 0.6
-                                }
-                            }
-
-                            // Dépendances manquantes ou erreur de démarrage.
-                            Rectangle {
-                                readonly property bool missing: (win.current.missing || []).length > 0
-                                visible: missing || (win.current.error || "").length > 0 || (win.current.notice || "").length > 0
-                                Layout.fillWidth: true
-                                Layout.topMargin: 22
-                                implicitHeight: notice.implicitHeight + 28
-                                radius: 10
-                                color: "transparent"
-                                border.width: 1
-                                border.color: Theme.danger
-                                Text {
-                                    id: notice
-                                    anchors.fill: parent
-                                    anchors.margins: 14
-                                    text: parent.missing
-                                          ? "Dépendances manquantes : " + win.current.missing.join(", ")
-                                          : (win.current.error || win.current.notice || "")
-                                    color: Theme.text
-                                    font.family: Theme.monoFont
-                                    font.pixelSize: 11
-                                    wrapMode: Text.WordWrap
-                                }
-                            }
-
-                            Text {
-                                Layout.topMargin: 40
-                                text: "Réglages"
-                                color: Theme.textFaint
-                                font.family: Theme.monoFont
-                                font.pixelSize: 10
-                                font.letterSpacing: 1.6
-                                font.capitalization: Font.AllUppercase
-                            }
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.topMargin: 10
-                                Layout.preferredHeight: 1
-                                color: Theme.border
-                            }
-
-                            Repeater {
-                                model: Saturn.settings
-                                delegate: SettingRow {
-                                    Layout.fillWidth: true
-                                }
-                            }
-
-                            Text {
-                                visible: Saturn.settings.count === 0
-                                Layout.topMargin: 18
-                                text: "Ce module n'a pas de réglage."
-                                color: Theme.textMuted
-                                font.family: Theme.displayFont
-                                font.pixelSize: 13
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Poignée de redimensionnement (fenêtre sans bordure système).
-        Item {
-            width: 18
-            height: 18
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            HoverHandler { cursorShape: Qt.SizeFDiagCursor }
-            DragHandler {
-                target: null
-                onActiveChanged: if (active) win.startSystemResize(Qt.RightEdge | Qt.BottomEdge)
-            }
-        }
-
-        Toast { id: toast }
-    }
-
     Connections {
         target: Saturn
-        function onNotify(message, level) {
-            if (win.visible)
-                toast.show(message, level)
+        function onPageChanged() { detail.contentY = 0; pageAnim.restart() }
+        function onNotify(message, level) { if (win.visible) toast.show(message, level) }
+    }
+
+    Shortcut { sequences: ["Escape", StandardKey.Close]; onActivated: win.close() }
+    Shortcut { sequences: [StandardKey.Find]; onActivated: { win.sidebarShown = true; search.forceActiveFocus() } }
+    Shortcut { sequences: [StandardKey.Back]; onActivated: Saturn.goBack() }
+    Shortcut { sequences: [StandardKey.Forward]; onActivated: Saturn.goForward() }
+
+    // -- barre d'outils ---------------------------------------------------------------------
+    Rectangle {
+        id: toolbar
+        width: parent.width
+        height: 46
+        color: Theme.sidebar
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 16
+            spacing: 2
+
+            Rectangle {
+                implicitWidth: nav.implicitWidth + 8
+                implicitHeight: 32
+                radius: 16
+                color: Theme.surfaceRaised
+                border.width: 1
+                border.color: Theme.border
+                RowLayout {
+                    id: nav
+                    anchors.centerIn: parent
+                    spacing: 2
+                    IconButton { implicitHeight: 26; icon: "sidebar"; label: "Barre latérale"; onClicked: win.sidebarShown = !win.sidebarShown }
+                    IconButton { implicitHeight: 26; icon: "chevron-left"; label: "Précédent"; enabled: Saturn.canGoBack; onClicked: Saturn.goBack() }
+                    IconButton { implicitHeight: 26; icon: "chevron-right"; label: "Suivant"; enabled: Saturn.canGoForward; onClicked: Saturn.goForward() }
+                }
+            }
+            Text {
+                Layout.leftMargin: 10
+                text: "Réglages de Saturn"
+                color: Theme.text
+                font.family: Theme.displayFont
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
+                font.variableAxes: ({ "wght": 600 })
+                font.letterSpacing: -0.2
+            }
+            Item { Layout.fillWidth: true }
+            StatusPill {
+                visible: !Saturn.connected
+                status: "error"
+                pending: Saturn.starting
+                labels: ({ "error": "Hors ligne" })
+            }
         }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
+    }
+
+    // -- barre latérale ---------------------------------------------------------------------
+    Rectangle {
+        id: sidebar
+        anchors.top: toolbar.bottom
+        anchors.bottom: parent.bottom
+        width: 210
+        x: win.sidebarShown ? 0 : -width
+        color: Theme.sidebar
+        Behavior on x { NumberAnimation { duration: Theme.durationBase; easing.type: Easing.OutExpo } }
+
+        C.TextField {
+            id: search
+            x: 10
+            y: 10
+            width: parent.width - 20
+            height: 30
+            leftPadding: 32
+            rightPadding: text ? 28 : 12
+            placeholderText: "Rechercher"
+            placeholderTextColor: Theme.textMuted
+            color: Theme.text
+            selectionColor: Theme.accent
+            selectedTextColor: Theme.onAccent
+            selectByMouse: true
+            font.family: Theme.displayFont
+            font.variableAxes: ({ "wght": 450 })
+            font.pixelSize: 13
+            onTextChanged: Saturn.searchSettings(text)
+            Keys.onEscapePressed: (event) => { if (text) text = ""; else event.accepted = false }
+            background: Rectangle {
+                radius: 15
+                color: search.activeFocus || search.hovered ? Theme.surfaceHover : Theme.surfaceRaised
+                border.width: 1
+                border.color: search.activeFocus ? Theme.accent : Theme.borderStrong
+                Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } }
+            }
+            Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 15; tint: Theme.textMuted }
+            IconButton {
+                visible: search.text.length > 0
+                anchors.right: parent.right
+                anchors.rightMargin: 3
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: 24
+                implicitHeight: 24
+                icon: "x"
+                label: "Effacer la recherche"
+                onClicked: search.text = ""
+            }
+        }
+
+        Flickable {
+            id: list
+            anchors.top: search.bottom
+            anchors.topMargin: 8
+            anchors.bottom: parent.bottom
+            width: parent.width
+            contentHeight: groups.implicitHeight + 16
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            C.ScrollBar.vertical: C.ScrollBar { width: 8 }
+
+            Column {
+                id: groups
+                width: list.width
+
+                Repeater {
+                    model: Saturn.connected ? Saturn.settingsNav : []
+                    delegate: Column {
+                        id: group
+                        required property var modelData
+                        readonly property bool folded: !search.text && win.collapsed[modelData.group] === true
+                        width: groups.width
+
+                        Item {
+                            width: parent.width
+                            height: 34
+                            Accessible.role: Accessible.Button
+                            Accessible.name: (group.folded ? "Déplier " : "Replier ") + group.modelData.label
+                            Icon {
+                                x: 13
+                                anchors.verticalCenter: groupLabel.verticalCenter
+                                name: "chevron-down"
+                                size: 11
+                                tint: Theme.textFaint
+                                rotation: group.folded ? -90 : 0
+                                Behavior on rotation { NumberAnimation { duration: Theme.durationBase; easing.type: Easing.OutExpo } }
+                            }
+                            Text {
+                                id: groupLabel
+                                x: 32
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 5
+                                text: group.modelData.label
+                                color: groupHover.hovered ? Theme.textMuted : Theme.textFaint
+                                font.family: Theme.displayFont
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                font.variableAxes: ({ "wght": 600 })
+                            }
+                            HoverHandler { id: groupHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler {
+                                onTapped: {
+                                    const next = Object.assign({}, win.collapsed)
+                                    next[group.modelData.group] = !group.folded
+                                    win.collapsed = next
+                                }
+                            }
+                        }
+
+                        Item {
+                            width: parent.width
+                            height: group.folded ? 0 : items.implicitHeight
+                            clip: true
+                            Behavior on height { NumberAnimation { duration: Theme.durationBase; easing.type: Easing.OutExpo } }
+                            Column {
+                                id: items
+                                width: parent.width
+                                Repeater {
+                                    model: group.modelData.items
+                                    delegate: Item {
+                                        id: entry
+                                        required property var modelData
+                                        readonly property bool selected: Saturn.currentPage === modelData.page
+                                        width: items.width
+                                        height: 32
+                                        activeFocusOnTab: true
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: modelData.label
+                                        Keys.onReturnPressed: Saturn.openPage(modelData.page)
+                                        Keys.onSpacePressed: Saturn.openPage(modelData.page)
+
+                                        Rectangle {
+                                            x: 10
+                                            width: parent.width - 28
+                                            height: parent.height
+                                            radius: 8
+                                            color: entry.selected ? Theme.accent : (entryHover.hovered ? Theme.surfaceRaised : "transparent")
+                                            border.width: entry.activeFocus && !entry.selected ? 1 : 0
+                                            border.color: Theme.accent
+                                            Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } }
+                                        }
+                                        Icon {
+                                            x: 17
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            name: entry.modelData.icon
+                                            tint: entry.selected ? Theme.onAccent : (entry.modelData.enabled ? Theme.accent : Theme.textFaint)
+                                        }
+                                        Text {
+                                            x: 43
+                                            width: parent.width - 66
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: entry.modelData.label
+                                            color: entry.selected ? Theme.onAccent : (entry.modelData.enabled ? Theme.text : Theme.textMuted)
+                                            font.family: Theme.displayFont
+                                            font.variableAxes: ({ "wght": 450 })
+                                            font.pixelSize: 13
+                                            elide: Text.ElideRight
+                                        }
+                                        HoverHandler { id: entryHover; cursorShape: Qt.PointingHandCursor }
+                                        TapHandler { onTapped: Saturn.openPage(entry.modelData.page) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Text {
+                    visible: search.text.length > 0 && Saturn.settingsNav.length === 0
+                    x: 20
+                    topPadding: 18
+                    text: "Aucun résultat"
+                    color: Theme.textMuted
+                    font.family: Theme.displayFont
+                    font.variableAxes: ({ "wght": 450 })
+                    font.pixelSize: 13
+                }
+            }
+        }
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.border }
+    }
+
+    // -- page ---------------------------------------------------------------------------------
+    Item {
+        anchors.top: toolbar.bottom
+        anchors.bottom: parent.bottom
+        anchors.left: sidebar.right
+        anchors.right: parent.right
+        clip: true
+
+        OfflineState {
+            visible: !Saturn.connected
+            large: true
+            anchors.fill: parent
+            anchors.margins: 48
+        }
+        Flickable {
+            id: detail
+            visible: Saturn.connected
+            anchors.fill: parent
+            contentHeight: content.implicitHeight + 56
+            boundsBehavior: Flickable.StopAtBounds
+            C.ScrollBar.vertical: C.ScrollBar { width: 8 }
+
+            SettingsPages {
+                id: content
+                property real shift: 0
+                x: 24
+                y: 24 + shift * 10
+                opacity: win.reveal * (1 - shift * 0.6)
+                width: Math.min(detail.width - 48, 720)
+            }
+        }
+        Toast { id: toast }
     }
 }

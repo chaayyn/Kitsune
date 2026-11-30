@@ -39,6 +39,7 @@ class ModuleState:
             "name": self.info.name,
             "description": self.info.description,
             "category": str(self.info.category),
+            "icon": self.info.icon,
             "enabled": self.enabled,
             "running": self.running,
             "available": self.available,

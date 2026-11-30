@@ -13,6 +13,7 @@ MANIFEST = ModuleInfo(
     category=Category.CLIPBOARD,
     entrypoint=".module:ClipboardModule",
     default_enabled=False,
+    icon="clipboard",
     requirements=(
         Requirement.binary("wl-paste", "wl-clipboard", **_WL),
         Requirement.binary("wl-copy", "wl-clipboard", **_WL),

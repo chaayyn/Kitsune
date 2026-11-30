@@ -9,7 +9,7 @@ C.TextField {
     color: Theme.text
     placeholderTextColor: Theme.textFaint
     selectionColor: Theme.accent
-    selectedTextColor: Theme.background
+    selectedTextColor: Theme.onAccent
     selectByMouse: true
     font.family: Theme.monoFont
     font.pixelSize: 12

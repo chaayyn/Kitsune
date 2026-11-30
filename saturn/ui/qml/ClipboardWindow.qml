@@ -111,8 +111,9 @@ Window {
                     placeholderTextColor: Theme.textFaint
                     color: Theme.text
                     selectionColor: Theme.accent
-                    selectedTextColor: Theme.background
+                    selectedTextColor: Theme.onAccent
                     font.family: Theme.displayFont
+                    font.variableAxes: ({ "wght": 450 })
                     font.pixelSize: 20
                     font.letterSpacing: -0.3
                     background: null
@@ -196,6 +197,7 @@ Window {
                         text: "Tout reste sur cet ordinateur. Les mots de passe des gestionnaires et les clés sont ignorés."
                         color: Theme.textMuted
                         font.family: Theme.displayFont
+                        font.variableAxes: ({ "wght": 450 })
                         font.pixelSize: 13
                         wrapMode: Text.WordWrap
                     }
@@ -240,6 +242,7 @@ Window {
                             text: search.text.length ? "Aucun résultat." : "Rien de copié pour l'instant."
                             color: Theme.textMuted
                             font.family: Theme.displayFont
+                            font.variableAxes: ({ "wght": 450 })
                             font.pixelSize: 13
                         }
                     }

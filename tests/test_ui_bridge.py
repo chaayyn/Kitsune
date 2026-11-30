@@ -78,19 +78,19 @@ def test_module_model_sorts_by_category_and_updates(qt_app) -> None:
     model = ModuleListModel()
     model.reset([module("zeta", "tools"), module("clean", "clipboard"), module("alpha", "tools")])
 
-    assert [row["moduleId"] for row in model.rows()] == ["clean", "alpha", "zeta"]
-    assert model.rows()[0]["categoryLabel"] == "Presse-papiers"
+    assert [row["moduleId"] for row in model.rows()] == ["alpha", "zeta", "clean"]
+    assert model.rows()[2]["categoryLabel"] == "Fichiers"
     assert model.activeCount == 3
 
     changes = []
     model.dataChanged.connect(lambda first, *_: changes.append(first.row()))
     model.update(module("alpha", "tools", enabled=False, running=False))
-    assert changes == [1]
+    assert changes == [0]
     assert model.module("alpha")["status"] == "off"
     assert model.activeCount == 2
 
     model.update(module("beta", "tools"))  # nouveau : inséré à sa place
-    assert [row["moduleId"] for row in model.rows()] == ["clean", "alpha", "beta", "zeta"]
+    assert [row["moduleId"] for row in model.rows()] == ["alpha", "beta", "zeta", "clean"]
 
     model.set_pending("beta", True)
     index = model.index(model.row_of("beta"), 0)
@@ -556,3 +556,23 @@ def test_backend_quick_actions(qt_app, bus, isolated_xdg) -> None:
         assert stop_process(process) == 0, process.stderr.read()
     pump(lambda: backend.quickActions == [])
     client.close()
+
+
+def test_settings_history(qt_app) -> None:
+    class Client:
+        available = False
+
+        def __getattr__(self, _name):
+            return lambda *_a, **_k: None
+
+    backend = Backend(Client())
+    assert backend.currentPage == "app:general" and not backend.canGoBack
+    for page in ("app:features", "keep_awake", "app:about"):
+        backend.openPage(page)
+    backend.goBack()
+    backend.goBack()
+    assert backend.currentPage == "app:features" and backend.canGoForward
+    backend.openPage("app:shortcuts")  # une nouvelle page efface l'avenir
+    assert not backend.canGoForward
+    backend.goBack()
+    assert backend.currentPage == "app:features"

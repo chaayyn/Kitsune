@@ -29,6 +29,7 @@ from saturn.storage import Database
 
 
 class Category(StrEnum):
+    ESSENTIAL = "essential"
     CLIPBOARD = "clipboard"
     TOOLS = "tools"
     SYSTEM = "system"
@@ -94,6 +95,8 @@ class ModuleInfo:
     #: ``"<sous-module relatif>:<Classe>"``, par ex. ``".module:CleanUrlModule"``.
     entrypoint: str
     default_enabled: bool = False
+    #: Nom d'une icône de ``assets/icons/ui``.
+    icon: str = "wrench"
     settings: tuple[Setting, ...] = ()
     requirements: tuple[Requirement, ...] = ()
 

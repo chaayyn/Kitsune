@@ -44,12 +44,11 @@ Item {
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: control.hovered && !control.primary ? 2 : 0
         text: control.busy ? "…" : control.text
-        color: control.primary ? Theme.background : Theme.text
-        font.family: Theme.monoFont
-        font.pixelSize: control.compact ? 11 : 12
+        color: control.primary ? Theme.onAccent : Theme.text
+        font.family: Theme.displayFont
+        font.pixelSize: control.compact ? 12 : 13
         font.weight: Font.Medium
-        font.letterSpacing: 0.6
-        font.capitalization: Font.AllUppercase
+        font.variableAxes: ({ "wght": 500 })
 
         Behavior on anchors.horizontalCenterOffset {
             NumberAnimation { duration: Theme.durationBase; easing.type: Easing.OutExpo }

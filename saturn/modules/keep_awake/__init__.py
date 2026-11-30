@@ -8,6 +8,7 @@ MANIFEST = ModuleInfo(
     category=Category.ENERGY,
     entrypoint=".module:KeepAwakeModule",
     default_enabled=True,
+    icon="moon",
     settings=(
         Setting(
             "default_duration",

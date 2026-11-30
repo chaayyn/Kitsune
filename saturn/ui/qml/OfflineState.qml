@@ -41,6 +41,7 @@ Item {
             text: "Saturn a besoin de saturnd pour faire tourner ses modules. Il fonctionne en arrière-plan et ne parle qu'au bus de session."
             color: Theme.textMuted
             font.family: Theme.displayFont
+            font.variableAxes: ({ "wght": 450 })
             font.pixelSize: 13
             lineHeight: 1.25
             wrapMode: Text.WordWrap

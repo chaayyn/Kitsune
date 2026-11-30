@@ -8,6 +8,7 @@ MANIFEST = ModuleInfo(
     category=Category.CLIPBOARD,
     entrypoint=".module:CleanUrlModule",
     default_enabled=True,
+    icon="link",
     settings=(
         Setting(
             "extra_params",

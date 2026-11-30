@@ -49,3 +49,12 @@ def test_every_icon_exists() -> None:
     assert not missing
     assert icon_url("moon", "#3478F6").startswith("data:image/svg+xml;base64,")
     assert icon_url("inconnue", "#fff") == ""
+
+
+def test_icons_are_licensed_lucide() -> None:
+    assert (ICONS / "LICENSE").read_text().startswith("ISC License")
+    source = (ICONS / "SOURCE.md").read_text()
+    for icon in ICONS.glob("*.svg"):
+        text = icon.read_text()
+        assert text.startswith("<!-- lucide ") and f"`{icon.stem}`" in source
+        assert "currentColor" in text and "<script" not in text and "href" not in text

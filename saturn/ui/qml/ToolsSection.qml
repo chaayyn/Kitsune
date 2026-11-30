@@ -1,0 +1,35 @@
+import QtQuick
+import QtQuick.Layouts
+
+// Outils et nuancier des dernières couleurs.
+ColumnLayout {
+    id: section
+    signal used()
+
+    spacing: 8
+    RowLayout {
+        Layout.fillWidth: true
+        RoundTool { visible: Saturn.pickerAvailable; icon: "pipette"; text: "Pipette"; onClicked: { section.used(); Saturn.pickColor() } }
+        RoundTool { visible: Saturn.cleaningAvailable; icon: "sparkles"; text: "Nettoyage"; onClicked: { section.used(); Saturn.startCleaning() } }
+        RoundTool { visible: Saturn.scratchpadActive; icon: "note"; text: "Bloc-notes"; onClicked: { section.used(); Saturn.openScratchpad() } }
+    }
+    Row {
+        visible: Saturn.pickerAvailable && Saturn.pickerColors.length > 0
+        spacing: 8
+        Repeater {
+            model: Saturn.pickerColors.slice(0, 9)
+            delegate: Rectangle {
+                id: swatch
+                required property string modelData
+                width: 22; height: 22; radius: 11
+                color: modelData
+                border.width: hover.hovered ? 2 : 1
+                border.color: hover.hovered ? Theme.text : Theme.borderStrong
+                Accessible.role: Accessible.Button
+                Accessible.name: "Copier " + modelData
+                HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: Saturn.copyColor(swatch.modelData) }
+            }
+        }
+    }
+}

@@ -111,6 +111,14 @@ export class DaemonClient {
         return module;
     }
 
+    async setSetting(moduleId, key, variant) {
+        await this._call('SetSetting', new GLib.Variant('(ssv)', [moduleId, key, variant]));
+    }
+
+    async quit() {
+        await this._call('Quit');
+    }
+
     async getSettings(moduleId) {
         const [settings] = await this._call('GetSettings', new GLib.Variant('(s)', [moduleId]));
         return settings;

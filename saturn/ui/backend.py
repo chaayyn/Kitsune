@@ -96,6 +96,7 @@ STATES = {
     "audio": ("status", ""),
     "brightness": ("status", ""),
     "monitor": ("sample", ""),
+    "island": ("layout", "changed"),
 }
 
 #: Raccourcis de l'extension GNOME (schéma GSettings) et commandes équivalentes.
@@ -389,7 +390,7 @@ class Backend(QObject):
     def act(self, module_id: str, action_name: str, params: dict[str, Any]) -> None:
         """Action dont la réponse est le nouvel état (curseurs), ou sans réponse utile."""
         def done(result: dict[str, Any]) -> None:
-            if action_name == "set":
+            if action_name in {"set", "place", "remove", "reset"}:
                 self._set_state(module_id, result)
 
         self.client.call_action(module_id, action_name, dict(params), done, self._report)
@@ -404,6 +405,8 @@ class Backend(QObject):
         for module_id in live - self._live:
             self.loadState(module_id)
         self._live = live
+        # Le catalogue de l'îlot dépend des modules actifs.
+        self.loadState("island")
 
     @Property("QVariantMap", notify=awakeSettingsChanged)
     def awakeSettings(self) -> dict[str, Any]:

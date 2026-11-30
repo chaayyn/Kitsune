@@ -367,6 +367,11 @@
   background-color: #3478f6;
 }
 
+.saturn-tool-label,
+.saturn-panel-label {
+  text-align: center;
+}
+
 .saturn-tool-label {
   font-size: 9pt;
   font-weight: 500;
@@ -540,6 +545,190 @@
   -barlevel-border-width: 0;
   -barlevel-active-background-color: #ededef;
   -barlevel-active-border-color: transparent;
+}
+
+/* -- îlot --------------------------------------------------------------------------------- */
+
+.saturn-island-handle {
+  width: 132px;
+  height: 9px;
+  padding: 0;
+}
+
+.saturn-island-grip {
+  width: 92px;
+  height: 5px;
+  margin: 0 20px;
+  border-radius: 0 0 5px 5px;
+  background-color: rgba(0, 0, 0, 0.85);
+  transition-duration: 200ms;
+}
+
+.saturn-island-handle:hover .saturn-island-grip,
+.saturn-island-handle:focus .saturn-island-grip {
+  background-color: #3478f6;
+}
+
+.saturn-island {
+  background-color: #000000;
+  background-gradient-direction: vertical;
+  background-gradient-start: #000000;
+  background-gradient-end: #17181b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top-width: 0;
+  border-radius: 0 0 30px 30px;
+}
+
+.saturn-island-page {
+  padding: 38px 14px 18px;
+  spacing: 12px;
+}
+
+.saturn-island-page-top {
+  padding-top: 8px;
+}
+
+.saturn-island-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  padding: 0;
+  background-color: #050506;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition-duration: 200ms;
+}
+
+.saturn-island-button:hover,
+.saturn-island-button:focus {
+  background-color: #202126;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.saturn-island-button-active {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.saturn-island-sliders {
+  spacing: 14px;
+}
+
+.saturn-island-sliders .saturn-slider-row {
+  spacing: 5px;
+}
+
+.saturn-island-tiles .saturn-disc {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+}
+
+.saturn-island .saturn-disc {
+  background-color: #1f2023;
+}
+
+.saturn-island .saturn-tool:hover .saturn-disc,
+.saturn-island .saturn-tool:focus .saturn-disc {
+  background-color: #34353a;
+}
+
+.saturn-island .saturn-tool-active .saturn-disc,
+.saturn-island .saturn-tool-active:hover .saturn-disc {
+  background-color: #3478f6;
+}
+
+.saturn-island .saturn-tool-label {
+  font-size: 9.5pt;
+  font-weight: 600;
+}
+
+.saturn-media-large {
+  padding: 14px;
+  spacing: 16px;
+}
+
+.saturn-island-tools-rows {
+  spacing: 12px;
+}
+
+.saturn-tool-grid {
+  width: 98px;
+}
+
+.saturn-tool-grid .saturn-disc {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+}
+
+.saturn-island-corner {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  padding: 0;
+}
+
+.saturn-island-corner:hover,
+.saturn-island-corner:focus {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.saturn-island-header {
+  spacing: 6px;
+  min-height: 28px;
+}
+
+.saturn-island-search {
+  width: 210px;
+  height: 26px;
+  border-radius: 13px;
+  padding: 0 11px;
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 9.5pt;
+  color: #ededef;
+  background-color: #1c1d20;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.saturn-island-search:focus {
+  border-color: #3478f6;
+}
+
+.saturn-panel-row-rows,
+.saturn-panel-row {
+  spacing: 9px;
+}
+
+.saturn-panel-tile {
+  height: 82px;
+  border-radius: 17px;
+  padding: 7px 5px 6px;
+  background-color: #151517;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition-duration: 200ms;
+}
+
+.saturn-panel-tile:hover,
+.saturn-panel-tile:focus {
+  background-color: #26262a;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.saturn-panel-tile-active {
+  background-color: #2a2a2d;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.saturn-panel-label {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 9pt;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.saturn-panel-shortcut {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 7pt;
+  color: #85868d;
 }
 
 /* -- mode nettoyage -------------------------------------------------------------------- */

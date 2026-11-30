@@ -126,6 +126,8 @@ class ModuleHost(Protocol):
 
     def is_running(self, module_id: str) -> bool: ...
 
+    def set_setting(self, module_id: str, key: str, value: Any) -> Any: ...
+
     async def call_action(
         self, module_id: str, action: str, params: Mapping[str, Any]
     ) -> dict[str, Any]: ...
@@ -186,6 +188,12 @@ class ModuleContext:
         """
         if self._host is not None:
             self._host.set_notice(self.id, text)
+
+    def set_setting(self, key: str, value: Any) -> None:
+        """Change un réglage du module lui-même (enregistré, et diffusé aux clients)."""
+        if self._host is None:
+            raise RuntimeError("Aucun hôte pour enregistrer un réglage")
+        self._host.set_setting(self.id, key, value)
 
     def is_module_running(self, module_id: str) -> bool:
         return self._host is not None and self._host.is_running(module_id)

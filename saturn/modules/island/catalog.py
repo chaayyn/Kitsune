@@ -1,0 +1,75 @@
+"""Ce que l'îlot, le panneau rapide et la grille d'outils savent montrer.
+
+Une seule liste, dans le démon : les interfaces l'affichent et exécutent ce
+qu'elle dit. Un élément dont le module ne tourne pas n'existe nulle part.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+#: Où un élément peut apparaître.
+BUTTON, TILE, PANEL, TOOL = "button", "tile", "panel", "tool"
+
+
+@dataclass(frozen=True)
+class Item:
+    id: str
+    label: str
+    icon: str
+    #: page (de l'îlot), open (fenêtre), call (action d'un module), quick (raccourci
+    #: rapide), awake (bascule), mute (bascule).
+    kind: str
+    target: str
+    places: frozenset[str]
+    #: Au moins un de ces modules doit tourner (aucun : toujours là).
+    modules: tuple[str, ...] = ()
+    shortcut: str = ""
+    extra: dict[str, Any] = field(default_factory=dict)
+
+
+def _item(id_: str, label: str, icon: str, kind: str, target: str, places: str, *modules: str, key: str = "") -> Item:
+    return Item(id_, label, icon, kind, target, frozenset(places.split()), modules, key)
+
+
+CATALOG: tuple[Item, ...] = (
+    _item("panel", "Panneau rapide", "grid", "page", "panel", "button"),
+    _item("home", "Commandes", "sliders", "page", "home", "panel"),
+    _item("media", "À l'écoute", "music", "page", "media", "button tile panel", "media"),
+    _item("clipboard", "Presse-papiers", "copy", "page", "clipboard", "button tile panel tool", "clipboard",
+          key="Super+Maj+V"),
+    _item("system", "Système", "gauge", "page", "system", "button tile panel", "monitor"),
+    _item("tools", "Outils", "wand", "page", "tools", "button tile panel"),
+    _item("awake", "Rester éveillé", "coffee", "awake", "", "button tile panel tool", "keep_awake"),
+    _item("volume", "Couper le son", "volume", "mute", "", "button tile panel tool", "audio"),
+    _item("pipette", "Pipette", "pipette", "call", "color_picker.pick", "button tile panel tool", "color_picker",
+          key="Super+Maj+C"),
+    _item("cleaning", "Nettoyage", "sparkles", "call", "cleaning.start", "button tile panel tool", "cleaning"),
+    _item("notes", "Bloc-notes", "note", "open", "scratchpad", "button tile panel tool", "scratchpad",
+          key="Super+Maj+N"),
+    _item("paste_plain", "Coller brut", "paste-text", "call", "paste_plain.paste", "button tile panel tool",
+          "paste_plain", key="Super+Alt+V"),
+    _item("clear", "Vider le presse-papiers", "timer-off", "call", "clipboard_clear.clear", "button tile panel tool",
+          "clipboard_clear"),
+    _item("dark_theme", "Thème sombre", "contrast", "quick", "dark_theme", "button tile panel tool", "quick_actions"),
+    _item("dnd", "Ne pas déranger", "bell-off", "quick", "dnd", "button tile panel tool", "quick_actions"),
+    _item("night_light", "Éclairage nocturne", "night", "quick", "night_light", "button tile panel tool",
+          "quick_actions"),
+    _item("mic_mute", "Couper le micro", "mic-off", "quick", "mic_mute", "button tile panel tool", "quick_actions"),
+    _item("lock", "Verrouiller", "lock", "quick", "lock", "button tile panel tool", "quick_actions"),
+    _item("settings", "Réglages", "settings", "open", "settings", "button tile"),
+    # À venir, chacun avec son module : agents, calendrier, minuteur, caméra, mélangeur.
+)
+BY_ID = {item.id: item for item in CATALOG}
+
+#: Zones de la disposition : (ce qu'elles acceptent, nombre maximal).
+ZONES = {"left": (BUTTON, 4), "right": (BUTTON, 4), "bottom": (BUTTON, 6), "tiles": (TILE, 5)}
+SLIDERS = ("volume", "display", "keyboard")
+
+
+def clean_zone(zone: str, ids: list[str]) -> list[str]:
+    """Ne garde que des éléments connus, permis dans cette zone, sans doublon ni surnombre."""
+    place, limit = ZONES[zone]
+    known = [i for i in dict.fromkeys(ids) if i in BY_ID and place in BY_ID[i].places]
+    return known[:limit]

@@ -21,5 +21,10 @@
       <summary>Raccourci « coller en texte brut »</summary>
       <description>Colle le presse-papiers sans mise en forme, puis remet l'original.</description>
     </key>
+    <key name="island" type="as">
+      <default><![CDATA[['<Super><Shift>i']]]></default>
+      <summary>Raccourci de l'îlot</summary>
+      <description>Ouvre ou ferme l'îlot.</description>
+    </key>
   </schema>
 </schemalist>

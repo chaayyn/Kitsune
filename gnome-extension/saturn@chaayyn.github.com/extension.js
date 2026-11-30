@@ -13,6 +13,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {Core} from './core.js';
+import {Island} from './island.js';
 import {SaturnIndicator} from './menu.js';
 import {setIconRoot} from './ui.js';
 
@@ -23,6 +24,7 @@ export default class SaturnExtension extends Extension {
         setIconRoot(`${this.path}/icons/ui`);
         this._core = new Core();
         this._indicator = new SaturnIndicator(this, this._core);
+        this._island = new Island(this._core);
         Main.panel.addToStatusArea(this.uuid, this._indicator);
         this._nameId = Gio.bus_own_name(Gio.BusType.SESSION, SHELL_BUS_NAME,
             Gio.BusNameOwnerFlags.NONE, null, null, null);
@@ -33,6 +35,7 @@ export default class SaturnExtension extends Extension {
             'clipboard-history': () => this._core.open('clipboard'),
             'scratchpad': () => this._core.open('scratchpad'),
             'color-picker': () => this._core.pickColor(),
+            'island': () => this._island.toggle(),
             'paste-plain': () => this._core.pastePlain(),
         };
         for (const [key, run] of Object.entries(this._keys)) {
@@ -48,6 +51,8 @@ export default class SaturnExtension extends Extension {
             Gio.bus_unown_name(this._nameId);
             this._nameId = 0;
         }
+        this._island?.destroy();
+        this._island = null;
         this._indicator?.destroy();
         this._indicator = null;
         this._core?.destroy();

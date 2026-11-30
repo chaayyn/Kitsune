@@ -17,7 +17,6 @@ s'arrête, même brutalement, le bureau les oublie de lui-même.
 from __future__ import annotations
 
 import asyncio
-import itertools
 import logging
 import os
 from collections.abc import Awaitable, Callable
@@ -41,7 +40,6 @@ _LOGIND_WHAT = {IDLE: "idle", SUSPEND: "sleep", LID: "handle-lid-switch"}
 
 #: Temps laissé au portail pour signaler un refus de son service (KDE, GNOME…).
 PORTAL_SETTLE_SECONDS = 0.5
-_tokens = itertools.count(1)
 
 
 @dataclass
@@ -121,7 +119,7 @@ class DBusInhibitor:
         """Portail XDG. Il répond avant d'avoir interrogé son service : si celui-ci
         échoue, l'objet de requête disparaît. On vérifie donc qu'il tient."""
         name = "org.freedesktop.portal.Desktop"
-        token = f"saturn{os.getpid()}_{next(_tokens)}"
+        token = dbus_async.portal_token()
         sender = (bus.get_unique_name() or ":0").lstrip(":").replace(".", "_")
         expected = f"/org/freedesktop/portal/desktop/request/{sender}/{token}"
         response: asyncio.Future[int] = asyncio.get_running_loop().create_future()

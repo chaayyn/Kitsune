@@ -81,6 +81,16 @@ PORTAL = sys.argv[sys.argv.index("--portal") + 1] if "--portal" in sys.argv else
 PICK = sys.argv[sys.argv.index("--pick") + 1] if "--pick" in sys.argv else ""
 battery = {"on_battery": False, "percentage": 80.0}
 counter = iter(range(1, 1_000_000))
+used_handles: set[str] = set()
+
+
+def request_handle(sender: str, token: str) -> str:
+    """Comme le vrai portail : un jeton déjà pris donne un autre chemin."""
+    handle = f"/org/freedesktop/portal/desktop/request/{sender.lstrip(':').replace('.', '_')}/{token}"
+    while handle in used_handles:
+        handle += "_bis"
+    used_handles.add(handle)
+    return handle
 
 
 def iface(name: str) -> Gio.DBusInterfaceInfo:
@@ -125,8 +135,7 @@ def on_call(conn, _sender, path, interface, method, params, invocation) -> None:
         invocation.return_value_with_unix_fd_list(GLib.Variant("(h)", (0,)), fds)
     elif interface == "org.freedesktop.portal.Inhibit":
         _window, flags, options = args
-        sender = invocation.get_sender().lstrip(":").replace(".", "_")
-        handle = f"/org/freedesktop/portal/desktop/request/{sender}/{options['handle_token']}"
+        handle = request_handle(invocation.get_sender(), options["handle_token"])
         invocation.return_value(GLib.Variant("(o)", (handle,)))
         if PORTAL == "fail":
             # Comme xdg-desktop-portal : Response non nul, et la requête n'est pas gardée.
@@ -144,8 +153,7 @@ def on_call(conn, _sender, path, interface, method, params, invocation) -> None:
         ids.append(conn.register_object(handle, iface("org.freedesktop.portal.Request"), on_request, None, None))
     elif interface == "org.freedesktop.portal.Screenshot":
         _window, options = args
-        sender = invocation.get_sender().lstrip(":").replace(".", "_")
-        handle = f"/org/freedesktop/portal/desktop/request/{sender}/{options['handle_token']}"
+        handle = request_handle(invocation.get_sender(), options["handle_token"])
         invocation.return_value(GLib.Variant("(o)", (handle,)))
 
         def respond() -> bool:

@@ -197,7 +197,7 @@ export class CleaningOverlay {
     }
 
     _startHold() {
-        if (this._holdId || this._blockPointer)
+        if (!this._actor || this._holdId || this._blockPointer)
             return Clutter.EVENT_STOP;
         const started = GLib.get_monotonic_time();
         const width = this._exit.width;
@@ -220,7 +220,7 @@ export class CleaningOverlay {
             GLib.source_remove(this._holdId);
             this._holdId = 0;
         }
-        if (this._exit) {
+        if (this._actor) {  // le relâchement peut arriver après la fermeture du voile
             this._exit.remove_style_pseudo_class('active');
             this._fill.ease({width: 0, duration: 320, mode: Clutter.AnimationMode.EASE_OUT_EXPO});
         }

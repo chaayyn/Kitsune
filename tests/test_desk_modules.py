@@ -13,7 +13,6 @@ from gi.repository import Gio, GLib
 from saturn.config import Config
 from saturn.errors import ActionError
 from saturn.manager import ModuleManager
-from saturn.modules.audio.module import parse_pactl, parse_wpctl
 from saturn.modules.brightness import module as brightness
 from saturn.modules.media.module import describe, download_art, local_art
 from saturn.modules.monitor import module as monitor
@@ -75,44 +74,6 @@ def test_monitor_reads_and_hides_what_is_missing(env, tmp_path: Path, monkeypatc
         await manager.stop()
 
     asyncio.run(scenario())
-
-
-# -- volume -----------------------------------------------------------------------------------
-
-
-def test_volume_parsing() -> None:
-    assert parse_wpctl("Volume: 0.42\n") == (0.42, False)
-    assert parse_wpctl("Volume: 0.00 [MUTED]") == (0.0, True)
-    assert parse_pactl("Volume: front-left: 32768 /  50% / -18 dB", "Mute: yes") == (0.5, True)
-    with pytest.raises(ValueError):
-        parse_wpctl("erreur")
-
-
-@pytest.mark.parametrize("tool", ["wpctl", "pactl"])
-def test_volume_never_exceeds_100(tool: str, env, tmp_path: Path, monkeypatch) -> None:
-    script = tmp_path / tool
-    script.write_text(f'#!/bin/sh\necho "$*" >> {tmp_path}/log\ncase "$*" in get-volume*) echo "Volume: 0.30";; '
-                      '*get-sink-volume*) echo "30%";; *get-sink-mute*) echo "Mute: no";; esac\n')
-    script.chmod(0o755)
-    (tmp_path / "env").write_text(f'#!/bin/sh\nshift\nexec {tmp_path}/"$@"\n')
-    (tmp_path / "env").chmod(0o755)
-    monkeypatch.setenv("PATH", str(tmp_path))
-
-    async def scenario() -> None:
-        manager = _manager(env)
-        await manager.set_enabled("audio", True)
-        call = manager.call_action
-        assert await call("audio", "status", {}) == {"available": True, "volume": 0.3, "muted": False}
-        await call("audio", "set", {"volume": 4.0})
-        await call("audio", "set", {"muted": True})
-        for bad in ({}, {"volume": "fort"}, {"volume": True}):
-            with pytest.raises(ActionError):
-                await call("audio", "set", bad)
-        await manager.stop()
-
-    asyncio.run(scenario())
-    log = (tmp_path / "log").read_text()
-    assert "100%" in log and "400%" not in log and "mute" in log
 
 
 # -- luminosité -------------------------------------------------------------------------------

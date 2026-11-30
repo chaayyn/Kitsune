@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from pathlib import Path
@@ -580,10 +581,22 @@ def test_settings_history(qt_app) -> None:
 
 @needs_dbus
 def test_backend_module_states(qt_app, bus, tmp_path, monkeypatch) -> None:
-    """Volume par un faux wpctl : jamais le vrai."""
-    tool = tmp_path / "wpctl"
-    tool.write_text(f'#!/bin/sh\necho "$*" >> {tmp_path}/log\n[ "$1" = get-volume ] && echo "Volume: 0.40"\nexit 0\n')
-    tool.chmod(0o755)
+    """Son par de faux outils : jamais les vrais."""
+    dump = [
+        {"id": 5, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Audio/Sink", "node.name": "s",
+         "node.description": "Sortie"}, "params": {"Props": [{"channelVolumes": [0.064], "mute": False}]}}},
+        {"id": 1, "type": "PipeWire:Interface:Metadata", "props": {"metadata.name": "default"},
+         "metadata": [{"subject": 0, "key": "default.audio.sink", "value": {"name": "s"}}]},
+    ]
+    (tmp_path / "dump").write_text(json.dumps(dump))
+    for name, body in {
+        "pw-dump": f'case "$*" in *--monitor*) exec sleep 60;; *) exec cat {tmp_path}/dump;; esac',
+        "wpctl": f'echo "$*" >> {tmp_path}/log', "pw-metadata": "exit 0",
+    }.items():
+        tool = tmp_path / name
+        tool.write_text(f"#!/bin/sh\n{body}\n")
+        tool.chmod(0o755)
+    (tmp_path / "log").touch()
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     address, connection = bus
     client = DaemonClient(connection)
@@ -593,7 +606,7 @@ def test_backend_module_states(qt_app, bus, tmp_path, monkeypatch) -> None:
         wait_for_owner(connection)
         pump(lambda: backend.state("audio").get("volume") == 0.4)
         backend.act("audio", "set", {"volume": 0.75})
-        pump(lambda: "set-volume @DEFAULT_AUDIO_SINK@ 75%" in (tmp_path / "log").read_text())
+        pump(lambda: "set-volume 5 0.750" in (tmp_path / "log").read_text())
         backend.loadState("monitor")
         pump(lambda: 0 <= backend.state("monitor").get("memory", -1) <= 1)
         assert backend.state("media") == {"available": False}

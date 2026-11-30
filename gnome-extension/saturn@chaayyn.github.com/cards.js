@@ -79,6 +79,127 @@ export class LevelSlider {
     }
 }
 
+// -- mélangeur --------------------------------------------------------------------------------
+
+/** Pastilles : une sortie ou un micro, celle en cours est bleue. */
+export class DeviceChips {
+    constructor(core, kind) {
+        this._core = core;
+        this._kind = kind;
+        this.actor = column('saturn-devices');
+        this.update();
+    }
+
+    update() {
+        const devices = this._core.state('audio')[this._kind === 'output' ? 'outputs' : 'inputs'] ?? [];
+        const key = devices.map(each => `${each.id}${each.default}${each.label}`).join();
+        this.actor.visible = devices.length > (this._kind === 'output' ? 1 : 0);
+        if (key === this._key)
+            return;
+        this._key = key;
+        this.actor.destroy_all_children();
+        for (const device of devices) {
+            const entry = new St.Button({style_class: 'saturn-entry', x_expand: true, can_focus: true,
+                accessible_name: device.label, child: row('saturn-entry-box',
+                    icon(this._kind === 'output' ? 'speaker' : 'mic', 13, device.default ? COLORS.accent : COLORS.faint),
+                    label(device.label, 'saturn-entry-label', {x_expand: true}),
+                    ...device.default ? [icon('check', 13, COLORS.accent)] : [])});
+            entry.connect('clicked', () => this._core.update('audio', 'select', {kind: this._kind, target: device.id}));
+            this.actor.add_child(entry);
+        }
+    }
+}
+
+/** Niveau du micro en cours. */
+export class MicLevel {
+    constructor(core) {
+        this._core = core;
+        this._icon = icon('mic', 16, COLORS.text);
+        const mute = button({styleClass: 'saturn-slider-icon', accessible: 'Couper le micro'},
+            () => core.update('audio', 'set', {kind: 'input', muted: !core.state('audio').mic_muted}));
+        mute.set_child(this._icon);
+        this._slider = slider(throttle(volume => core.update('audio', 'set', {kind: 'input', volume})), 'Niveau du micro');
+        this.actor = row('saturn-slider-row', mute, this._slider);
+        this.update();
+    }
+
+    update() {
+        const {mic_volume: volume, mic_muted: muted} = this._core.state('audio');
+        this.actor.visible = Number(volume ?? -1) >= 0;
+        if (!this.actor.visible)
+            return;
+        this._slider.setValue(Number(volume));
+        this._slider.opacity = muted ? 110 : 255;
+        this._icon.setIcon(muted ? 'mic-off' : 'mic', muted ? COLORS.muted : COLORS.text);
+    }
+}
+
+/** Une ligne par application qui joue : volume (amplifiable) et sortie. */
+export class Mixer {
+    constructor(core, {onBuilt = null} = {}) {
+        this._core = core;
+        this._onBuilt = onBuilt;
+        this._rows = new Map();
+        this.actor = column('saturn-mixer');
+        this.update();
+    }
+
+    update() {
+        const state = this._core.state('audio');
+        const streams = state.streams ?? [];
+        const key = `${streams.map(each => each.id).join()} ${(state.outputs ?? []).length} ${state.boost}`;
+        if (key !== this._key) {
+            this._key = key;
+            this._build(streams, state);
+            this._onBuilt?.();
+        }
+        for (const stream of streams) {
+            const line = this._rows.get(stream.id);
+            line.slider.setValue(Number(stream.volume));
+            line.slider.opacity = stream.muted ? 110 : 255;
+            line.mute.setIcon(stream.muted ? 'volume-off' : 'volume', stream.muted ? COLORS.muted : COLORS.text);
+            line.percent.text = `${Math.round(stream.volume * 100)}%`;
+            const output = (state.outputs ?? []).find(each => each.id === stream.output);
+            line.output.caption.text = output ? output.label : 'Par défaut';
+        }
+    }
+
+    _build(streams, state) {
+        this.actor.destroy_all_children();
+        this._rows.clear();
+        if (streams.length === 0)
+            this.actor.add_child(label('Aucune application ne joue de son', 'saturn-hint'));
+        for (const stream of streams) {
+            const set = params => this._core.update('audio', 'set', {kind: 'stream', target: stream.id, ...params});
+            const current = () => (this._core.state('audio').streams ?? []).find(each => each.id === stream.id) ?? stream;
+            const line = {
+                mute: icon('volume', 16, COLORS.text),
+                slider: slider(throttle(volume => set({volume})), stream.app, Number(state.boost ?? 1)),
+                percent: label('', 'saturn-percent'),
+                output: button({text: 'Par défaut', styleClass: 'saturn-chip saturn-chip-small', accessible: 'Changer de sortie'},
+                    () => this._cycle(current())),
+            };
+            line.output.visible = (state.outputs ?? []).length > 1;
+            line.output.x_expand = false;
+            const mute = button({styleClass: 'saturn-slider-icon', accessible: `Couper ${stream.app}`},
+                () => set({muted: !current().muted}));
+            mute.set_child(line.mute);
+            const title = stream.title ? `${stream.app}  ·  ${stream.title}` : stream.app;
+            this.actor.add_child(column('saturn-mixer-line',
+                row('saturn-mixer-head', label(title, 'saturn-row-title', {x_expand: true}), line.output, line.percent),
+                row('saturn-slider-row', mute, line.slider)));
+            this._rows.set(stream.id, line);
+        }
+    }
+
+    /** Sortie par défaut, puis chacune des sorties. */
+    _cycle(stream) {
+        const outputs = ['', ...(this._core.state('audio').outputs ?? []).map(each => each.id)];
+        const next = outputs[(outputs.indexOf(stream.output) + 1) % outputs.length];
+        this._core.update('audio', 'route', {target: stream.id, output: next});
+    }
+}
+
 // -- média -------------------------------------------------------------------------------------
 
 export class MediaCard {

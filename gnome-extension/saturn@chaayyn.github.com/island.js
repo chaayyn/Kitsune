@@ -11,7 +11,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {LevelSlider, MediaCard, MonitorGrid} from './cards.js';
+import {DeviceChips, LevelSlider, MediaCard, Mixer, MonitorGrid} from './cards.js';
 import {roundTool} from './sections.js';
 import {COLORS, EASE, button, column, icon, label, row} from './ui.js';
 
@@ -25,7 +25,7 @@ const BUTTON = 44;
 const GAP = 10;
 const SIDE_TOP = 29;
 const BELOW = 12;
-const WIDTHS = {home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532};
+const WIDTHS = {home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440};
 const PANEL_COLUMNS = 5;
 const TOOL_COLUMNS = 5;
 
@@ -82,9 +82,6 @@ class HomePage {
         }
     }
 
-    refresh() {
-        this._island.core.reload('audio');
-    }
 }
 
 class MediaPage {
@@ -100,8 +97,19 @@ class MediaPage {
         this._volume.update();
     }
 
-    refresh() {
-        this._core.reload('audio');
+}
+
+class MixerPage {
+    constructor(island) {
+        this._volume = new LevelSlider(island.core, 'volume');
+        this._outputs = new DeviceChips(island.core, 'output');
+        this._mixer = new Mixer(island.core, {onBuilt: () => island.relayout()});
+        this.actor = column('saturn-island-page', this._volume.actor, this._outputs.actor, this._mixer.actor);
+        island.core.reload('audio');
+    }
+
+    update() {
+        [this._volume, this._outputs, this._mixer].forEach(part => part.update());
     }
 }
 
@@ -256,7 +264,7 @@ class PanelPage {
 }
 
 const PAGES = {home: HomePage, media: MediaPage, system: SystemPage, tools: ToolsPage, clipboard: ClipboardPage,
-    panel: PanelPage};
+    panel: PanelPage, mixer: MixerPage};
 
 // -- îlot -----------------------------------------------------------------------------------
 

@@ -130,8 +130,12 @@ class SaturnToggle extends St.Button {
 });
 
 /** Curseur 0–1 ; `onMoved` n'est pas appelé par `setValue`. */
-export function slider(onMoved, accessible = '') {
+export function slider(onMoved, accessible = '', maximum = 1) {
     const actor = new Slider.Slider(0);
+    if (maximum > 1) {
+        actor.maximum_value = maximum;
+        actor.overdrive_start = 1;  // au-delà de 100 % : autre couleur
+    }
     actor.add_style_class_name('saturn-slider');
     actor.x_expand = true;
     actor.y_align = Clutter.ActorAlign.CENTER;
@@ -145,7 +149,7 @@ export function slider(onMoved, accessible = '') {
         if (actor._dragging)
             return;
         silent = true;
-        actor.value = Math.max(0, Math.min(1, value));
+        actor.value = Math.max(0, Math.min(maximum, value));
         silent = false;
     };
     return actor;

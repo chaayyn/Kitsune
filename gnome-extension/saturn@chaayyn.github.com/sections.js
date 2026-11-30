@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {LevelSlider, MediaCard, MonitorGrid} from './cards.js';
+import {DeviceChips, LevelSlider, MediaCard, MicLevel, Mixer, MonitorGrid} from './cards.js';
 import {COLORS, EASE, Toggle, button, clockTime, column, duration, icon, label, row, wrapped} from './ui.js';
 
 const separator = () => new St.Widget({style_class: 'saturn-separator', x_expand: true});
@@ -351,22 +351,21 @@ class SoundSection {
         this._core = core;
         this._volume = new LevelSlider(core, 'volume');
         this._media = new MediaCard(core, {art: 44, styleClass: 'saturn-media saturn-media-compact'});
-        this._toggles = quickToggles(core, ['mic_mute']);
-        this.actor = column('saturn-card', this._volume.actor, this._media.actor, this._toggles);
+        this._parts = [new DeviceChips(core, 'output'), new Mixer(core), new MicLevel(core), new DeviceChips(core, 'input')];
+        const [outputs, mixer, mic, inputs] = this._parts.map(part => part.actor);
+        this._mixer = column('', separator(), mixer);
+        this.actor = column('saturn-card', this._volume.actor, outputs, this._media.actor, this._mixer, separator(), mic, inputs);
         core.reload('audio');
         this.update('');
     }
 
-    update(id) {
+    update() {
+        const audio = this._core.state('audio');
         this._volume.update();
         this._media.update();
         this._media.actor.visible = this._core.running('media');
-        if (!id || id === 'quick_actions')
-            this._toggles.sync();
-    }
-
-    tick() {
-        this._core.reload('audio');
+        this._parts.forEach(part => part.update());
+        this._mixer.visible = (audio.streams ?? []).length > 0;
     }
 }
 

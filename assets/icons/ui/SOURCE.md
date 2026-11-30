@@ -6,8 +6,12 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 
 | Saturn | Lucide |
 |---|---|
+| `activity` | `activity` |
+| `agents` | `bot` |
 | `battery` | `battery-medium` |
 | `bell-off` | `bell-off` |
+| `calendar` | `calendar-days` |
+| `camera` | `camera` |
 | `check` | `check` |
 | `chevron-down` | `chevron-down` |
 | `chevron-left` | `chevron-left` |
@@ -15,6 +19,7 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `clipboard` | `clipboard` |
 | `clock` | `clock` |
 | `coffee` | `coffee` |
+| `coins` | `coins` |
 | `command` | `command` |
 | `contrast` | `contrast` |
 | `copy` | `copy` |
@@ -22,6 +27,8 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `disk` | `hard-drive` |
 | `display` | `monitor` |
 | `eject` | `eject` |
+| `external-link` | `external-link` |
+| `flip-horizontal-2` | `flip-horizontal-2` |
 | `gauge` | `gauge` |
 | `globe` | `globe` |
 | `gpu` | `gpu` |
@@ -29,10 +36,15 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `info` | `info` |
 | `island` | `laptop` |
 | `keyboard` | `keyboard` |
+| `lap` | `flag` |
+| `layout` | `layout-template` |
 | `link` | `link` |
 | `lock` | `lock` |
 | `memory` | `memory-stick` |
+| `menubar` | `panel-top` |
 | `mic-off` | `mic-off` |
+| `mic` | `mic` |
+| `mixer` | `audio-lines` |
 | `moon` | `moon` |
 | `music` | `music` |
 | `next` | `fast-forward` |
@@ -46,14 +58,18 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `plus` | `plus` |
 | `power` | `power` |
 | `previous` | `rewind` |
+| `reset` | `rotate-ccw` |
 | `resize` | `move-diagonal` |
 | `search` | `search` |
 | `settings` | `settings` |
 | `sidebar` | `panel-left` |
 | `sliders` | `sliders-horizontal` |
 | `sparkles` | `sparkles` |
+| `speaker` | `speaker` |
+| `stopwatch` | `alarm-clock` |
 | `sun` | `sun` |
 | `timer-off` | `clipboard-clock` |
+| `timer` | `timer` |
 | `toggles` | `toggle-right` |
 | `trash` | `trash-2` |
 | `undo` | `undo-2` |

@@ -1,26 +1,31 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Icône et curseur. kind : "volume", "display" ou "keyboard".
+// Icône et curseur. kind : "volume", "mic", "stream" (avec target), "display" ou "keyboard".
 RowLayout {
     id: level
 
     property string kind: "volume"
+    property string target: ""
+    property real maximum: 1
+    readonly property bool sound: ["volume", "mic", "stream"].includes(kind)
     property int barHeight: 8
     property int iconSize: 16
-    readonly property string moduleId: kind === "volume" ? "audio" : "brightness"
+    readonly property string moduleId: sound ? "audio" : "brightness"
     readonly property var info: Saturn.state(moduleId, Saturn.statesRevision)
-    readonly property bool muted: kind === "volume" && info.muted === true
-    readonly property bool usable: info.available === true && (kind === "volume" || info[kind] >= 0)
-    readonly property real current: kind === "volume" ? (info.volume || 0) : (info[kind] || 0)
+    readonly property var stream: kind === "stream" ? (info.streams || []).find(x => x.id === target) : null
+    readonly property bool muted: kind === "volume" ? info.muted === true : kind === "mic" ? info.mic_muted === true : stream ? stream.muted : false
+    readonly property real current: kind === "volume" ? (info.volume || 0) : kind === "mic" ? (info.mic_volume || 0) : kind === "stream" ? (stream ? stream.volume : 0) : (info[kind] || 0)
+    readonly property bool usable: info.available === true && (kind === "volume" || (kind === "mic" ? info.mic_volume >= 0 : kind === "stream" ? stream !== undefined && stream !== null : info[kind] >= 0))
+    readonly property var address: kind === "mic" ? ({ kind: "input" }) : kind === "stream" ? ({ kind: "stream", target: target }) : ({})
     property real dragged: -1
-    readonly property real value: Math.max(0, Math.min(1, dragged >= 0 ? dragged : current))
+    readonly property real value: Math.max(0, Math.min(maximum, dragged >= 0 ? dragged : current))
 
     visible: usable
     spacing: 9
 
     function send(v) {
-        dragged = Math.max(0, Math.min(1, v))
+        dragged = Math.max(0, Math.min(maximum, v))
         if (!throttle.running)
             throttle.restart()
     }
@@ -28,23 +33,23 @@ RowLayout {
         id: throttle
         interval: 60
         onTriggered: if (level.dragged >= 0)
-            Saturn.act(level.moduleId, "set", level.kind === "volume" ? { volume: level.dragged } : { target: level.kind, value: level.dragged })
+            Saturn.act(level.moduleId, "set", level.sound ? Object.assign({ volume: level.dragged }, level.address) : { target: level.kind, value: level.dragged })
     }
 
     Item {
         implicitWidth: 24
         implicitHeight: 24
         Accessible.role: Accessible.Button
-        Accessible.name: level.kind === "volume" ? "Couper le son" : "Luminosité"
-        Rectangle { anchors.fill: parent; radius: 8; color: iconHover.hovered && level.kind === "volume" ? Theme.surfaceHover : "transparent" }
+        Accessible.name: level.kind === "mic" ? "Couper le micro" : level.sound ? "Couper le son" : "Luminosité"
+        Rectangle { anchors.fill: parent; radius: 8; color: iconHover.hovered && level.sound ? Theme.surfaceHover : "transparent" }
         Icon {
             anchors.centerIn: parent
             size: level.iconSize
-            name: level.kind === "volume" ? (level.muted ? "volume-off" : "volume") : level.kind === "display" ? "sun" : "keyboard"
+            name: level.kind === "mic" ? (level.muted ? "mic-off" : "mic") : level.sound ? (level.muted ? "volume-off" : "volume") : level.kind === "display" ? "sun" : "keyboard"
             tint: level.muted ? Theme.textMuted : Theme.text
         }
         HoverHandler { id: iconHover }
-        TapHandler { enabled: level.kind === "volume"; onTapped: Saturn.act("audio", "set", { muted: !level.muted }) }
+        TapHandler { enabled: level.sound; onTapped: Saturn.act("audio", "set", Object.assign({ muted: !level.muted }, level.address)) }
     }
     Item {
         id: track
@@ -68,7 +73,8 @@ RowLayout {
             border.color: Theme.accent
             clip: true
             Behavior on height { NumberAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } }
-            Rectangle { height: parent.height; radius: height / 2; width: Math.max(level.value > 0 ? height : 0, parent.width * level.value); color: Theme.text }
+            Rectangle { height: parent.height; radius: height / 2; width: Math.max(level.value > 0 ? height : 0, parent.width * level.value / level.maximum); color: level.value > 1 ? "#FF9F43" : Theme.text }
+            Rectangle { visible: level.maximum > 1; x: parent.width / level.maximum; width: 1; height: parent.height; color: Qt.rgba(0, 0, 0, 0.6) }
         }
         MouseArea {
             id: area
@@ -76,8 +82,8 @@ RowLayout {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             preventStealing: true
-            onPressed: (m) => { release.stop(); level.send(m.x / width) }
-            onPositionChanged: (m) => { if (pressed) level.send(m.x / width) }
+            onPressed: (m) => { release.stop(); level.send(m.x / width * level.maximum) }
+            onPositionChanged: (m) => { if (pressed) level.send(m.x / width * level.maximum) }
             onReleased: release.restart()
             onWheel: (w) => { level.send(level.value + (w.angleDelta.y > 0 ? 0.05 : -0.05)); release.restart() }
         }

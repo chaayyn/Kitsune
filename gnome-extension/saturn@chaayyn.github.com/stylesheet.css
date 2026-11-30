@@ -405,6 +405,9 @@
   -barlevel-border-width: 0;
   -barlevel-active-background-color: #ededef;
   -barlevel-active-border-color: transparent;
+  -barlevel-overdrive-color: #ff9f43;
+  -barlevel-overdrive-border-color: transparent;
+  -barlevel-overdrive-separator-width: 1px;
   color: transparent;
 }
 
@@ -729,6 +732,26 @@
   font-family: JetBrains Mono, Fira Code, monospace;
   font-size: 7pt;
   color: #85868d;
+}
+
+.saturn-devices {
+  spacing: 1px;
+}
+
+.saturn-mixer {
+  spacing: 6px;
+}
+
+.saturn-mixer-head {
+  spacing: 8px;
+}
+
+.saturn-percent {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 8.5pt;
+  color: #8e8f96;
+  width: 40px;
+  text-align: right;
 }
 
 /* -- mode nettoyage -------------------------------------------------------------------- */

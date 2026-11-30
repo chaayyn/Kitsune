@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import time
 from typing import Any
 
 from saturn.errors import ActionError
@@ -29,6 +30,7 @@ class ClipboardModule(Module):
         self.store = ClipboardStore(self.ctx.database().connection, self.ctx.data_dir / "images")
         self._tasks: set[asyncio.Task[Any]] = set()
         self._clear_timer: asyncio.TimerHandle | None = None
+        self._paused_until = 0.0
         self.backend = backends.make_backend(self.ctx, self._on_content)
         self.ctx.log.info("Presse-papiers suivi via %s", self.backend.name)
         await self.backend.start()
@@ -51,6 +53,8 @@ class ClipboardModule(Module):
     # -- copies entrantes ---------------------------------------------------------------
 
     def _on_content(self, content: ClipContent, mimes: tuple[str, ...]) -> None:
+        if time.monotonic() < self._paused_until:
+            return
         task = asyncio.ensure_future(self._handle(content, mimes))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
@@ -133,6 +137,13 @@ class ClipboardModule(Module):
         if content is not None:
             self._on_content(content, mimes)
         return {"accepted": content is not None}
+
+    @action()
+    def pause(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Ignore les copies pendant quelques secondes (Saturn échange lui-même le contenu)."""
+        seconds = min(max(int(params.get("seconds", 5)), 0), 30)
+        self._paused_until = time.monotonic() + seconds if seconds else 0.0
+        return {}
 
     @action("list")
     def list_entries(self, params: dict[str, Any]) -> dict[str, Any]:

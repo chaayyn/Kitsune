@@ -16,5 +16,10 @@
       <summary>Raccourci de la pipette</summary>
       <description>Prélève une couleur à l'écran et la copie.</description>
     </key>
+    <key name="paste-plain" type="as">
+      <default><![CDATA[['<Super><Alt>v']]]></default>
+      <summary>Raccourci « coller en texte brut »</summary>
+      <description>Colle le presse-papiers sans mise en forme, puis remet l'original.</description>
+    </key>
   </schema>
 </schemalist>

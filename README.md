@@ -25,6 +25,7 @@ gnome-extension/saturn@chaayyn.github.com (GNOME Shell 50+, GJS)
 ├── indicator.js    menu ancré : modules, interrupteurs, état du démon
 ├── awake.js        « Rester éveillé » en tête du menu : interrupteur et durées
 ├── cleaning.js     voile du mode nettoyage (prise modale du Shell)
+├── paste.js        coller en texte brut (lecture, Ctrl+V, restauration)
 ├── tools.js        tuiles Pipette / Nettoyage et nuancier du menu
 ├── clipboard.js    relais du presse-papiers sous GNOME Wayland
 └── daemon.js       client D-Bus de saturnd, ouverture des fenêtres Qt
@@ -66,7 +67,7 @@ python3 -m saturn.ui               # ou `saturn` après `pip install -e .`
 - **Panneau** (clic sur l'icône) : modules par catégorie, état et interrupteur. Il se ferme quand il perd le focus ou avec Échap. Sous Wayland, c'est le compositeur qui le place (souvent au centre) : une appli ne peut pas se positionner elle-même.
 - **Réglages** : liste des modules à gauche, détail et réglages générés à partir du schéma du démon à droite. Tout se met à jour en direct par les signaux D-Bus.
 - **Démon arrêté** : l'interface l'indique et propose de lancer `saturnd` (journal dans `~/.local/state/saturn/saturnd.log`).
-- **Une seule instance** : relancer `saturn` ouvre le panneau de l'instance existante (`--panel`, `--settings [module]`, `--clipboard`, `--scratchpad`, `--clean`, `--pick`).
+- **Une seule instance** : relancer `saturn` ouvre le panneau de l'instance existante (`--panel`, `--settings [module]`, `--clipboard`, `--scratchpad`, `--clean`). `--pick` et `--paste-plain` ne font qu'une demande au démon, sans ouvrir l'interface.
 - **Polices** : Space Grotesk (titres, livrée dans `assets/fonts/` sous licence OFL) et JetBrains Mono (valeurs, paquet `fonts-jetbrains-mono`). Sans elles, repli sur Adwaita Sans / Fira Code ; `SATURN_DISPLAY_FONT` et `SATURN_MONO_FONT` imposent une autre famille installée.
 - **Animations** : expo-out, 200 à 450 ms, coupées si GNOME a désactivé les animations ou si `SATURN_REDUCED_MOTION=1`.
 
@@ -95,6 +96,16 @@ Historique local du presse-papiers : texte, images et fichiers copiés, avec rec
 - **Stockage** : `~/.local/share/saturn/modules/clipboard.db` et les images dans `~/.local/share/saturn/modules/clipboard/images/`, lisibles par vous seul.
 
 Actions : `push`, `list`, `get`, `copy`, `pin`, `delete`, `clear`. Évènements : `history-changed`, `ignored`, `link-cleaned`, `write` (écriture demandée à l'extension GNOME).
+
+### Coller en texte brut
+
+Colle le presse-papiers sans mise en forme, puis remet le contenu d'origine (tous ses formats). Actif par défaut.
+
+- **Lancer** : `Super+Alt+V` sous GNOME, sinon `saturn --paste-plain` à lier à un raccourci de son bureau.
+- **Selon le bureau** : sous GNOME Wayland, l'extension lit, colle et fait remettre l'original par un petit processus XWayland, car GJS ne sait offrir qu'un format à la fois (sans XWayland, le texte brut reste et c'est signalé). Sous X11, tout se fait avec Gtk 3 et `xdotool`. Sous Sway, Hyprland et autres wlroots, `wtype` tape le texte d'une ligne sans toucher au presse-papiers ; pour plusieurs lignes, la mise en forme d'origine ne peut pas être remise (limite de `wl-copy`) et c'est signalé. Sous KDE Wayland, `ydotool` s'il est installé, sinon le texte brut est prêt et il reste à faire Ctrl+V.
+- L'historique n'enregistre pas l'échange. Si une autre copie arrive entre-temps, elle n'est pas écrasée.
+
+Actions : `paste` (résultat par l'évènement `pasted`), `restore` et `finished` (extension).
 
 ### Bloc-notes
 

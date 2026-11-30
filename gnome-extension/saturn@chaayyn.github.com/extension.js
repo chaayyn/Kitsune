@@ -28,7 +28,7 @@ export default class SaturnExtension extends Extension {
         this._settings = this.getSettings();
         const pick = () => this._indicator.pickColor();
         for (const [key, open] of [['clipboard-history', openClipboard], ['scratchpad', openScratchpad],
-            ['color-picker', pick]]) {
+            ['color-picker', pick], ['paste-plain', () => this._indicator.pastePlain()]]) {
             Main.wm.addKeybinding(key, this._settings, Meta.KeyBindingFlags.NONE,
                 Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
                 () => Promise.resolve(open()).catch(error => Main.notifyError('Saturn', error.message)));
@@ -39,6 +39,7 @@ export default class SaturnExtension extends Extension {
         Main.wm.removeKeybinding('clipboard-history');
         Main.wm.removeKeybinding('scratchpad');
         Main.wm.removeKeybinding('color-picker');
+        Main.wm.removeKeybinding('paste-plain');
         this._settings = null;
         if (this._nameId) {
             Gio.bus_unown_name(this._nameId);

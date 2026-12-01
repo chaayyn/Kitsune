@@ -28,6 +28,7 @@ const STATES = {
     audio: ['status', 'changed'],
     brightness: ['status', 'changed'],
     timer: ['status', 'changed'],
+    calendar: ['upcoming', 'changed'],
     island: ['layout', 'changed'],
 };
 

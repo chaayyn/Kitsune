@@ -807,6 +807,32 @@
   background-color: #3478f6;
 }
 
+/* -- calendrier ------------------------------------------------------------------------ */
+
+.saturn-calendar {
+  spacing: 5px;
+}
+
+.saturn-calendar-day {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 9pt;
+  font-weight: 700;
+  color: #8e8f96;
+  margin-top: 4px;
+}
+
+.saturn-calendar-event {
+  spacing: 10px;
+  min-height: 30px;
+}
+
+.saturn-calendar-bar {
+  width: 3px;
+  border-radius: 2px;
+  background-color: #3478f6;
+  margin: 3px 0;
+}
+
 /* -- mode nettoyage -------------------------------------------------------------------- */
 
 .saturn-cleaning {

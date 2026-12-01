@@ -900,6 +900,17 @@
   color: #74757c;
 }
 
+/* -- miroir ---------------------------------------------------------------------------- */
+
+.saturn-camera {
+  spacing: 10px;
+}
+
+.saturn-camera-view {
+  border-radius: 20px;
+  background-color: #0c0c0d;
+}
+
 /* -- mode nettoyage -------------------------------------------------------------------- */
 
 .saturn-cleaning {

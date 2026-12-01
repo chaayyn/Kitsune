@@ -11,6 +11,7 @@ ColumnLayout {
         Layout.fillWidth: true
         RoundTool { visible: Saturn.pickerAvailable; icon: "pipette"; text: "Pipette"; onClicked: { section.used(); Saturn.pickColor() } }
         RoundTool { visible: Saturn.cleaningAvailable; icon: "sparkles"; text: "Nettoyage"; onClicked: { section.used(); Saturn.startCleaning() } }
+        RoundTool { visible: Saturn.running("camera", Saturn.modulesRevision) && Saturn.running("island", Saturn.modulesRevision); icon: "camera"; text: "Miroir"; onClicked: { section.used(); Saturn.openIsland("camera") } }
         RoundTool { visible: Saturn.scratchpadActive; icon: "note"; text: "Bloc-notes"; onClicked: { section.used(); Saturn.openScratchpad() } }
     }
     Row {

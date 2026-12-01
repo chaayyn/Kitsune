@@ -22,6 +22,7 @@ from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication
 from PySide6.QtQuick import QQuickWindow
 
 from saturn import paths
+from saturn.ui import camera_view  # noqa: F401  (type QML)
 from saturn.ui.client import CallError, DaemonClient
 from saturn.ui.settings_nav import build_nav
 from saturn.ui.models import ClipboardModel, ModuleListModel, NotesModel, SettingsModel, module_status
@@ -99,6 +100,7 @@ STATES = {
     "timer": ("status", "changed"),
     "calendar": ("upcoming", "changed"),
     "agents": ("status", "changed"),
+    "camera": ("status", "changed"),
     "island": ("layout", "changed"),
 }
 
@@ -107,6 +109,7 @@ STATE_ACTIONS = {
     "audio": {"set", "select", "route", "prefer_mic", "next_output"},
     "brightness": {"set"},
     "island": {"place", "remove", "reset"},
+    "camera": {"start", "stop"},
     "timer": {"start", "pause", "resume", "add", "stop", "sw_toggle", "sw_lap", "sw_reset"},
 }
 
@@ -147,6 +150,7 @@ class Backend(QObject):
     recentChanged = Signal()
     statesChanged = Signal()
     islandRequested = Signal()
+    islandPageRequested = Signal(str)
     pageChanged = Signal()
     notify = Signal(str, str)  # message, niveau ("error" ou "info")
 
@@ -486,6 +490,10 @@ class Backend(QObject):
         if module_id:
             self.openPage(module_id)
         self.settingsRequested.emit(module_id)
+
+    @Slot(str)
+    def openIsland(self, page: str) -> None:
+        self.islandPageRequested.emit(page)
 
     @Slot()
     def toggleIsland(self) -> None:

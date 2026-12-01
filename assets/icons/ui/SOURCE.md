@@ -28,7 +28,7 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `display` | `monitor` |
 | `eject` | `eject` |
 | `external-link` | `external-link` |
-| `flip-horizontal-2` | `flip-horizontal-2` |
+| `flip-vertical-2` | `flip-vertical-2` |
 | `gauge` | `gauge` |
 | `globe` | `globe` |
 | `gpu` | `gpu` |

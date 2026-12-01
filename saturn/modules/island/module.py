@@ -8,6 +8,8 @@ from saturn.modules.island.catalog import BY_ID, CATALOG, GNOME_ONLY, PANEL, SLI
 
 #: Pages des versions qui n'annonçaient pas encore les leurs.
 LEGACY_PAGES = {"home", "media", "clipboard", "system", "tools", "panel"}
+LEGACY_OPENS = {"settings", "scratchpad"}
+LEGACY_KINDS = {"page", "open", "call", "quick", "awake", "mute"}
 
 
 class IslandModule(Module):
@@ -20,11 +22,20 @@ class IslandModule(Module):
 
     @action()
     def layout(self, params: dict[str, Any]) -> dict[str, Any]:
-        """``pages`` : les pages que l'interface sait montrer. Sans cette liste, c'est une
-        extension restée chargée d'une version antérieure : seules ses pages sont proposées."""
-        pages = params.get("pages")
-        pages = LEGACY_PAGES if not isinstance(pages, (list, tuple)) else set(pages)
-        items = [item for item in CATALOG if self._available(item) and (item.kind != "page" or item.target in pages)]
+        """``pages``, ``opens``, ``kinds`` : ce que l'interface sait montrer, ouvrir et exécuter.
+
+        Une liste absente vient d'une extension restée chargée d'une version antérieure : seul
+        ce qu'elle connaissait lui est proposé."""
+        def known(name: str, legacy: set[str]) -> set[str]:
+            given = params.get(name)
+            return set(given) if isinstance(given, (list, tuple)) else legacy
+
+        pages, opens, kinds = known("pages", LEGACY_PAGES), known("opens", LEGACY_OPENS), known("kinds", LEGACY_KINDS)
+        items = [
+            item for item in CATALOG
+            if self._available(item) and item.kind in kinds
+            and (item.kind != "page" or item.target in pages) and (item.kind != "open" or item.target in opens)
+        ]
         ids = {item.id for item in items}
         settings = self.ctx.settings
         return {

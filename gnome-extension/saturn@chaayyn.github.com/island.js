@@ -259,7 +259,10 @@ class PanelPage {
                 accessible: 'Rechercher'}, () => this.search()),
             this._entry);
         this._holder = new St.Bin({x_expand: true});
-        this.actor = column('saturn-island-page saturn-island-page-top', header, this._holder);
+        // Beaucoup de tuiles : elles défilent plutôt que de dépasser l'écran.
+        this._scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, overlay_scrollbars: true, x_expand: true,
+            child: column('', this._holder)});
+        this.actor = column('saturn-island-page saturn-island-page-top', header, this._scroll);
         this.update();
     }
 
@@ -289,6 +292,8 @@ class PanelPage {
         const previous = this._holder.get_child();
         this._holder.set_child(grid);
         previous?.destroy();
+        const [, natural] = grid.get_preferred_height(WIDTHS.panel - 30);
+        this._scroll.height = Math.min(natural + 2, Math.round(Main.layoutManager.primaryMonitor.height * 0.56));
         this._island.relayout();
     }
 

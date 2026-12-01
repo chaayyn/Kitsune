@@ -323,31 +323,41 @@ Item {
                 TextInputField { id: query; visible: panelColumn.searching; Layout.preferredWidth: 210; implicitHeight: 28; placeholderText: "Rechercher"; font.family: Theme.displayFont; onAccepted: if (panelColumn.found.length) view.run(panelColumn.found[0]) }
                 Item { Layout.fillWidth: true }
             }
-            GridLayout {
+            // Beaucoup de tuiles : elles défilent plutôt que de dépasser l'écran.
+            Flickable {
                 Layout.fillWidth: true
                 Layout.leftMargin: 14
                 Layout.rightMargin: 14
                 Layout.bottomMargin: 16
-                columns: 5
-                rowSpacing: 9
-                columnSpacing: 9
-                Repeater {
-                    model: panelColumn.found
-                    delegate: Item {
-                        id: tile
-                        required property var modelData
-                        readonly property bool on: view.active(modelData) || (modelData.kind === "page" && modelData.target === view.previousPage)
-                        Layout.preferredWidth: (532 - 28 - 36) / 5
-                        implicitHeight: 92
-                        activeFocusOnTab: true
-                        Accessible.role: Accessible.Button
-                        Accessible.name: modelData.label
-                        Keys.onReturnPressed: view.run(modelData)
-                        Rectangle { anchors.fill: parent; radius: 17; color: tile.on ? "#2A2A2D" : tileHover.hovered ? "#26262A" : "#151517"; border.width: 1; border.color: tile.on ? Qt.rgba(1, 1, 1, 0.55) : tileHover.hovered || tile.activeFocus ? Qt.rgba(1, 1, 1, 0.2) : Theme.border; Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } } }
-                        Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 10; size: 22; name: view.glyph(tile.modelData); tint: "#D4D5D9" }
-                        Text { x: 5; y: 36; width: parent.width - 10; height: 36; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: tile.modelData.label; color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 600 }); font.pixelSize: 12; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
-                        HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: view.run(tile.modelData) }
+                implicitHeight: Math.min(contentHeight, 470)
+                contentHeight: panelGrid.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                C.ScrollBar.vertical: C.ScrollBar { width: 6 }
+                GridLayout {
+                    id: panelGrid
+                    width: parent.width
+                    columns: 5
+                    rowSpacing: 9
+                    columnSpacing: 9
+                    Repeater {
+                        model: panelColumn.found
+                        delegate: Item {
+                            id: tile
+                            required property var modelData
+                            readonly property bool on: view.active(modelData) || (modelData.kind === "page" && modelData.target === view.previousPage)
+                            Layout.preferredWidth: (532 - 28 - 36) / 5
+                            implicitHeight: 92
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData.label
+                            Keys.onReturnPressed: view.run(modelData)
+                            Rectangle { anchors.fill: parent; radius: 17; color: tile.on ? "#2A2A2D" : tileHover.hovered ? "#26262A" : "#151517"; border.width: 1; border.color: tile.on ? Qt.rgba(1, 1, 1, 0.55) : tileHover.hovered || tile.activeFocus ? Qt.rgba(1, 1, 1, 0.2) : Theme.border; Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } } }
+                            Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 10; size: 22; name: view.glyph(tile.modelData); tint: "#D4D5D9" }
+                            Text { x: 5; y: 36; width: parent.width - 10; height: 36; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: tile.modelData.label; color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 600 }); font.pixelSize: 12; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                            HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: view.run(tile.modelData) }
+                        }
                     }
                 }
             }

@@ -10,7 +10,7 @@ from saturn.errors import ActionError
 from saturn.manager import ModuleManager
 from saturn.modules.island.catalog import CATALOG, GNOME_ONLY, ZONES, clean_zone
 from saturn.registry import Registry
-from saturn.ui.backend import ISLAND_PAGES
+from saturn.ui.backend import ISLAND_KNOWS, ISLAND_PAGES
 from saturn.ui.theme import ICONS
 
 
@@ -92,14 +92,19 @@ def test_older_interfaces_only_get_pages_they_know(env, isolated_xdg: Path) -> N
     async def scenario() -> None:
         manager = ModuleManager(Registry(), Config.load(), env)
         manager.discover()
-        for module in ("island", "timer", "keep_awake"):
+        for module in ("island", "timer", "keep_awake", "command_bar", "apps"):
             await manager.set_enabled(module, True)
         old = await manager.call_action("island", "layout", {})  # extension d'avant la liste des pages
         assert "timer" not in {item["id"] for item in old["items"]} and old["tiles"] == ["awake"]
-        new = await manager.call_action("island", "layout", {"pages": ISLAND_PAGES})
-        assert "timer" in new["tiles"]
+        ids = {item["id"] for item in old["items"]}
+        assert "command" not in ids and "apps" not in ids and "settings" in ids  # ni fenêtre ni genre inconnus
+        new = await manager.call_action("island", "layout", ISLAND_KNOWS)
+        assert "timer" in new["tiles"] and {"command", "apps"} <= {item["id"] for item in new["items"]}
+        # Version intermédiaire : elle annonçait ses pages, rien d'autre.
+        between = {item["id"] for item in (await manager.call_action("island", "layout", {"pages": ISLAND_PAGES}))["items"]}
+        assert "timer" in between and "command" not in between and "apps" not in between
         # L'éditeur reçoit la même liste après une modification.
-        placed = await manager.call_action("island", "place", {"id": "timer", "zone": "left", "pages": ISLAND_PAGES})
+        placed = await manager.call_action("island", "place", {"id": "timer", "zone": "left", **ISLAND_KNOWS})
         assert "timer" in placed["left"]
         await manager.stop()
 
@@ -119,3 +124,8 @@ def test_every_page_of_the_catalog_is_known_everywhere() -> None:
         assert f"{page}: {page}Page" in qml and f"{page}: " in block, page
     for page in gnome:
         assert f"{page}: " in block, page
+    core = (root / "gnome-extension/saturn@chaayyn.github.com/core.js").read_text()
+    opens = {item.target for item in CATALOG if item.kind == "open"}
+    assert all(f"'{target}'" in core[core.index("const OPENS"):core.index("const ITEM_KINDS")] for target in opens)
+    assert all(f"'{item.kind}'" in core[core.index("const ITEM_KINDS"):][:200] for item in CATALOG)
+    assert opens - set(ISLAND_KNOWS["opens"]) == {"switcher"} and {item.kind for item in CATALOG} <= set(ISLAND_KNOWS["kinds"])

@@ -115,6 +115,12 @@ STATES = {
 ISLAND_PAGES = ["home", "media", "clipboard", "system", "tools", "panel", "mixer", "timer", "calendar", "agents", "camera",
                 "network", "sensors"]
 
+#: Ce que le QML de l'îlot sait montrer, ouvrir et exécuter.
+ISLAND_KNOWS = {
+    "pages": ISLAND_PAGES, "opens": ["settings", "scratchpad", "command"],
+    "kinds": ["page", "open", "call", "quick", "awake", "mute", "settings"],
+}
+
 #: Actions qui rendent le nouvel état de leur module.
 STATE_ACTIONS = {
     "audio": {"set", "select", "route", "prefer_mic", "next_output"},
@@ -442,7 +448,7 @@ class Backend(QObject):
     @Slot(str)
     def loadState(self, module_id: str) -> None:
         if self.running(module_id) and module_id in STATES:
-            params = {"pages": ISLAND_PAGES} if module_id == "island" else {}
+            params = ISLAND_KNOWS if module_id == "island" else {}
             self.client.call_action(
                 module_id, STATES[module_id][0], params, functools.partial(self._set_state, module_id), None
             )
@@ -451,7 +457,7 @@ class Backend(QObject):
     def act(self, module_id: str, action_name: str, params: dict[str, Any]) -> None:
         """Action dont la réponse est le nouvel état (curseurs), ou sans réponse utile."""
         if module_id == "island":
-            params = {**params, "pages": ISLAND_PAGES}
+            params = {**params, **ISLAND_KNOWS}
 
         def done(result: dict[str, Any]) -> None:
             if action_name in STATE_ACTIONS.get(module_id, ()):

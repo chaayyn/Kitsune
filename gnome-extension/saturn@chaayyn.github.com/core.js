@@ -35,8 +35,12 @@ const STATES = {
     menubar: ['layout', 'changed'],
     snippets: ['list', 'changed'],
     windows: ['status', 'changed'],
-    island: ['layout', 'changed', core => ({pages: core.islandPages})],
+    island: ['layout', 'changed', core => ({pages: core.islandPages, opens: OPENS, kinds: ITEM_KINDS})],
 };
+
+/** Fenêtres et genres d'éléments connus ici ; un démon plus récent n'en proposera pas d'autres. */
+const OPENS = ['settings', 'scratchpad', 'command', 'switcher'];
+const ITEM_KINDS = ['page', 'open', 'call', 'quick', 'awake', 'mute', 'settings'];
 
 export function toVariant(value) {
     if (value instanceof GLib.Variant)
@@ -190,7 +194,7 @@ export class Core extends Signals.EventEmitter {
         }
         this.emit('close-surfaces');
         const openers = {settings: () => openSettings(argument), clipboard: openClipboard, scratchpad: openScratchpad};
-        openers[what]().catch(error => Main.notifyError('Saturn', error.message));
+        openers[what]?.().catch(error => Main.notifyError('Saturn', error.message));
     }
 
     /** Ouvre l'îlot à une page. */

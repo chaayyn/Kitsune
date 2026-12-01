@@ -34,6 +34,8 @@ def _item(id_: str, label: str, icon: str, kind: str, target: str, places: str, 
 
 
 CATALOG: tuple[Item, ...] = (
+    _item("command", "Barre de commande", "command", "open", "command", "button tile panel tool", "command_bar",
+          key="Super+Maj+K"),
     _item("panel", "Panneau rapide", "grid", "page", "panel", "button"),
     _item("home", "Commandes", "sliders", "page", "home", "panel"),
     _item("media", "À l'écoute", "music", "page", "media", "button tile panel", "media"),

@@ -119,9 +119,11 @@ def active_class() -> str:
         return ""
 
 
-def mode_paste(delay: float, terminals: list[str]) -> int:
+def mode_paste(delay: float, terminals: list[str], text: str | None = None) -> int:
     clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
-    text = clipboard.wait_for_text()
+    given = text is not None
+    if not given:
+        text = clipboard.wait_for_text()
     if not text:
         report(status="empty", message="Aucun texte à coller")
         return 0
@@ -137,6 +139,11 @@ def mode_paste(delay: float, terminals: list[str]) -> int:
         # Une autre appli a copié entre-temps : on ne lui écrase pas sa copie.
         report(status="ok" if sent else "error", restored=False, message="")
         return 0
+    if given and not original:
+        # Le presse-papiers était vide : rien à remettre, l'extrait y reste.
+        report(status="ok" if sent else "error", restored=True, message="" if sent else "xdotool a échoué")
+        serve_until_lost(owner)
+        return 0
     restored = owner.own(original)
     pump(0.05)
     report(status="ok" if sent else "error", restored=restored, message="" if sent else "xdotool a échoué")
@@ -149,13 +156,15 @@ def main() -> int:
     parser.add_argument("mode", choices=("own", "paste"))
     parser.add_argument("--delay", type=float, default=0.5)
     parser.add_argument("--terminal", action="append", default=[])
+    parser.add_argument("--stdin", action="store_true", help="coller le texte lu sur l'entrée standard")
     args = parser.parse_args()
     if not Gtk.init_check(None)[0]:
         report(status="error", message="Aucun affichage X11")
         return 1
     if args.mode == "own":
         return mode_own()
-    return mode_paste(args.delay, [t.lower() for t in args.terminal])
+    text = sys.stdin.buffer.read().decode() if args.stdin else None
+    return mode_paste(args.delay, [t.lower() for t in args.terminal], text)
 
 
 if __name__ == "__main__":

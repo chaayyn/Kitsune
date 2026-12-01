@@ -13,6 +13,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {EXTENSION_FOLDER, LOADED_BUILD} from './build.js';
+import {CommandBar} from './commandbar.js';
 import {Core} from './core.js';
 import {Island} from './island.js';
 import {SaturnIndicator} from './menu.js';
@@ -31,6 +32,7 @@ export default class SaturnExtension extends Extension {
         this._core = new Core();
         this._indicator = new SaturnIndicator(this, this._core);
         this._island = new Island(this._core);
+        this._command = new CommandBar(this._core, item => this._island.runDetached(item));
         Main.panel.addToStatusArea(this.uuid, this._indicator);
         // Pour l'interface Qt : elle ne peut pas ouvrir l'îlot du Shell elle-même.
         this._exported = Gio.DBusExportedObject.wrapJSObject(SHELL_XML, {
@@ -49,6 +51,7 @@ export default class SaturnExtension extends Extension {
             'scratchpad': () => this._core.open('scratchpad'),
             'color-picker': () => this._core.pickColor(),
             'island': () => this._island.toggle(),
+            'command-bar': () => this._command.toggle(),
             'next-output': () => this._core.call('audio', 'next_output'),
             'paste-plain': () => this._core.pastePlain(),
         };
@@ -67,6 +70,8 @@ export default class SaturnExtension extends Extension {
         }
         this._exported?.unexport();
         this._exported = null;
+        this._command?.destroy();
+        this._command = null;
         this._island?.destroy();
         this._island = null;
         this._indicator?.destroy();

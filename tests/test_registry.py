@@ -64,6 +64,7 @@ def test_toggle_starts_stops_and_persists(manager, run, fake_package: str) -> No
 
     async def scenario():
         await manager.start()
+        events.clear()  # le démarrage est annoncé aussi (voir plus bas)
         await manager.set_enabled("alpha", False)
         await manager.set_enabled("beta", True)
 
@@ -166,3 +167,14 @@ def test_setting_default_is_validated_and_copied() -> None:
     first = setting.default_value()
     first.append("b")
     assert setting.default_value() == ["a"]
+
+
+def test_every_start_is_announced(manager, run) -> None:
+    """Un client qui lit la liste pendant le démarrage ne doit pas garder un module « arrêté »."""
+    seen: list[tuple[str, bool]] = []
+    manager.state_listeners.append(lambda state: seen.append((state.info.id, state.running)))
+    for module_id in manager.registry.infos:
+        manager.config.set_module_enabled(module_id, True)
+    run(manager.start())
+    assert [entry for entry in seen if entry[1]]
+    run(manager.stop())

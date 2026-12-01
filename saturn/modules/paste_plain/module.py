@@ -22,6 +22,8 @@ from saturn.modules.clipboard.content import TEXT_MIMES
 
 #: Au-delà, on ne tape plus le texte touche par touche (wtype) : on le colle.
 MAX_TYPED = 500
+#: Taille maximale d'un texte donné à coller.
+MAX_TEXT = 20000
 #: L'historique ignore nos écritures pendant ce temps.
 PAUSE_SECONDS = 6
 HELPER_TIMEOUT = 15.0
@@ -80,8 +82,14 @@ class PastePlainModule(Module):
     # -- actions ------------------------------------------------------------------------
 
     @action()
-    async def paste(self, _params: dict[str, Any]) -> dict[str, Any]:
-        """Rend la main tout de suite ; le résultat arrive par l'évènement ``pasted``."""
+    async def paste(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Rend la main tout de suite ; le résultat arrive par l'évènement ``pasted``.
+
+        ``text`` : colle ce texte (un extrait) au lieu du presse-papiers, qui est remis ensuite.
+        """
+        text = params.get("text")
+        if text is not None and (not isinstance(text, str) or not text or len(text) > MAX_TEXT):
+            raise ActionError("« text » : texte vide ou trop long")
         if self._task is not None and not self._task.done():
             return {"started": False}
         env = self.ctx.env
@@ -93,10 +101,11 @@ class PastePlainModule(Module):
             self.ctx.emit("paste-request", {
                 "delay": int(self.ctx.setting("restore_delay")),
                 "terminals": list(self.ctx.setting("terminals")),
+                **({"text": text} if text is not None else {}),
             })
             self._task = asyncio.get_running_loop().create_task(self._await_shell())
             return {"started": True}
-        self._task = asyncio.get_running_loop().create_task(self._paste_here())
+        self._task = asyncio.get_running_loop().create_task(self._paste_here(text))
         return {"started": True}
 
     @action()
@@ -133,29 +142,36 @@ class PastePlainModule(Module):
 
     # -- X11 et Wayland hors GNOME ----------------------------------------------------------
 
-    async def _paste_here(self) -> None:
+    async def _paste_here(self, text: str | None = None) -> None:
         try:
             await self._pause_history()
             if self.ctx.env.is_x11:
-                await self._paste_x11()
+                await self._paste_x11(text)
             else:
-                await self._paste_wayland()
+                await self._paste_wayland(text)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             self.ctx.log.warning("Collage en texte brut impossible : %s", exc)
             self._emit_result("error", False, f"Collage impossible : {exc}")
 
-    async def _paste_x11(self) -> None:
+    async def _paste_x11(self, text: str | None) -> None:
         args = ["paste", "--delay", str(int(self.ctx.setting("restore_delay")) / 1000)]
         for name in self.ctx.setting("terminals"):
             args += ["--terminal", name]
-        self._helper, result = await start_helper(*args)
+        if text is not None:
+            # Par l'entrée standard : une ligne de commande se voit dans la liste des processus.
+            self._helper, result = await start_helper(*args, "--stdin", data=text.encode())
+        else:
+            self._helper, result = await start_helper(*args)
         self._emit_result(
             str(result.get("status")), bool(result.get("restored", False)), str(result.get("message", ""))
         )
 
-    async def _paste_wayland(self) -> None:
+    async def _paste_wayland(self, given: str | None) -> None:
+        if given is not None:
+            await self._insert_wayland(given)
+            return
         mimes = (await _run("wl-paste", "--list-types")).decode(errors="replace").split()
         mime = next((m for m in TEXT_MIMES if m in mimes), None)
         if mime is None:
@@ -185,6 +201,24 @@ class PastePlainModule(Module):
             self._emit_result("ok", restored, message)
         else:
             self._emit_result("ready", restored, "Texte brut prêt : appuyez sur Ctrl+V")
+
+    async def _insert_wayland(self, text: str) -> None:
+        wtype = shutil.which("wtype") is not None and self.ctx.env.family is Family.WLROOTS
+        if wtype and "\n" not in text and len(text) <= MAX_TYPED:
+            await _feed("wtype", "-", data=text.encode())
+            self._emit_result("ok", True)
+            return
+        await _feed("wl-copy", "--type", "text/plain;charset=utf-8", data=text.encode())
+        await asyncio.sleep(0.05)
+        message = "Le presse-papiers contient maintenant l'extrait (limite de wl-clipboard)"
+        if wtype:
+            await _run("wtype", "-M", "ctrl", "v", "-m", "ctrl")
+            self._emit_result("ok", False, message)
+        elif shutil.which("ydotool"):
+            await _run("ydotool", "key", "29:1", "47:1", "47:0", "29:0")
+            self._emit_result("ok", False, message)
+        else:
+            self._emit_result("ready", False, "Extrait prêt : appuyez sur Ctrl+V")
 
     # -- interne ------------------------------------------------------------------------
 

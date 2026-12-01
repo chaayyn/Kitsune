@@ -10,7 +10,7 @@ import {AgentsSection} from './agents.js';
 import {CalendarSection} from './calendar.js';
 import {SystemSection} from './system.js';
 import {TimerSection} from './timer.js';
-import {COLORS, EASE, Toggle, button, clockTime, column, duration, icon, label, row, wrapped} from './ui.js';
+import {COLORS, EASE, KeyedChildren, Toggle, button, clockTime, column, duration, icon, label, row, wrapped} from './ui.js';
 
 const separator = () => new St.Widget({style_class: 'saturn-separator', x_expand: true});
 
@@ -181,7 +181,18 @@ class ClipboardSection {
         this._core = core;
         this._list = column('saturn-list');
         this._buttons = row('saturn-buttons');
-        this.actor = column('saturn-card', this._list, this._buttons);
+        this._snippets = column('saturn-list');
+        this._entries = new KeyedChildren(this._snippets, {
+            key: snippet => `${snippet.id} ${snippet.title}`,
+            create: snippet => {
+                const entry = new St.Button({style_class: 'saturn-entry', x_expand: true, can_focus: true,
+                    accessible_name: `Insérer : ${snippet.title}`, child: row('saturn-entry-box', icon('text-quote', 13, COLORS.faint),
+                        label(snippet.title, 'saturn-entry-label', {x_expand: true}), label(snippet.trigger, 'saturn-mono'))});
+                entry.connect('clicked', () => this._insert(Number(snippet.id)));
+                return entry;
+            },
+        });
+        this.actor = column('saturn-card', this._list, this._buttons, this._snippets);
         this.update('clipboard');
     }
 
@@ -191,6 +202,9 @@ class ClipboardSection {
     }
 
     update(id) {
+        const snippets = (this._core.state('snippets').snippets ?? []).slice(0, 5);
+        this._entries.update(snippets);
+        this._snippets.visible = snippets.length > 0;
         if (!['', 'clipboard', 'paste_plain', 'clipboard_clear'].includes(id))
             return;
         const core = this._core;
@@ -203,6 +217,15 @@ class ClipboardSection {
         if (core.running('clipboard_clear'))
             add('Vider', () => core.call('clipboard_clear', 'clear'));
         this._load();
+    }
+
+    /** Le menu rend d'abord le clavier à la fenêtre d'avant. */
+    _insert(id) {
+        this._core.emit('close-surfaces');
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+            this._core.insertSnippet(id);
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     async _load() {
@@ -426,7 +449,7 @@ export const SECTIONS = [
     {id: 'agents', icon: 'agents', title: 'Agents IA', modules: ['agents'],
         shown: core => (core.state('agents').tools ?? []).length > 0, Section: AgentsSection},
     {id: 'clipboard', icon: 'clipboard', title: 'Presse-papiers',
-        modules: ['clipboard', 'paste_plain', 'clipboard_clear'], Section: ClipboardSection},
+        modules: ['clipboard', 'paste_plain', 'clipboard_clear', 'snippets'], Section: ClipboardSection},
     {id: 'tools', icon: 'wrench', title: 'Outils', modules: ['color_picker', 'cleaning', 'scratchpad', 'camera'],
         Section: ToolsSection},
     {id: 'quick', icon: 'toggles', title: 'Raccourcis rapides', modules: ['quick_actions'], Section: QuickSection},

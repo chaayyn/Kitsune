@@ -31,5 +31,10 @@
       <summary>Sortie audio suivante</summary>
       <description>Passe à la sortie audio suivante.</description>
     </key>
+    <key name="command-bar" type="as">
+      <default><![CDATA[['<Super><Shift>k']]]></default>
+      <summary>Barre de commande</summary>
+      <description>Ouvre ou ferme la barre de commande.</description>
+    </key>
   </schema>
 </schemalist>

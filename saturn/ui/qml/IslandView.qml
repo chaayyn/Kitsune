@@ -50,6 +50,7 @@ Item {
         if (item.kind === "open") {
             if (item.target === "settings") Saturn.openSettings("")
             else if (item.target === "scratchpad") Saturn.openScratchpad()
+            else if (item.target === "command") Saturn.openCommandBar()
         } else if (item.target === "color_picker.pick") Saturn.pickColor()
         else if (item.target === "cleaning.start") Saturn.startCleaning()
         else Saturn.runAction(item.target.split(".")[0], item.target.split(".")[1])

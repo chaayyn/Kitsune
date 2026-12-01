@@ -82,6 +82,8 @@ class ModuleManager:
                 async with self._locks[module_id]:
                     if module_id not in self._running:
                         await self._start(module_id)
+                        # Un client arrivé pendant le démarrage a pu le voir arrêté.
+                        self._notify(self.state_listeners, self.state(module_id))
 
     async def stop(self) -> None:
         for module_id in reversed(list(self._running)):

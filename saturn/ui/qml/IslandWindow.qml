@@ -34,6 +34,8 @@ Window {
         requestActivate()
         appear.restart()
     }
+    // Depuis la barre de commande : une page ouvre l'îlot.
+    function runItem(item) { if (item.kind === "page") { if (visible) view.show(item.target); else open(item.target) } else view.run(item) }
     function dismiss() { if (visible && !hide.running) hide.restart() }
 
     onActiveChanged: if (!active && visible) dismiss()

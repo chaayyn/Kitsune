@@ -390,6 +390,14 @@ export class Island {
         return item.kind === 'mute' && this.isActive(item) ? 'volume-off' : item.icon;
     }
 
+    /** Depuis la barre de commande : une page ouvre l'îlot. */
+    runDetached(item) {
+        if (item.kind === 'page')
+            this.openAt(item.target);
+        else
+            this.run(item);
+    }
+
     /** Exécute un élément du catalogue. */
     run(item) {
         const {core} = this;

@@ -62,13 +62,13 @@ export class PlainPaster {
         this._keyboard = null;
     }
 
-    async run({delay, terminals}) {
+    async run({delay, terminals, text = null}) {
         if (this._busy)
             return;
         this._busy = true;
         let result = {status: 'error', restored: false, message: ''};
         try {
-            result = await this._paste(Number(delay ?? 500), terminals ?? []);
+            result = await this._paste(Number(delay ?? 500), terminals ?? [], text);
         } catch (error) {
             logError(error, 'Saturn : collage en texte brut');
             result.message = error.message;
@@ -82,15 +82,16 @@ export class PlainPaster {
         });
     }
 
-    async _paste(delay, terminals) {
+    /** `given` : texte à coller à la place du presse-papiers, qui est remis ensuite. */
+    async _paste(delay, terminals, given) {
         const clipboard = St.Clipboard.get_default();
         const mimes = clipboard.get_mimetypes(TYPE).filter(mime => !PROTOCOL.has(mime));
-        const text = await readText(clipboard);
+        const text = given ?? await readText(clipboard);
         if (!text)
             return {status: 'empty', restored: false, message: 'Aucun texte à coller'};
 
         // Déjà du texte brut : rien à échanger, rien à remettre.
-        const rich = mimes.some(mime => !PLAIN.has(mime));
+        const rich = given !== null || mimes.some(mime => !PLAIN.has(mime));
         const original = {};
         let complete = true;
         if (rich) {
@@ -120,7 +121,8 @@ export class PlainPaster {
             } finally {
                 selection.disconnect(id);
             }
-            if (changed)
+            // Presse-papiers vide au départ : rien à remettre, l'extrait y reste.
+            if (changed || mimes.length === 0)
                 return {status: 'ok', restored: false, message: ''};
             return {status: 'ok', ...await this._restore(original, complete)};
         }

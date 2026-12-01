@@ -104,6 +104,7 @@ STATES = {
     "agents": ("status", "changed"),
     "camera": ("status", "changed"),
     "menubar": ("layout", "changed"),
+    "snippets": ("list", "changed"),
     "network": ("status", ""),
     "sensors": ("status", ""),
     "alerts": ("status", "alert"),
@@ -120,6 +121,7 @@ STATE_ACTIONS = {
     "brightness": {"set"},
     "island": {"place", "remove", "reset"},
     "camera": {"start", "stop"},
+    "snippets": {"save", "delete"},
     "timer": {"start", "pause", "resume", "add", "stop", "sw_toggle", "sw_lap", "sw_reset"},
 }
 
@@ -127,6 +129,7 @@ STATE_ACTIONS = {
 SHORTCUTS = (
     ("clipboard", "Historique du presse-papiers", "Super + Maj + V", "saturn --clipboard"),
     ("paste-text", "Coller en texte brut", "Super + Alt + V", "saturn --paste-plain"),
+    ("command", "Barre de commande", "Super + Maj + K", "saturn --command"),
     ("note", "Bloc-notes", "Super + Maj + N", "saturn --scratchpad"),
     ("pipette", "Pipette", "Super + Maj + C", "saturn --pick"),
     ("speaker", "Sortie audio suivante", "Super + Maj + O", "saturn --call audio.next_output"),
@@ -160,6 +163,8 @@ class Backend(QObject):
     recentChanged = Signal()
     statesChanged = Signal()
     shellOutdatedChanged = Signal()
+    commandBarRequested = Signal()
+    commandResults = Signal(str, "QVariantList")  # requête, résultats
     islandRequested = Signal()
     islandPageRequested = Signal(str)
     pageChanged = Signal()
@@ -541,6 +546,53 @@ class Backend(QObject):
                 pixmap.save(buffer, "PNG")
             self._icons[name] = f"data:image/png;base64,{data.toBase64().toStdString()}" if data.size() else ""
         return self._icons[name]
+
+    # -- barre de commande et extraits ------------------------------------------------------
+
+    @Slot()
+    def openCommandBar(self) -> None:
+        if not self.running("command_bar"):
+            self.notify.emit("La barre de commande est désactivée", "error")
+            return
+        self.client.call_action("command_bar", "prepare", {}, None, None)
+        self.commandBarRequested.emit()
+
+    @Slot(str)
+    def searchCommands(self, query: str) -> None:
+        self.client.call_action("command_bar", "search", {"query": query},
+                                lambda answer: self.commandResults.emit(query, list(answer["results"])), None)
+
+    @Slot("QVariantMap", bool)
+    def runCommand(self, result: dict[str, Any], alternate: bool) -> None:
+        """Ouvre un résultat (les éléments de l'îlot sont exécutés par le QML)."""
+        kind, result_id = str(result.get("kind", "")), str(result.get("id", ""))
+
+        def copied(answer: dict[str, Any]) -> None:
+            if answer.get("text"):
+                self.notify.emit(f"{answer['text']} copié", "info")
+
+        match kind:
+            case "clip":
+                self.client.call_action("clipboard", "copy", {"id": int(result["clip"])}, None, self._report)
+            case "snippet":
+                self.insertSnippet(int(result["snippet"]), alternate)
+            case "timer":
+                params = {"seconds": float(result["seconds"]), "label": str(result.get("label", ""))}
+                self.client.call_action("timer", "start", params, None, self._report)
+            case "settings":
+                self.openSettings(str(result.get("target", "")))
+            case _:
+                self.client.call_action("command_bar", "run", {"id": result_id, "folder": alternate}, copied, self._report)
+                return
+        self.client.call_action("command_bar", "used", {"id": result_id}, None, None)
+
+    @Slot(int, bool)
+    def insertSnippet(self, snippet_id: int, copy: bool = False) -> None:
+        def done(answer: dict[str, Any]) -> None:
+            if copy or answer.get("copied"):
+                self.notify.emit(f"{answer.get('text', '')} copié", "info")
+
+        self.client.call_action("snippets", "copy" if copy else "insert", {"id": snippet_id}, done, self._report)
 
     @Slot(str)
     def copyAddress(self, what: str) -> None:

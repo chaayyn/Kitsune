@@ -79,7 +79,7 @@ def test_camera_runs_only_while_watched(bus, tmp_path: Path, monkeypatch) -> Non
         assert data[:4] == b"\0\0\0\0" and data[640 * 4 * 180 + 640 * 2 + 3] == 255  # coin arrondi, centre opaque
         # Plus personne ne regarde : éteinte toute seule, image effacée.
         wait(lambda: not call("status")["running"], 9)
-        assert not children() and not frame.exists()
+        wait(lambda: not children() and not frame.exists(), 4)  # le processus finit de s'éteindre
         # Arrêt demandé.
         call("start")
         wait(lambda: call("start")["ready"])

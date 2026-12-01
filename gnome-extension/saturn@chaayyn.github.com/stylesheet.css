@@ -989,6 +989,79 @@
   min-height: 24px;
 }
 
+/* -- barre de commande ---------------------------------------------------------------- */
+
+.saturn-command {
+  background-color: #101113;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
+  padding: 8px;
+  spacing: 6px;
+}
+
+.saturn-command-entry {
+  height: 44px;
+  border-radius: 14px;
+  padding: 0 14px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 15pt;
+  color: #ffffff;
+}
+
+.saturn-command-entry .system-status-icon,
+.saturn-command-entry StIcon {
+  margin-right: 10px;
+}
+
+.saturn-command-list {
+  spacing: 1px;
+}
+
+.saturn-command-row {
+  border-radius: 12px;
+  padding: 7px 12px;
+}
+
+.saturn-command-row-active,
+.saturn-command-row-active:hover {
+  background-color: #26272b;
+}
+
+.saturn-command-row-box {
+  spacing: 12px;
+  min-height: 32px;
+}
+
+.saturn-command-glyph {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+.saturn-command-title {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 11pt;
+  font-weight: 500;
+  color: #ededef;
+}
+
+.saturn-command-subtitle,
+.saturn-command-kind,
+.saturn-command-hint {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 9pt;
+  color: #8e8f96;
+}
+
+.saturn-command-hint {
+  padding: 2px 12px 4px;
+  color: #6b6c72;
+}
+
 /* -- mode nettoyage -------------------------------------------------------------------- */
 
 .saturn-cleaning {

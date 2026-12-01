@@ -32,6 +32,7 @@ const STATES = {
     agents: ['status', 'changed'],
     camera: ['status', 'changed'],
     menubar: ['layout', 'changed'],
+    snippets: ['list', 'changed'],
     island: ['layout', 'changed', core => ({pages: core.islandPages})],
 };
 
@@ -170,7 +171,20 @@ export class Core extends Signals.EventEmitter {
         this._applyCleaning(await this.call(CLEANING, 'start'));
     }
 
+    /** Colle un extrait dans l'appli active ; sans « coller en texte brut », le copie. */
+    async insertSnippet(id) {
+        this.emit('close-surfaces');
+        const done = await this.call('snippets', 'insert', {id});
+        if (done?.copied)
+            this.copied(done);
+    }
+
     open(what, argument = '') {
+        if (what === 'command') {
+            this.emit('close-surfaces');
+            this.emit('open-command');
+            return;
+        }
         this.emit('close-surfaces');
         const openers = {settings: () => openSettings(argument), clipboard: openClipboard, scratchpad: openScratchpad};
         openers[what]().catch(error => Main.notifyError('Saturn', error.message));
@@ -225,9 +239,13 @@ export class Core extends Signals.EventEmitter {
 
     async refresh() {
         try {
+            // Un changement arrivé pendant la lecture est plus récent que la liste : au démarrage
+            // du démon, elle l'écraserait et un module actif passerait pour arrêté.
+            const newer = this._newer = new Map();
             const [modules, environment, version] = await Promise.all([
                 this._client.listModules(), this._client.getEnvironment(), this._client.getVersion(),
             ]);
+            modules.push(...newer.values());
             if (!this._client)
                 return;
             this.environment = environment;
@@ -276,6 +294,7 @@ export class Core extends Signals.EventEmitter {
     _onModule(module) {
         const before = this.running(module.id);
         this.modules.set(module.id, module);
+        this._newer?.set(module.id, module);
         if (!this.running(module.id))
             delete this.states[module.id];
         else if (!before)

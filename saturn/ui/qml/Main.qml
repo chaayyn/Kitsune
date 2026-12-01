@@ -8,6 +8,7 @@ QtObject {
     property SettingsWindow settingsWindow: SettingsWindow {}
     property ClipboardWindow clipboardWindow: ClipboardWindow {}
     property IslandWindow islandWindow: IslandWindow {}
+    property CommandBarWindow commandBarWindow: CommandBarWindow { islandWindow: root.islandWindow }
     property ScratchpadWindow scratchpadWindow: ScratchpadWindow {}
 
     // Mode nettoyage : un voile par écran, créé seulement pendant le nettoyage.
@@ -29,6 +30,10 @@ QtObject {
         function onClipboardRequested() {
             root.panel.dismiss()
             root.clipboardWindow.open()
+        }
+        function onCommandBarRequested() {
+            root.panel.dismiss()
+            root.commandBarWindow.toggle()
         }
         function onScratchpadRequested() {
             root.panel.dismiss()

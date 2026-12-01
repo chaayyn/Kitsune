@@ -31,6 +31,7 @@ const STATES = {
     calendar: ['upcoming', 'changed'],
     agents: ['status', 'changed'],
     camera: ['status', 'changed'],
+    menubar: ['layout', 'changed'],
     island: ['layout', 'changed'],
 };
 
@@ -268,7 +269,9 @@ export class Core extends Signals.EventEmitter {
         else if (!before)
             this._load(module.id);
         this._syncBridges();
-        this._load('island');  // son catalogue dépend des modules actifs
+        // Leur contenu dépend des modules actifs.
+        this._load('island');
+        this._load('menubar');
         this._changed(module.id);
     }
 

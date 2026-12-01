@@ -12,6 +12,49 @@ ColumnLayout {
 
     spacing: 12
 
+    // Volets de la page ; chacun dit quels réglages montrer dessous.
+    readonly property var panes: [
+        { id: "layout", label: "Disposition", icon: "layout", keys: ["scale"] },
+        { id: "content", label: "Contenu", icon: "sliders", keys: ["sliders", "media"] },
+        { id: "behavior", label: "Comportement", icon: "settings", keys: ["trigger"] }
+    ]
+    property string pane: "layout"
+    readonly property var currentPane: panes.find(p => p.id === pane)
+    readonly property var shownKeys: currentPane.keys
+
+    RowLayout {
+        spacing: 8
+        Item {
+            id: selector
+            implicitWidth: 168
+            implicitHeight: 32
+            activeFocusOnTab: true
+            Accessible.role: Accessible.ComboBox
+            Accessible.name: editor.currentPane.label
+            Keys.onSpacePressed: paneMenu.open()
+            Keys.onReturnPressed: paneMenu.open()
+            Rectangle { anchors.fill: parent; radius: 10; color: selectorHover.hovered ? Theme.surfaceHover : Theme.surfaceRaised; border.width: 1; border.color: selector.activeFocus ? Theme.accent : Theme.border; Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } } }
+            Text { x: 13; anchors.verticalCenter: parent.verticalCenter; text: editor.currentPane.label; color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 13 }
+            Icon { anchors.right: parent.right; anchors.rightMargin: 11; anchors.verticalCenter: parent.verticalCenter; name: "chevron-down"; size: 14; tint: Theme.textMuted }
+            HoverHandler { id: selectorHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: paneMenu.open() }
+            C.Popup {
+                id: paneMenu
+                y: selector.height + 6
+                padding: 6
+                background: Rectangle { radius: 12; color: Theme.surfaceRaised; border.width: 1; border.color: Theme.borderStrong }
+                contentItem: Column {
+                    Repeater {
+                        model: editor.panes
+                        delegate: MenuRow { required property var modelData; implicitWidth: 180; icon: modelData.icon; text: modelData.label; onChosen: { editor.pane = modelData.id; paneMenu.close() } }
+                    }
+                }
+            }
+        }
+        IconButton { flat: false; implicitWidth: 44; implicitHeight: 32; icon: "external-link"; label: "Ouvrir l'îlot"; onClicked: Saturn.openIsland("home") }
+        Item { Layout.fillWidth: true }
+    }
+
     Rectangle {
         id: stage
         Layout.fillWidth: true
@@ -85,6 +128,7 @@ ColumnLayout {
     }
 
     RowLayout {
+        visible: editor.pane === "layout"
         Layout.fillWidth: true
         Text {
             Layout.fillWidth: true

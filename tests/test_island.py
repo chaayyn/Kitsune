@@ -49,11 +49,14 @@ def test_layout_follows_modules_and_placement(env, isolated_xdg: Path) -> None:
 
         layout = await call("layout")
         ids = {item["id"] for item in layout["items"]}
-        assert "media" not in ids and layout["left"] == ["panel", "notes"]  # média ne tourne pas : absent partout
+        assert "media" not in ids and layout["left"] == ["panel"]  # média ne tourne pas : absent partout
         assert "clipboard" not in layout["panel"] and layout["media"] is False
         assert "dark_theme" in layout["tools"] and layout["scale"] == 1.0
 
         # Un bouton n'est qu'à un endroit ; une tuile peut doubler un bouton.
+        await call("remove", id="mixer", zone="tiles")
+        for item in ("notes", "dark_theme"):
+            await call("place", id=item, zone="left" if item == "notes" else "tiles")
         layout = await call("place", id="notes", zone="bottom", index=0)
         assert layout["bottom"][0] == "notes" and "notes" not in layout["left"]
         layout = await call("place", id="notes", zone="tiles", index=0)

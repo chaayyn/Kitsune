@@ -10,6 +10,22 @@
   color: #5591ff;
 }
 
+/* Valeurs de la barre du haut. */
+.saturn-bar {
+  spacing: 9px;
+  padding-left: 7px;
+}
+
+.saturn-bar-cell {
+  spacing: 4px;
+}
+
+.saturn-bar-value {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 9pt;
+  font-weight: 500;
+}
+
 /* -- menu --------------------------------------------------------------------- */
 
 .saturn-menu .popup-menu-content {

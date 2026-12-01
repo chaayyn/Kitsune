@@ -10,6 +10,7 @@ import St from 'gi://St';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {BarValues} from './bar.js';
 import {SECTIONS} from './sections.js';
 import {COLORS, EASE, button, column, label, row, wrapped} from './ui.js';
 
@@ -24,7 +25,11 @@ class SaturnIndicator extends PanelMenu.Button {
 
         const logo = new Gio.FileIcon({file: Gio.File.new_for_path(`${extension.path}/icons/saturn-symbolic.svg`)});
         this._icon = new St.Icon({gicon: logo, style_class: 'system-status-icon saturn-panel-icon'});
-        this.add_child(this._icon);
+        this._bar = new BarValues(core);
+        const box = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
+        box.add_child(this._icon);
+        box.add_child(this._bar.actor);
+        this.add_child(box);
         this.menu.actor.add_style_class_name('saturn-menu');
 
         const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false, style_class: 'saturn-root'});
@@ -91,6 +96,7 @@ class SaturnIndicator extends PanelMenu.Button {
 
     _onChanged(id) {
         const online = this._core.online;
+        this._bar.update(id);
         this._icon.opacity = online ? 255 : 140;
         if (this._core.state('keep_awake').active)
             this._icon.add_style_class_name('saturn-panel-icon-awake');
@@ -164,6 +170,7 @@ class SaturnIndicator extends PanelMenu.Button {
 
     _teardown() {
         this._stopTick();
+        this._bar.destroy();
         this._section?.destroy?.();
         this._section = null;
         this._core?.disconnectObject(this);

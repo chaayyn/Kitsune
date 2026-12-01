@@ -323,7 +323,7 @@ export class Island {
         core.connectObject(
             'changed', (_core, id) => this._onChanged(id),
             'close-surfaces', () => this.close(),
-            'open-island', (_core, page) => this.open({grab: true, page}),
+            'open-island', (_core, page) => this.openAt(page),
             'module-event', (_core, id, event) => this._content?.onEvent?.(id, event), this);
         this._placeHandle();
         this._onChanged('');
@@ -419,6 +419,14 @@ export class Island {
         if (grab)
             this.grab();
         this._every('refresh', REFRESH_MS, () => this._content?.refresh?.());
+    }
+
+    /** Ouvre à une page (l'accueil si elle est inconnue). */
+    openAt(page) {
+        const known = PAGES[page] ? page : 'home';
+        if (this.isOpen)
+            this.show(known);
+        this.open({grab: true, page: known});
     }
 
     close() {

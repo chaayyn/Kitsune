@@ -41,7 +41,7 @@ def test_folding_escapes_and_parameters() -> None:
                   "SUMMARY:Point\\, équ", " ipe\\nligne 2", "LOCATION;LANGUAGE=fr:Salle\\; 4",
                   "BEGIN:VALARM", "SUMMARY:alarme", "TRIGGER:-PT15M", "END:VALARM")
     event = ical.parse_events("BEGIN:VCALENDAR\r\n" + body + "END:VCALENDAR")[0]
-    assert event.title == "Point, équipe\nligne 2" and event.location == "Salle\; 4"
+    assert event.title == "Point, équipe\nligne 2" and event.location == "Salle; 4"
     assert event.length == timedelta(minutes=90)
     # Annulé ou abîmé : ignoré, sans perdre les autres.
     assert ical.parse_events(vevent("DTSTART:20261201T090000Z", "STATUS:CANCELLED") + vevent("DTSTART:demain")

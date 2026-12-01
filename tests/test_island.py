@@ -21,7 +21,7 @@ def test_catalog_is_consistent() -> None:
     for item in CATALOG:
         assert (ICONS / f"{item.icon}.svg").is_file(), item.icon
         assert set(item.modules) <= set(registry.infos), item.id  # rien qui n'existe pas
-        assert item.kind in {"page", "open", "call", "quick", "awake", "mute"}
+        assert item.kind in {"page", "open", "call", "quick", "awake", "mute", "settings"}
         if item.kind == "call":
             module, _, action = item.target.partition(".")
             assert module in item.modules and action

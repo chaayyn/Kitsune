@@ -408,6 +408,9 @@ export class Island {
         case 'open':
             core.open(item.target);
             break;
+        case 'settings':
+            core.open('settings', item.target);
+            break;
         case 'awake':
             core.update('keep_awake', this.isActive(item) ? 'stop' : 'start');
             break;

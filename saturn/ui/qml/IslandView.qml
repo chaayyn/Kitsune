@@ -47,7 +47,8 @@ Item {
         case "quick": if (item.target === "lock") used(); Saturn.runQuick(item.target, false); return
         }
         used()
-        if (item.kind === "open") {
+        if (item.kind === "settings") Saturn.openSettings(item.target)
+        else if (item.kind === "open") {
             if (item.target === "settings") Saturn.openSettings("")
             else if (item.target === "scratchpad") Saturn.openScratchpad()
             else if (item.target === "command") Saturn.openCommandBar()

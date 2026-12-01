@@ -167,6 +167,7 @@ class Backend(QObject):
     shellOutdatedChanged = Signal()
     commandBarRequested = Signal()
     commandResults = Signal(str, "QVariantList")  # requête, résultats
+    answered = Signal(str, str, "QVariantMap")  # module, action, réponse
     islandRequested = Signal()
     islandPageRequested = Signal(str)
     pageChanged = Signal()
@@ -548,6 +549,18 @@ class Backend(QObject):
                 pixmap.save(buffer, "PNG")
             self._icons[name] = f"data:image/png;base64,{data.toBase64().toStdString()}" if data.size() else ""
         return self._icons[name]
+
+    @Slot(str, str, "QVariantMap")
+    def ask(self, module_id: str, action_name: str, params: dict[str, Any]) -> None:
+        """Action dont la réponse revient par ``answered`` (pages de réglages)."""
+        def done(result: dict[str, Any]) -> None:
+            self.answered.emit(module_id, action_name, result)
+
+        def failed(error: CallError) -> None:
+            self._report(error)
+            self.answered.emit(module_id, action_name, {"error": error.message})
+
+        self.client.call_action(module_id, action_name, dict(params), done, failed)
 
     # -- barre de commande et extraits ------------------------------------------------------
 

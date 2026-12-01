@@ -19,7 +19,7 @@ class Item:
     label: str
     icon: str
     #: page (de l'îlot), open (fenêtre), call (action d'un module), quick (raccourci
-    #: rapide), awake (bascule), mute (bascule).
+    #: rapide), awake (bascule), mute (bascule), settings (page des Réglages).
     kind: str
     target: str
     places: frozenset[str]
@@ -73,6 +73,9 @@ CATALOG: tuple[Item, ...] = (
           "quick_actions"),
     _item("mic_mute", "Couper le micro", "mic-off", "quick", "mic_mute", "button tile panel tool", "quick_actions"),
     _item("lock", "Verrouiller", "lock", "quick", "lock", "button tile panel tool", "quick_actions"),
+    _item("apps", "Applications", "package", "settings", "apps", "button tile panel tool", "apps"),
+    _item("cleaner", "Nettoyeur", "brush-cleaning", "settings", "cleaner", "button tile panel tool", "cleaner"),
+    _item("ports", "Ports en écoute", "plug", "settings", "ports", "button tile panel tool", "ports"),
     _item("settings", "Réglages", "settings", "open", "settings", "button tile"),
 )
 BY_ID = {item.id: item for item in CATALOG}

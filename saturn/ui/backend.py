@@ -97,6 +97,7 @@ STATES = {
     "brightness": ("status", ""),
     "monitor": ("sample", ""),
     "timer": ("status", "changed"),
+    "calendar": ("upcoming", "changed"),
     "island": ("layout", "changed"),
 }
 

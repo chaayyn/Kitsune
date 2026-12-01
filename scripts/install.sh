@@ -4,6 +4,7 @@
 #  - ~/.local/bin/saturnd et ~/.local/bin/saturn : lanceurs vers ce dépôt
 #  - activation D-Bus de org.saturn.Daemon : le démon démarre à la demande
 #  - Saturn dans la liste des applications, avec son icône
+#  - démarrage avec la session, sauf sous GNOME (--no-autostart pour s'en passer)
 #  - extension GNOME Shell (lien symbolique) et police Space Grotesk
 #
 # Relancer le script est sans danger. Désinstaller : scripts/uninstall.sh
@@ -51,6 +52,18 @@ done
 command -v update-desktop-database >/dev/null && update-desktop-database -q "${DATA_HOME}/applications" || true
 # Sans index.theme à côté, un cache d'icônes ferait ignorer tout le dossier : on ne l'actualise que s'il existe.
 [[ -f "${DATA_HOME}/icons/hicolor/icon-theme.cache" ]] && gtk-update-icon-cache -qtf "${DATA_HOME}/icons/hicolor" || true
+
+AUTOSTART="${XDG_CONFIG_HOME:-${HOME}/.config}/autostart/saturn.desktop"
+if [[ " $* " == *" --no-autostart "* ]]; then
+    rm -f "${AUTOSTART}"
+else
+    step "Démarrage avec la session (hors GNOME)"
+    mkdir -p "$(dirname "${AUTOSTART}")"
+    # Un choix déjà fait dans les réglages du bureau (Hidden=true) est respecté.
+    if ! grep -qs '^Hidden=true' "${AUTOSTART}"; then
+        sed "s|@BIN@|${BIN_DIR}|g" "${REPO}/assets/desktop/saturn-autostart.desktop" > "${AUTOSTART}"
+    fi
+fi
 
 step "Police Space Grotesk"
 mkdir -p "${FONT_DIR}"

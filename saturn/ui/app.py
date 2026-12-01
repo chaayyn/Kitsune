@@ -53,6 +53,7 @@ QML_PACKAGES_HINT = (
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="saturn", description="Interface de Saturn.")
     parser.add_argument("--panel", action="store_true", help="ouvrir le panneau au lancement")
+    parser.add_argument("--background", action="store_true", help="démarrer Saturn et son icône, sans rien ouvrir")
     parser.add_argument(
         "--settings", nargs="?", const="", metavar="MODULE", help="ouvrir les réglages"
     )
@@ -277,6 +278,26 @@ def follow_shell_extension(connection: Gio.DBusConnection, tray: QSystemTrayIcon
     )
 
 
+def wait_for_tray(app: QApplication, backend: Backend, icon: QIcon, connection: Gio.DBusConnection) -> QTimer:
+    """Réessaie d'afficher l'icône pendant une minute."""
+    timer = QTimer(app, interval=2000)
+    left = [30]
+
+    def attempt() -> None:
+        left[0] -= 1
+        if QSystemTrayIcon.isSystemTrayAvailable():
+            timer.stop()
+            tray = build_tray(app, backend, icon)
+            if tray is not None:
+                follow_shell_extension(connection, tray)
+        elif left[0] <= 0:
+            timer.stop()
+
+    timer.timeout.connect(attempt)
+    timer.start()
+    return timer
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     logging.basicConfig(
@@ -321,6 +342,8 @@ def main(argv: list[str] | None = None) -> int:
     if not instance.acquire():
         if args.clean:
             return 0 if start_cleaning(connection) else 1
+        if args.background:
+            return 0
         if args.island:
             instance.forward("ToggleIsland")
         elif args.clipboard:
@@ -356,8 +379,13 @@ def main(argv: list[str] | None = None) -> int:
     tray = build_tray(app, backend, icon)
     if tray is not None:
         follow_shell_extension(connection, tray)
+    elif args.background:
+        # À l'ouverture de session, la zone de notification peut arriver après nous.
+        wait_for_tray(app, backend, icon, connection)
+    if args.background:
+        QTimer.singleShot(800, backend.startDaemon)  # sans effet s'il tourne déjà
     # Sans icône ni extension GNOME, le panneau est le seul point d'entrée : on l'ouvre.
-    requested = args.settings is not None or args.clipboard or args.scratchpad or args.clean or args.island
+    requested = args.background or args.settings is not None or args.clipboard or args.scratchpad or args.clean or args.island
     if args.panel or (tray is None and not requested and not name_has_owner(connection, SHELL_BUS_NAME)):
         QTimer.singleShot(0, backend.showPanel)
     if args.settings is not None:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import shutil
 import subprocess
@@ -227,3 +228,21 @@ def test_real_private_pipewire(tmp_path: Path) -> None:
         shutil.rmtree(runtime, ignore_errors=True)
 
 
+
+
+def test_monitor_ignores_its_own_readings() -> None:
+    from saturn.modules.audio.backends import PulseMonitor, PwMonitor
+
+    monitor = PwMonitor()
+    node = json.dumps([{"id": 4, "type": "PipeWire:Interface:Node", "info": {"props": {"x": "é"}}}], indent=1, ensure_ascii=False).encode()
+    assert monitor.feed(node[:20]) is False  # tableau incomplet
+    assert monitor.feed(node[20:]) is True
+    client = [{"id": 99, "type": "PipeWire:Interface:Client", "info": {}}]
+    assert monitor.feed(json.dumps(client).encode()) is False
+    assert monitor.feed(b'\n[ { "id": 99, "info": null } ]') is False  # un client s'en va
+    assert monitor.feed(json.dumps([{"id": 4, "info": None}]).encode()) is True  # un nœud s'en va
+    assert monitor.feed(json.dumps([{"id": 9, "type": "PipeWire:Interface:Metadata", "metadata": []}]).encode()) is True
+    assert monitor.feed(b"bruit\n" + node) is True and monitor.feed(json.dumps(client).encode()) is False
+    pulse = PulseMonitor()
+    assert pulse.feed(b"Event 'change' on sink #1\n") and pulse.feed(b"Event 'new' on sink-input #8\n")
+    assert not pulse.feed(b"Event 'new' on client #77\nEvent 'remove' on client #77\n")

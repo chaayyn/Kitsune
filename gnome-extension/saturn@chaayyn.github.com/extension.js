@@ -12,6 +12,7 @@ import Shell from 'gi://Shell';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {EXTENSION_FOLDER, LOADED_BUILD} from './build.js';
 import {Core} from './core.js';
 import {Island} from './island.js';
 import {SaturnIndicator} from './menu.js';
@@ -20,6 +21,8 @@ import {setIconRoot} from './ui.js';
 const SHELL_BUS_NAME = 'org.saturn.Shell';
 const SHELL_XML = `<node><interface name="org.saturn.Shell1">
   <method name="OpenIsland"><arg type="s" name="page" direction="in"/></method>
+  <property name="BuildId" type="s" access="read"/>
+  <property name="Folder" type="s" access="read"/>
 </interface></node>`;
 
 export default class SaturnExtension extends Extension {
@@ -32,6 +35,8 @@ export default class SaturnExtension extends Extension {
         // Pour l'interface Qt : elle ne peut pas ouvrir l'îlot du Shell elle-même.
         this._exported = Gio.DBusExportedObject.wrapJSObject(SHELL_XML, {
             OpenIsland: page => this._island.openAt(page),
+            BuildId: LOADED_BUILD,
+            Folder: EXTENSION_FOLDER,
         });
         this._exported.export(Gio.DBus.session, '/org/saturn/Shell');
         this._nameId = Gio.bus_own_name(Gio.BusType.SESSION, SHELL_BUS_NAME,

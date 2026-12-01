@@ -83,6 +83,17 @@
   background-color: rgba(52, 120, 246, 0.24);
 }
 
+.saturn-update {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 9pt;
+  color: #ffcf99;
+  background-color: rgba(255, 159, 67, 0.14);
+  border: 1px solid rgba(255, 159, 67, 0.4);
+  border-radius: 11px;
+  padding: 7px 10px;
+  margin-top: 10px;
+}
+
 .saturn-section-title {
   font-family: Space Grotesk, Adwaita Sans, sans-serif;
   font-size: 8.5pt;

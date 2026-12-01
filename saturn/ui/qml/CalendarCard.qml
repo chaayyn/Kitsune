@@ -5,7 +5,9 @@ import QtQuick.Layouts
 ColumnLayout {
     id: card
     readonly property int maxShown: 8
-    readonly property var info: Saturn.state("calendar", Saturn.statesRevision)
+    // Relu à l'identique, il ne doit rien refaire : comparé par son texte.
+    readonly property string infoText: JSON.stringify(Saturn.state("calendar", Saturn.statesRevision))
+    readonly property var info: JSON.parse(infoText)
     readonly property var events: info.events || []
     property real now: Date.now() / 1000
     spacing: 5

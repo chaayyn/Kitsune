@@ -4,7 +4,8 @@ import QtQuick.Layouts
 // Aperçu de la barre du haut, avec les vraies valeurs.
 Rectangle {
     id: bar
-    readonly property var items: Saturn.state("menubar", Saturn.statesRevision).items || []
+    readonly property string itemsText: (Saturn.state("menubar", Saturn.statesRevision).items || []).join()
+    readonly property var items: itemsText ? itemsText.split(",") : []
     readonly property var sample: Saturn.state("monitor", Saturn.statesRevision)
     Layout.fillWidth: true
     implicitHeight: 64

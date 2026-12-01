@@ -4,7 +4,9 @@ import QtQuick.Layouts
 // Page « Son » des Réglages : sorties, mélangeur, micro préféré.
 ColumnLayout {
     id: page
-    readonly property var audio: Saturn.state("audio", Saturn.statesRevision)
+    // Relu à l'identique, il ne doit rien refaire : comparé par son texte.
+    readonly property string audioText: JSON.stringify(Saturn.state("audio", Saturn.statesRevision))
+    readonly property var audio: JSON.parse(audioText)
     spacing: 22
     Component.onCompleted: Saturn.loadState("audio")
 

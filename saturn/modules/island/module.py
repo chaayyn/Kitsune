@@ -6,6 +6,9 @@ from saturn.errors import ActionError
 from saturn.module import Module, action
 from saturn.modules.island.catalog import BY_ID, CATALOG, PANEL, SLIDERS, TOOL, ZONES, Item, clean_zone
 
+#: Pages des versions qui n'annonçaient pas encore les leurs.
+LEGACY_PAGES = {"home", "media", "clipboard", "system", "tools", "panel"}
+
 
 class IslandModule(Module):
     """Disposition de l'îlot. L'affichage est fait par l'extension GNOME ou l'interface Qt."""
@@ -16,8 +19,12 @@ class IslandModule(Module):
     # -- actions ------------------------------------------------------------------------
 
     @action()
-    def layout(self, _params: dict[str, Any]) -> dict[str, Any]:
-        items = [item for item in CATALOG if self._available(item)]
+    def layout(self, params: dict[str, Any]) -> dict[str, Any]:
+        """``pages`` : les pages que l'interface sait montrer. Sans cette liste, c'est une
+        extension restée chargée d'une version antérieure : seules ses pages sont proposées."""
+        pages = params.get("pages")
+        pages = LEGACY_PAGES if not isinstance(pages, (list, tuple)) else set(pages)
+        items = [item for item in CATALOG if self._available(item) and (item.kind != "page" or item.target in pages)]
         ids = {item.id for item in items}
         settings = self.ctx.settings
         return {
@@ -56,7 +63,7 @@ class IslandModule(Module):
                 if other != zone and item_id in kept:
                     self.ctx.set_setting(other, [i for i in kept if i != item_id])
         self.ctx.set_setting(zone, current)
-        return self.layout({})
+        return self.layout(params)
 
     @action()
     def remove(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -64,13 +71,13 @@ class IslandModule(Module):
         if zone not in ZONES:
             raise ActionError("Zone inconnue")
         self.ctx.set_setting(zone, [i for i in clean_zone(zone, self.ctx.setting(zone)) if i != params.get("id")])
-        return self.layout({})
+        return self.layout(params)
 
     @action()
-    def reset(self, _params: dict[str, Any]) -> dict[str, Any]:
+    def reset(self, params: dict[str, Any]) -> dict[str, Any]:
         for zone in ZONES:
             self.ctx.set_setting(zone, list(self.ctx.info.setting(zone).default))
-        return self.layout({})
+        return self.layout(params)
 
     # -- interne ------------------------------------------------------------------------
 

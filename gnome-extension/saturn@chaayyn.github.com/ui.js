@@ -95,6 +95,43 @@ export function button({text = '', iconName = '', styleClass = 'saturn-btn', siz
     return actor;
 }
 
+/**
+ * Enfants tenus à jour sans être refaits : un bouton reconstruit sous la souris perd son
+ * survol et le clic en cours. `key` identifie un élément, `create` fait l'acteur, `sync`
+ * (facultatif) l'actualise.
+ */
+export class KeyedChildren {
+    constructor(box, {key, create, sync = null}) {
+        Object.assign(this, {_box: box, _key: key, _create: create, _sync: sync, _actors: new Map()});
+        box.connect('destroy', () => this._actors.clear());
+    }
+
+    get actors() {
+        return [...this._actors.values()];
+    }
+
+    update(items) {
+        const keys = items.map(item => this._key(item));
+        for (const [key, actor] of [...this._actors]) {
+            if (!keys.includes(key)) {
+                this._actors.delete(key);
+                actor.destroy();
+            }
+        }
+        items.forEach((item, index) => {
+            let actor = this._actors.get(keys[index]);
+            if (!actor) {
+                actor = this._create(item);
+                this._actors.set(keys[index], actor);
+                this._box.add_child(actor);
+            }
+            this._sync?.(actor, item);
+            if (this._box.get_child_at_index(index) !== actor)
+                this._box.set_child_at_index(actor, index);
+        });
+    }
+}
+
 /** Interrupteur bleu. */
 export const Toggle = GObject.registerClass(
 class SaturnToggle extends St.Button {

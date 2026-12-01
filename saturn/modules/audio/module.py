@@ -164,6 +164,16 @@ class AudioModule(Module):
         self._mic_here = here
 
     _mic_here = False
+    _announced: Any = None
+
+    async def _refresh(self) -> None:
+        """Ne prévient que si ce que l'utilisateur voit a changé."""
+        with contextlib.suppress(ActionError):
+            await self._apply_preferred()
+        state = await self.status({})
+        if state != self._announced:
+            self._announced = state
+            self.ctx.emit("changed", {})
 
     async def _watch(self) -> None:
         assert self.backend is not None
@@ -177,18 +187,21 @@ class AudioModule(Module):
                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, limit=1 << 22,
                 )
                 assert process.stdout is not None
-                while await process.stdout.read(1 << 16):
-                    # Laisse finir la rafale avant de prévenir.
+                monitor = self.backend.follow()
+                while data := await process.stdout.read(1 << 16):
+                    if not monitor.feed(data):
+                        continue
+                    # Laisse finir la rafale avant de relire.
                     end = loop.time() + DEBOUNCE
                     while (left := end - loop.time()) > 0:
                         try:
-                            if not await asyncio.wait_for(process.stdout.read(1 << 16), left):
-                                break
+                            more = await asyncio.wait_for(process.stdout.read(1 << 16), left)
                         except TimeoutError:
                             break
-                    with contextlib.suppress(ActionError):
-                        await self._apply_preferred()
-                    self.ctx.emit("changed", {})
+                        if not more:
+                            break
+                        monitor.feed(more)
+                    await self._refresh()
                 await process.wait()
             except OSError as exc:
                 self.ctx.log.debug("Suivi du son : %s", exc)

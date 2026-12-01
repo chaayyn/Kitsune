@@ -5,7 +5,9 @@ import QtQuick.Layouts
 ColumnLayout {
     id: list
     property string kind: "output"
-    readonly property var audio: Saturn.state("audio", Saturn.statesRevision)
+    // Relu à l'identique, il ne doit rien refaire : comparé par son texte.
+    readonly property string audioText: JSON.stringify(Saturn.state("audio", Saturn.statesRevision))
+    readonly property var audio: JSON.parse(audioText)
     readonly property var devices: (kind === "output" ? audio.outputs : audio.inputs) || []
     visible: devices.length > (kind === "output" ? 1 : 0)
     spacing: 1

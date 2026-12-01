@@ -6,7 +6,9 @@ que l'utilisateur voit (échelle cubique), 1.0 = 100 %.
 
 from __future__ import annotations
 
+import codecs
 import json
+import re
 import shutil
 from typing import Any, Protocol
 
@@ -17,6 +19,14 @@ class AudioBackend(Protocol):
     name: str
     #: Commande qui écrit quelque chose à chaque changement.
     watch: tuple[str, ...]
+
+    def follow(self) -> Any:
+        """Objet dont ``feed(octets)`` dit si ce qui vient d'arriver concerne le son.
+
+        Nos propres lectures passent aussi dans ce flux (un outil qui se connecte, puis
+        s'en va) : les compter relancerait une lecture, sans fin.
+        """
+        ...
 
     async def snapshot(self) -> dict[str, Any]: ...
     async def set_volume(self, kind: str, target: str, volume: float) -> None: ...
@@ -75,9 +85,60 @@ def parse_pw_dump(objects: list[dict[str, Any]]) -> dict[str, Any]:
     return {"outputs": outputs, "inputs": inputs, "streams": streams}
 
 
+class PwMonitor:
+    """Suite de tableaux JSON écrite par ``pw-dump --monitor``."""
+
+    #: Ce qui peut changer le mélangeur ; ni les clients, ni les ports, ni les liens.
+    KINDS = ("Node", "Device", "Metadata")
+
+    def __init__(self) -> None:
+        self._decoder = json.JSONDecoder()
+        self._buffer = ""
+        self._utf8 = codecs.getincrementaldecoder("utf-8")("replace")
+        self._known: set[int] = set()
+
+    def feed(self, data: bytes) -> bool:
+        self._buffer += self._utf8.decode(data)
+        relevant = False
+        while self._buffer:
+            text = self._buffer.lstrip()
+            try:
+                objects, end = self._decoder.raw_decode(text)
+            except ValueError:
+                if text[:1] not in {"", "["}:  # illisible : on repart du prochain tableau
+                    start = text.find("\n[")
+                    text = text[start + 1:] if start >= 0 else ""
+                    relevant = True
+                    if start >= 0:
+                        self._buffer = text
+                        continue
+                self._buffer = text
+                break
+            self._buffer = text[end:]
+            for obj in objects if isinstance(objects, list) else []:
+                relevant |= self._object(obj)
+        return relevant
+
+    def _object(self, obj: Any) -> bool:
+        if not isinstance(obj, dict):
+            return False
+        number = obj.get("id")
+        if "type" not in obj:  # retiré : seul son numéro est donné
+            known = number in self._known
+            self._known.discard(number)
+            return known
+        if not str(obj["type"]).endswith(self.KINDS):
+            return False
+        self._known.add(number)
+        return True
+
+
 class PipeWire:
     name = "pipewire"
     watch = ("pw-dump", "--monitor", "--no-colors")
+
+    def follow(self) -> PwMonitor:
+        return PwMonitor()
 
     async def snapshot(self) -> dict[str, Any]:
         return parse_pw_dump(json.loads(await _run("pw-dump", "--no-colors")))
@@ -128,6 +189,15 @@ def parse_pactl(sinks: list, sources: list, inputs: list, info: dict[str, Any]) 
     return {"outputs": outputs, "inputs": devices(sources, info.get("default_source_name", "")), "streams": streams}
 
 
+class PulseMonitor:
+    """Lignes de ``pactl subscribe`` : « Event 'change' on sink #1 »."""
+
+    EVENT = re.compile(rb"on (sink|source|sink-input|server|card)\b(?! #-)")
+
+    def feed(self, data: bytes) -> bool:
+        return any(self.EVENT.search(line) for line in data.splitlines())
+
+
 class Pulse:
     name = "pulseaudio"
     watch = ("pactl", "subscribe")
@@ -135,6 +205,9 @@ class Pulse:
 
     async def _json(self, *args: str) -> Any:
         return json.loads(await _run("pactl", "-f", "json", *args))
+
+    def follow(self) -> PulseMonitor:
+        return PulseMonitor()
 
     async def snapshot(self) -> dict[str, Any]:
         return parse_pactl(await self._json("list", "sinks"), await self._json("list", "sources"),

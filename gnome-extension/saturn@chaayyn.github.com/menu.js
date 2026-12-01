@@ -10,6 +10,7 @@ import St from 'gi://St';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {outdated} from './build.js';
 import {BarValues} from './bar.js';
 import {SECTIONS} from './sections.js';
 import {COLORS, EASE, button, column, label, row, wrapped} from './ui.js';
@@ -41,6 +42,9 @@ class SaturnIndicator extends PanelMenu.Button {
             x_align: Clutter.ActorAlign.CENTER}));
         this._tabs = row('saturn-tabs');
         this._root.add_child(this._tabs);
+        this._update = wrapped('Saturn a été mis à jour : fermez la session et reconnectez-vous.', 'saturn-update');
+        this._update.visible = false;
+        this._root.add_child(this._update);
         this._title = label('', 'saturn-section-title');
         this._root.add_child(this._title);
         this._holder = new St.Bin({x_expand: true});
@@ -81,6 +85,7 @@ class SaturnIndicator extends PanelMenu.Button {
         }
         if (this._core.online)
             this._core.refresh();
+        this._update.visible = outdated();
         this._buildSection(false);
         this._tickId ||= GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
             this._section?.tick?.();

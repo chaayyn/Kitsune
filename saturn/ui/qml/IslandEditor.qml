@@ -6,7 +6,9 @@ import QtQuick.Controls.Basic as C
 ColumnLayout {
     id: editor
 
-    readonly property var layout: Saturn.state("island", Saturn.statesRevision)
+    // Relu à l'identique, il ne doit rien refaire : comparé par son texte.
+    readonly property string layoutText: JSON.stringify(Saturn.state("island", Saturn.statesRevision))
+    readonly property var layout: JSON.parse(layoutText)
     property real liveScale: -1
     readonly property real islandScale: liveScale > 0 ? liveScale : (layout.scale || 1)
 

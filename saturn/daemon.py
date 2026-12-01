@@ -16,12 +16,13 @@ import sys
 from gi.events import GLibEventLoop
 from gi.repository import GLib
 
-from saturn import BUS_NAME, __version__
+from saturn import BUS_NAME, __version__, paths
 from saturn.config import Config
 from saturn.dbus_service import BusNameTakenError, DBusService
 from saturn.desktop import detect
 from saturn.manager import ModuleManager
 from saturn.registry import Registry
+from saturn.shell_extension import UpdateNotice
 
 log = logging.getLogger("saturn")
 
@@ -63,12 +64,17 @@ async def run(args: argparse.Namespace) -> int:
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop.set)
 
+    notice: UpdateNotice | None = None
     try:
         await manager.start()
+        if str(env.family) == "gnome" and service.connection is not None:
+            notice = UpdateNotice(service.connection, paths.state_dir() / "shell-outdated")
         log.info("Prêt sur %s", BUS_NAME)
         await stop.wait()
     finally:
         log.info("Arrêt…")
+        if notice is not None:
+            notice.close()
         service.stop()
         await manager.stop()
     return 0

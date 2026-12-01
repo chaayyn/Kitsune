@@ -478,6 +478,24 @@
   color: #8e8f96;
 }
 
+.saturn-media-link {
+  border-radius: 6px;
+  padding: 1px 0;
+  margin-top: 2px;
+}
+
+.saturn-media-link-label {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 8.5pt;
+  font-weight: 500;
+  color: #7fb0ff;
+}
+
+.saturn-media-link:hover .saturn-media-link-label,
+.saturn-media-link:focus .saturn-media-link-label {
+  color: #b5d1ff;
+}
+
 .saturn-media-controls {
   spacing: 8px;
 }

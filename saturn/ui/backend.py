@@ -18,8 +18,8 @@ from typing import Any
 
 import shiboken6
 from gi.repository import Gio, GLib
-from PySide6.QtCore import Property, QLibraryInfo, QObject, QPoint, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication
+from PySide6.QtCore import Property, QBuffer, QByteArray, QIODevice, QLibraryInfo, QObject, QPoint, QTimer, QUrl, Signal, Slot
+from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication, QIcon
 from PySide6.QtQuick import QQuickWindow
 
 from saturn import paths
@@ -187,6 +187,7 @@ class Backend(QObject):
         self._states: dict[str, dict[str, Any]] = {}
         self._states_revision = 0
         self._live: set[str] = set()
+        self._icons: dict[str, str] = {}
         self._awake_settings: dict[str, Any] = {}
         self._recent: list[dict[str, Any]] = []
         self._page = "app:general"
@@ -493,6 +494,21 @@ class Backend(QObject):
         if module_id:
             self.openPage(module_id)
         self.settingsRequested.emit(module_id)
+
+    @Slot(str, result=str)
+    def appIcon(self, name: str) -> str:
+        """Adresse d'une icône d'application (chemin ou nom de thème), vide si introuvable."""
+        if name.startswith("/"):
+            return QUrl.fromLocalFile(name).toString() if os.path.isfile(name) else ""
+        if name not in self._icons:
+            pixmap = QIcon.fromTheme(name).pixmap(128, 128)
+            data = QByteArray()
+            if not pixmap.isNull():
+                buffer = QBuffer(data)
+                buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+                pixmap.save(buffer, "PNG")
+            self._icons[name] = f"data:image/png;base64,{data.toBase64().toStdString()}" if data.size() else ""
+        return self._icons[name]
 
     @Slot(str)
     def openIsland(self, page: str) -> None:

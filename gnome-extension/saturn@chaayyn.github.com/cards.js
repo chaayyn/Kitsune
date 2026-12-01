@@ -210,7 +210,12 @@ export class MediaCard {
         this._size = art;
         this._title = label('', 'saturn-media-title', {x_expand: true});
         this._artist = label('', 'saturn-media-artist', {x_expand: true});
-        const texts = column('', this._title, this._artist);
+        // L'image existe en ligne, mais rien n'est téléchargé sans accord.
+        this._blocked = new St.Button({style_class: 'saturn-media-link', can_focus: true, x_expand: true,
+            accessible_name: 'Pochettes en ligne : ouvrir les réglages',
+            child: label('Voir la pochette ›', 'saturn-media-link-label', {x_expand: true})});
+        this._blocked.connect('clicked', () => core.open('settings', 'media'));
+        const texts = column('', this._title, this._artist, this._blocked);
         texts.y_align = Clutter.ActorAlign.CENTER;
         const control = (name, size, accessible, action) => button({iconName: name, size, accessible,
             styleClass: 'saturn-media-btn'}, () => core.call('media', action));
@@ -228,7 +233,7 @@ export class MediaCard {
         const media = this._core.state('media');
         const on = Boolean(media.available);
         this._title.text = on ? media.title : 'Aucune lecture';
-        this._artist.text = on ? media.artist || media.album || media.player : 'Votre musique et ses commandes apparaissent ici.';
+        this._artist.text = on ? media.artist || media.album || media.app || media.player : 'Votre musique et ses commandes apparaissent ici.';
         this._controls.visible = on;
         this._play.image.setIcon(media.playing ? 'pause' : 'play');
         this._play.accessible_name = media.playing ? 'Pause' : 'Lecture';
@@ -236,17 +241,28 @@ export class MediaCard {
             control.reactive = allowed !== false;
             control.opacity = control.reactive ? 255 : 90;
         }
-        if (media.art !== this._shown) {
-            this._shown = media.art;
+        this._blocked.visible = Boolean(on && media.art_blocked);
+        const shown = `${media.art ?? ''}|${on ? media.icon ?? '' : ''}`;
+        if (shown !== this._shown) {
+            this._shown = shown;
             if (media.art) {
                 const uri = Gio.File.new_for_path(media.art).get_uri().replaceAll('"', '%22');
                 this._art.style = `background-image: url("${uri}"); background-size: cover;`;
                 this._art.set_child(null);
             } else {
                 this._art.style = '';
-                this._art.set_child(icon('music', Math.round(this._size * 0.36), COLORS.faint));
+                this._art.set_child(this._placeholder(on ? media.icon : ''));
             }
         }
+    }
+
+    /** Sans pochette : l'icône de l'application qui joue, sinon une note. */
+    _placeholder(name) {
+        const gicon = name ? Gio.icon_new_for_string(name) : null;
+        if (!gicon)
+            return icon('music', Math.round(this._size * 0.36), COLORS.faint);
+        return new St.Icon({gicon, icon_size: Math.round(this._size * 0.6), fallback_icon_name: 'audio-x-generic-symbolic',
+            x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
     }
 }
 

@@ -29,6 +29,7 @@ const STATES = {
     brightness: ['status', 'changed'],
     timer: ['status', 'changed'],
     calendar: ['upcoming', 'changed'],
+    agents: ['status', 'changed'],
     island: ['layout', 'changed'],
 };
 

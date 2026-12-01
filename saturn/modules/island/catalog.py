@@ -48,6 +48,7 @@ CATALOG: tuple[Item, ...] = (
           key="Super+Maj+O"),
     _item("timer", "Minuteur", "timer", "page", "timer", "button tile panel tool", "timer"),
     _item("calendar", "Calendrier", "calendar", "page", "calendar", "button tile panel", "calendar"),
+    _item("agents", "Agents IA", "agents", "page", "agents", "button tile panel", "agents"),
     _item("pipette", "Pipette", "pipette", "call", "color_picker.pick", "button tile panel tool", "color_picker",
           key="Super+Maj+C"),
     _item("cleaning", "Nettoyage", "sparkles", "call", "cleaning.start", "button tile panel tool", "cleaning"),

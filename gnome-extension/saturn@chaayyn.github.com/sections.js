@@ -6,6 +6,7 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {DeviceChips, LevelSlider, MediaCard, MicLevel, Mixer, MonitorGrid} from './cards.js';
+import {AgentsSection} from './agents.js';
 import {CalendarSection} from './calendar.js';
 import {TimerSection} from './timer.js';
 import {COLORS, EASE, Toggle, button, clockTime, column, duration, icon, label, row, wrapped} from './ui.js';
@@ -411,6 +412,8 @@ export const SECTIONS = [
     {id: 'system', icon: 'cpu', title: 'Système', modules: ['monitor'], Section: SystemSection},
     {id: 'timer', icon: 'timer', title: 'Minuteur', modules: ['timer'], Section: TimerSection},
     {id: 'calendar', icon: 'calendar', title: 'Calendrier', modules: ['calendar'], Section: CalendarSection},
+    {id: 'agents', icon: 'agents', title: 'Agents IA', modules: ['agents'],
+        shown: core => (core.state('agents').tools ?? []).length > 0, Section: AgentsSection},
     {id: 'clipboard', icon: 'clipboard', title: 'Presse-papiers',
         modules: ['clipboard', 'paste_plain', 'clipboard_clear'], Section: ClipboardSection},
     {id: 'tools', icon: 'wrench', title: 'Outils', modules: ['color_picker', 'cleaning', 'scratchpad'],

@@ -4,7 +4,7 @@ from typing import Any
 
 from saturn.errors import ActionError
 from saturn.module import Module, action
-from saturn.modules.island.catalog import BY_ID, CATALOG, PANEL, SLIDERS, TOOL, ZONES, Item, clean_zone
+from saturn.modules.island.catalog import BY_ID, CATALOG, GNOME_ONLY, PANEL, SLIDERS, TOOL, ZONES, Item, clean_zone
 
 #: Pages des versions qui n'annonçaient pas encore les leurs.
 LEGACY_PAGES = {"home", "media", "clipboard", "system", "tools", "panel"}
@@ -82,6 +82,8 @@ class IslandModule(Module):
     # -- interne ------------------------------------------------------------------------
 
     def _available(self, item: Item) -> bool:
+        if item.id in GNOME_ONLY and str(self.ctx.env.family) != "gnome":
+            return False
         return not item.modules or any(self.ctx.is_module_running(module) for module in item.modules)
 
     @staticmethod

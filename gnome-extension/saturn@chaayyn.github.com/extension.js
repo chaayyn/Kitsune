@@ -17,8 +17,12 @@ import {CommandBar} from './commandbar.js';
 import {Core} from './core.js';
 import {Island} from './island.js';
 import {SaturnIndicator} from './menu.js';
+import {WindowSwitcher} from './switcher.js';
 import {setIconRoot} from './ui.js';
+import {WindowPlacer, targetWindow} from './windows.js';
 
+const WINDOW_KEYS = ['left', 'right', 'maximize', 'center', 'top-left', 'top-right', 'bottom-left', 'bottom-right',
+    'third-left', 'third-center', 'third-right'];
 const SHELL_BUS_NAME = 'org.saturn.Shell';
 const SHELL_XML = `<node><interface name="org.saturn.Shell1">
   <method name="OpenIsland"><arg type="s" name="page" direction="in"/></method>
@@ -33,6 +37,9 @@ export default class SaturnExtension extends Extension {
         this._indicator = new SaturnIndicator(this, this._core);
         this._island = new Island(this._core);
         this._command = new CommandBar(this._core, item => this._island.runDetached(item));
+        this._switcher = new WindowSwitcher(this._core);
+        this._placer = new WindowPlacer(this._core);
+        this._core.connectObject('place-window', (_core, id) => this._placeWindow(id), this);
         Main.panel.addToStatusArea(this.uuid, this._indicator);
         // Pour l'interface Qt : elle ne peut pas ouvrir l'îlot du Shell elle-même.
         this._exported = Gio.DBusExportedObject.wrapJSObject(SHELL_XML, {
@@ -53,6 +60,10 @@ export default class SaturnExtension extends Extension {
             'island': () => this._island.toggle(),
             'capture-area': () => this._core.call('capture', 'area'),
             'capture-text': () => this._core.call('capture', 'text'),
+            'window-switcher': () => this._switcher.toggle(),
+            'window-restore': () => this._placer.restore(),
+            'window-next-monitor': () => this._placer.nextMonitor(),
+            ...Object.fromEntries(WINDOW_KEYS.map(id => [`window-${id}`, () => this._placer.shortcut(id)])),
             'command-bar': () => this._command.toggle(),
             'next-output': () => this._core.call('audio', 'next_output'),
             'paste-plain': () => this._core.pastePlain(),
@@ -61,6 +72,16 @@ export default class SaturnExtension extends Extension {
             Main.wm.addKeybinding(key, this._settings, Meta.KeyBindingFlags.NONE,
                 Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, run);
         }
+    }
+
+    /** Depuis le menu ou l'îlot : ils se ferment d'abord, la fenêtre reprend le clavier. */
+    _placeWindow(id) {
+        const window = targetWindow();
+        this._core.emit('close-surfaces');
+        if (id === 'restore')
+            this._placer.restore(window);
+        else
+            this._placer.apply(id, window);
     }
 
     disable() {
@@ -72,6 +93,11 @@ export default class SaturnExtension extends Extension {
         }
         this._exported?.unexport();
         this._exported = null;
+        this._core?.disconnectObject(this);
+        this._switcher?.destroy();
+        this._switcher = null;
+        this._placer?.destroy();
+        this._placer = null;
         this._command?.destroy();
         this._command = null;
         this._island?.destroy();

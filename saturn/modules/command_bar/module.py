@@ -13,7 +13,7 @@ from saturn.errors import ActionError, SaturnError
 from saturn.module import Module, action
 from saturn.modules.color_picker.copier import copy_text
 from saturn.modules.command_bar import calc, files
-from saturn.modules.island.catalog import CATALOG
+from saturn.modules.island.catalog import CATALOG, GNOME_ONLY
 
 MAX_RESULTS = 30
 #: L'index des fichiers est refait quand il vieillit, et oublié quand on ne s'en sert plus.
@@ -195,6 +195,8 @@ class CommandBarModule(Module):
         """Ce que montre l'îlot, et les pages de réglages des fonctions actives."""
         found = []
         for item in CATALOG:
+            if item.id in GNOME_ONLY and str(self.ctx.env.family) != "gnome":
+                continue
             if item.modules and not any(self.ctx.is_module_running(module) for module in item.modules):
                 continue
             score = match(item.label, words)

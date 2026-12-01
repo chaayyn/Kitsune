@@ -9,6 +9,7 @@ import {DeviceChips, LevelSlider, MediaCard, MicLevel, Mixer} from './cards.js';
 import {AgentsSection} from './agents.js';
 import {CalendarSection} from './calendar.js';
 import {SystemSection} from './system.js';
+import {WindowsSection} from './windows.js';
 import {TimerSection} from './timer.js';
 import {COLORS, EASE, KeyedChildren, Toggle, button, clockTime, column, duration, icon, label, row, wrapped} from './ui.js';
 
@@ -461,6 +462,7 @@ export const SECTIONS = [
         shown: core => (core.state('agents').tools ?? []).length > 0, Section: AgentsSection},
     {id: 'clipboard', icon: 'clipboard', title: 'Presse-papiers',
         modules: ['clipboard', 'paste_plain', 'clipboard_clear', 'snippets'], Section: ClipboardSection},
+    {id: 'windows', icon: 'app-window', title: 'Fenêtres', modules: ['windows'], Section: WindowsSection},
     {id: 'tools', icon: 'wrench', title: 'Outils', modules: ['color_picker', 'capture', 'cleaning', 'scratchpad', 'camera'],
         Section: ToolsSection},
     {id: 'quick', icon: 'toggles', title: 'Raccourcis rapides', modules: ['quick_actions'], Section: QuickSection},

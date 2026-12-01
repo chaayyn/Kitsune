@@ -17,6 +17,7 @@ import {CameraCard} from './camera.js';
 import {AgentsCard} from './agents.js';
 import {CalendarCard} from './calendar.js';
 import {NetworkCard, SensorsCard} from './system.js';
+import {WindowsCard} from './windows.js';
 import {TimerCard} from './timer.js';
 import {COLORS, EASE, KeyedChildren, button, column, icon, label, row} from './ui.js';
 
@@ -31,7 +32,7 @@ const GAP = 10;
 const SIDE_TOP = 29;
 const BELOW = 12;
 const WIDTHS = {home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440, timer: 408, calendar: 440, agents: 440, camera: 532, network: 440,
-    sensors: 408};
+    sensors: 408, windows: 408};
 const PANEL_COLUMNS = 5;
 const TOOL_COLUMNS = 5;
 
@@ -323,7 +324,7 @@ class PanelPage {
 const PAGES = {home: HomePage, media: MediaPage, system: SystemPage, tools: ToolsPage, clipboard: ClipboardPage,
     panel: PanelPage, mixer: MixerPage, timer: cardPage(TimerCard), calendar: cardPage(CalendarCard),
     agents: cardPage(AgentsCard), camera: cardPage(CameraCard),
-    network: cardPage(NetworkCard), sensors: cardPage(SensorsCard)};
+    network: cardPage(NetworkCard), sensors: cardPage(SensorsCard), windows: cardPage(WindowsCard)};
 
 // -- îlot -----------------------------------------------------------------------------------
 

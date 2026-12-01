@@ -22,9 +22,10 @@ Window {
         { id: "tools", icon: "wrench", title: "Outils", modules: ["color_picker", "cleaning", "scratchpad", "camera"], source: "ToolsSection.qml" },
         { id: "quick", icon: "toggles", title: "Raccourcis rapides", modules: ["quick_actions"], source: "QuickSection.qml" }
     ]
-    readonly property var tabs: allTabs.filter(t => t.modules.some(m => Saturn.running(m, Saturn.modulesRevision))
+    readonly property string tabIds: allTabs.filter(t => t.modules.some(m => Saturn.running(m, Saturn.modulesRevision))
                                                         && (!t.state || Saturn.state(t.state, Saturn.statesRevision).available === true)
-                                                        && (!t.shown || t.shown(Saturn.state(t.id, Saturn.statesRevision))))
+                                                        && (!t.shown || t.shown(Saturn.state(t.id, Saturn.statesRevision)))).map(t => t.id).join()
+    readonly property var tabs: { const ids = tabIds.split(","); return allTabs.filter(t => ids.includes(t.id)) }
     readonly property var current: tabs.find(t => t.id === tab) || tabs[0] || null
 
     width: 344

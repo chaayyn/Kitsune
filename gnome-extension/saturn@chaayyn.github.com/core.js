@@ -32,7 +32,7 @@ const STATES = {
     agents: ['status', 'changed'],
     camera: ['status', 'changed'],
     menubar: ['layout', 'changed'],
-    island: ['layout', 'changed'],
+    island: ['layout', 'changed', core => ({pages: core.islandPages})],
 };
 
 export function toVariant(value) {
@@ -47,6 +47,8 @@ export function toVariant(value) {
     return new GLib.Variant('s', String(value));
 }
 
+const variants = params => Object.fromEntries(Object.entries(params).map(([k, v]) => [k, toVariant(v)]));
+
 export class Core extends Signals.EventEmitter {
     constructor() {
         super();
@@ -55,6 +57,8 @@ export class Core extends Signals.EventEmitter {
         this.settings = {};
         this.environment = {};
         this.version = '';
+        /** Pages que cet îlot sait montrer : un démon plus récent n'en propose pas d'autres. */
+        this.islandPages = [];
         this.starting = false;
         this._startTried = false;
 
@@ -106,8 +110,7 @@ export class Core extends Signals.EventEmitter {
     /** Appelle une action ; une erreur est affichée (sauf `quiet`) et rend `null`. */
     async call(id, action, params = {}, quiet = false) {
         try {
-            const variants = Object.fromEntries(Object.entries(params).map(([k, v]) => [k, toVariant(v)]));
-            return await this._client.callAction(id, action, variants);
+            return await this._client.callAction(id, action, variants(params));
         } catch (error) {
             if (this._client && !quiet)
                 Main.notifyError('Saturn', error.message);
@@ -236,11 +239,12 @@ export class Core extends Signals.EventEmitter {
     async _load(id) {
         if (!this.running(id))
             return;
+        const before = JSON.stringify([this.states[id], this.settings[id]]);
         try {
             this.settings[id] = await this._client.getSettings(id);
             const read = STATES[id]?.[0];
             if (read)
-                this.states[id] = await this._client.callAction(id, read);
+                this.states[id] = await this._client.callAction(id, read, variants(STATES[id][2]?.(this) ?? {}));
             if (id === CLEANING)
                 this._applyCleaning(await this._client.callAction(id, 'status'));
         } catch (error) {
@@ -253,7 +257,8 @@ export class Core extends Signals.EventEmitter {
                 logError(error, `Saturn : état de ${id} illisible`);
             return;
         }
-        if (this._client)
+        // Rien de neuf : les interfaces n'ont pas à se redessiner.
+        if (this._client && JSON.stringify([this.states[id], this.settings[id]]) !== before)
             this._changed(id);
     }
 

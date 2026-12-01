@@ -17,7 +17,7 @@ import {CameraCard} from './camera.js';
 import {AgentsCard} from './agents.js';
 import {CalendarCard} from './calendar.js';
 import {TimerCard} from './timer.js';
-import {COLORS, EASE, button, column, icon, label, row} from './ui.js';
+import {COLORS, EASE, KeyedChildren, button, column, icon, label, row} from './ui.js';
 
 const DWELL_MS = 140;
 const LEAVE_MS = 450;
@@ -65,6 +65,11 @@ class HomePage {
         this._media = new MediaCard(core, {art: 56});
         this._tiles = row('saturn-island-tiles');
         this._tiles.layout_manager.homogeneous = true;
+        this._tools = new KeyedChildren(this._tiles, {
+            key: item => `${item.id} ${item.label}`,
+            create: item => roundTool(island.iconOf(item), item.label, () => island.run(item), {size: 20}),
+            sync: (actor, item) => actor.setState(island.iconOf(item), island.isActive(item)),
+        });
         this.actor = column('saturn-island-page', this._levels, this._media.actor, this._tiles);
         core.reload('audio');
         core.reload('brightness');
@@ -77,13 +82,9 @@ class HomePage {
         this._levels.visible = this._sliders.some(level => level.actor.visible);
         this._media.update();
         this._media.actor.visible = Boolean(core.state('island').media);
-        this._tiles.destroy_all_children();
         const tiles = this._island.zone('tiles');
         this._tiles.visible = tiles.length > 0;
-        for (const item of tiles) {
-            this._tiles.add_child(roundTool(this._island.iconOf(item), item.label, () => this._island.run(item),
-                {active: this._island.isActive(item), size: 20}));
-        }
+        this._tools.update(tiles);
     }
 
 }
@@ -170,7 +171,14 @@ class ToolsPage {
     }
 
     update() {
-        const tools = this._island.zone('tools').map(item => {
+        const items = this._island.zone('tools');
+        const key = items.map(item => item.id).join();
+        if (key === this._key) {
+            items.forEach((item, k) => this._tools[k].setState(this._island.iconOf(item), this._island.isActive(item)));
+            return;
+        }
+        this._key = key;
+        const tools = this._tools = items.map(item => {
             const tool = roundTool(this._island.iconOf(item), item.label, () => this._island.run(item),
                 {active: this._island.isActive(item), size: 16});
             tool.add_style_class_name('saturn-tool-grid');
@@ -266,7 +274,14 @@ class PanelPage {
 
     update() {
         const items = this._items();
-        const grid = items.length ? rowsOf(items.map(item => this._tile(item)), PANEL_COLUMNS, 'saturn-panel-row', true)
+        const key = items.map(item => item.id).join();
+        if (key === this._key) {
+            items.forEach((item, k) => this._tiles[k].setState(item));
+            return;
+        }
+        this._key = key;
+        this._tiles = items.map(item => this._tile(item));
+        const grid = items.length ? rowsOf(this._tiles, PANEL_COLUMNS, 'saturn-panel-row', true)
             : label('Aucun résultat', 'saturn-hint');
         const previous = this._holder.get_child();
         this._holder.set_child(grid);
@@ -275,7 +290,6 @@ class PanelPage {
     }
 
     _tile(item) {
-        const active = item.kind === 'page' && item.target === this._island.previousPage || this._island.isActive(item);
         const caption = label(item.label, 'saturn-panel-label', {x_align: Clutter.ActorAlign.CENTER});
         caption.clutter_text.line_wrap = true;
         caption.clutter_text.line_alignment = 1;
@@ -286,8 +300,19 @@ class PanelPage {
             accessible_name: item.label,
             child: column('', image, middle,
                 label(item.shortcut || ' ', 'saturn-panel-shortcut', {x_align: Clutter.ActorAlign.CENTER}))});
-        if (active)
-            tile.add_style_class_name('saturn-panel-tile-active');
+        tile.setState = next => {
+            const active = next.kind === 'page' && next.target === this._island.previousPage || this._island.isActive(next);
+            const name = this._island.iconOf(next);
+            if (tile.shown === `${name} ${active}`)
+                return;
+            tile.shown = `${name} ${active}`;
+            image.setIcon(name, '#d4d5d9');
+            if (active)
+                tile.add_style_class_name('saturn-panel-tile-active');
+            else
+                tile.remove_style_class_name('saturn-panel-tile-active');
+        };
+        tile.setState(item);
         tile.connect('clicked', () => this._island.run(item));
         return tile;
     }
@@ -302,6 +327,7 @@ const PAGES = {home: HomePage, media: MediaPage, system: SystemPage, tools: Tool
 export class Island {
     constructor(core) {
         this.core = core;
+        core.islandPages = Object.keys(PAGES);
         this.page = 'home';
         this.previousPage = 'home';
         this._content = null;
@@ -465,7 +491,7 @@ export class Island {
     }
 
     show(page) {
-        if (!this.isOpen || page === this.page)
+        if (!this.isOpen || page === this.page || !PAGES[page])
             return;
         this.previousPage = this.page;
         this.page = page;
@@ -530,19 +556,36 @@ export class Island {
 
     _buildButtons() {
         for (const zone of ['left', 'right', 'bottom']) {
-            this._buttons[zone].forEach(each => each.destroy());
-            this._buttons[zone] = this.zone(zone).map(item => {
-                const here = item.kind === 'page' && item.target === this.page;
-                const active = this.isActive(item);
-                const actor = button({iconName: here && zone !== 'right' ? 'undo' : this.iconOf(item), size: 20,
-                    color: active ? '#7fb0ff' : COLORS.white, styleClass: 'saturn-island-button', accessible: item.label},
-                () => this.run(item));
-                if (here || active)
-                    actor.add_style_class_name('saturn-island-button-active');
-                this._root.add_child(actor);
-                return actor;
-            });
+            const items = this.zone(zone);
+            const key = items.map(item => item.id).join();
+            if (key !== this._buttons[zone].key) {
+                this._buttons[zone].forEach(each => each.destroy());
+                this._buttons[zone] = items.map(item => this._button(item));
+                this._buttons[zone].key = key;
+            }
+            this._buttons[zone].forEach((actor, k) => this._syncButton(actor, items[k], zone));
         }
+    }
+
+    _button(item) {
+        const actor = button({iconName: item.icon, size: 20, color: COLORS.white, styleClass: 'saturn-island-button',
+            accessible: item.label}, () => this.run(item));
+        this._root.add_child(actor);
+        return actor;
+    }
+
+    _syncButton(actor, item, zone) {
+        const here = item.kind === 'page' && item.target === this.page;
+        const active = this.isActive(item);
+        const name = here && zone !== 'right' ? 'undo' : this.iconOf(item);
+        if (actor.shown === `${name} ${active} ${here}`)
+            return;
+        actor.shown = `${name} ${active} ${here}`;
+        actor.image.setIcon(name, active ? '#7fb0ff' : COLORS.white);
+        if (here || active)
+            actor.add_style_class_name('saturn-island-button-active');
+        else
+            actor.remove_style_class_name('saturn-island-button-active');
     }
 
     /** Place la surface et les boutons ; appelé aussi quand une page change de hauteur. */

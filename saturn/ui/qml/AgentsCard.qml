@@ -5,7 +5,9 @@ import QtQuick.Layouts
 ColumnLayout {
     id: card
     readonly property int maxSessions: 5
-    readonly property var info: Saturn.state("agents", Saturn.statesRevision)
+    // Relu à l'identique, il ne doit rien refaire : comparé par son texte.
+    readonly property string infoText: JSON.stringify(Saturn.state("agents", Saturn.statesRevision))
+    readonly property var info: JSON.parse(infoText)
     // Un outil installé mais jamais utilisé n'apprend rien.
     readonly property var tools: (info.tools || []).filter(t => t.sessions.length || t.limits.length || t.week.messages)
     property real now: Date.now() / 1000

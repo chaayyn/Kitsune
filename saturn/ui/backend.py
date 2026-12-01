@@ -24,6 +24,7 @@ from PySide6.QtQuick import QQuickWindow
 
 from saturn import paths
 from saturn.ui import camera_view  # noqa: F401  (type QML)
+from saturn.shell_extension import ShellWatch
 from saturn.ui.client import CallError, DaemonClient
 from saturn.ui.settings_nav import build_nav
 from saturn.ui.models import ClipboardModel, ModuleListModel, NotesModel, SettingsModel, module_status
@@ -106,6 +107,9 @@ STATES = {
     "island": ("layout", "changed"),
 }
 
+#: Pages de l'îlot que ``IslandView.qml`` sait montrer.
+ISLAND_PAGES = ["home", "media", "clipboard", "system", "tools", "panel", "mixer", "timer", "calendar", "agents", "camera"]
+
 #: Actions qui rendent le nouvel état de leur module.
 STATE_ACTIONS = {
     "audio": {"set", "select", "route", "prefer_mic", "next_output"},
@@ -151,6 +155,7 @@ class Backend(QObject):
     awakeSettingsChanged = Signal()
     recentChanged = Signal()
     statesChanged = Signal()
+    shellOutdatedChanged = Signal()
     islandRequested = Signal()
     islandPageRequested = Signal(str)
     pageChanged = Signal()
@@ -219,12 +224,27 @@ class Backend(QObject):
             signal.connect(self._bump_revision)
             signal.connect(self._sync_states)
 
+        self._shell_outdated = False
+        connection = getattr(client, "connection", None)
+        self._shell_watch = ShellWatch(connection, self._on_shell) if isinstance(connection, Gio.DBusConnection) else None
         client.on_available_changed = self._on_available_changed
         client.on_module_changed = self._on_module_changed
         client.on_setting_changed = self._on_setting_changed
         client.on_module_event = self._on_module_event
         if client.available:
             self._on_available_changed(True)
+
+    # -- extension GNOME ---------------------------------------------------------------
+
+    @Property(bool, notify=shellOutdatedChanged)
+    def shellOutdated(self) -> bool:
+        """GNOME garde une ancienne extension jusqu'à la déconnexion."""
+        return self._shell_outdated
+
+    def _on_shell(self, _present: bool, outdated: bool) -> None:
+        if outdated != self._shell_outdated:
+            self._shell_outdated = outdated
+            self.shellOutdatedChanged.emit()
 
     # -- propriétés ------------------------------------------------------------------
 
@@ -404,13 +424,17 @@ class Backend(QObject):
     @Slot(str)
     def loadState(self, module_id: str) -> None:
         if self.running(module_id) and module_id in STATES:
+            params = {"pages": ISLAND_PAGES} if module_id == "island" else {}
             self.client.call_action(
-                module_id, STATES[module_id][0], {}, functools.partial(self._set_state, module_id), None
+                module_id, STATES[module_id][0], params, functools.partial(self._set_state, module_id), None
             )
 
     @Slot(str, str, "QVariantMap")
     def act(self, module_id: str, action_name: str, params: dict[str, Any]) -> None:
         """Action dont la réponse est le nouvel état (curseurs), ou sans réponse utile."""
+        if module_id == "island":
+            params = {**params, "pages": ISLAND_PAGES}
+
         def done(result: dict[str, Any]) -> None:
             if action_name in STATE_ACTIONS.get(module_id, ()):
                 self._set_state(module_id, result)
@@ -418,6 +442,8 @@ class Backend(QObject):
         self.client.call_action(module_id, action_name, dict(params), done, self._report)
 
     def _set_state(self, module_id: str, state: dict[str, Any]) -> None:
+        if self._states.get(module_id) == state:
+            return  # rien de neuf : le QML n'a pas à se refaire
         self._states[module_id] = dict(state)
         self._states_revision += 1
         self.statesChanged.emit()
@@ -493,6 +519,8 @@ class Backend(QObject):
     def openSettings(self, module_id: str = "") -> None:
         if module_id:
             self.openPage(module_id)
+        if self._shell_watch is not None:
+            self._shell_watch.check()
         self.settingsRequested.emit(module_id)
 
     @Slot(str, result=str)

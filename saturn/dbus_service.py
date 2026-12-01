@@ -133,6 +133,10 @@ class DBusService:
 
     # -- cycle de vie --------------------------------------------------------------
 
+    @property
+    def connection(self) -> Gio.DBusConnection | None:
+        return self._connection
+
     async def start(self, bus_type: Gio.BusType = Gio.BusType.SESSION) -> None:
         """Prend le nom sur le bus. Lève :class:`BusNameTakenError` en cas d'échec."""
         loop = asyncio.get_running_loop()

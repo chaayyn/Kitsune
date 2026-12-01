@@ -31,8 +31,18 @@ export function roundTool(iconName, text, onClicked, {active = false, size = 18}
     caption.clutter_text.line_alignment = Pango.Alignment.CENTER;
     const actor = new St.Button({child: column('saturn-tool-box', disc, caption), style_class: 'saturn-tool',
         can_focus: true, track_hover: true, x_expand: true, y_align: Clutter.ActorAlign.START, accessible_name: text});
-    if (active)
-        actor.add_style_class_name('saturn-tool-active');
+    const image = disc.get_child();
+    actor.setState = (nextIcon, on) => {
+        if (actor.shown === `${nextIcon} ${on}`)
+            return;
+        actor.shown = `${nextIcon} ${on}`;
+        image.setIcon(nextIcon, on ? COLORS.white : '#c9cacf');
+        if (on)
+            actor.add_style_class_name('saturn-tool-active');
+        else
+            actor.remove_style_class_name('saturn-tool-active');
+    };
+    actor.setState(iconName, active);
     actor.connect('clicked', () => onClicked());
     actor.caption = caption;
     return actor;
@@ -237,6 +247,11 @@ class ToolsSection {
 
     update() {
         const core = this._core;
+        const colors = core.state('color_picker').colors ?? [];
+        const key = JSON.stringify([['color_picker', 'cleaning', 'camera', 'scratchpad', 'island'].map(id => core.running(id)), colors]);
+        if (key === this._key)
+            return;
+        this._key = key;
         this._grid.destroy_all_children();
         for (const [id, iconName, text, run] of [
             ['color_picker', 'pipette', 'Pipette', () => core.pickColor()],
@@ -248,7 +263,6 @@ class ToolsSection {
                 this._grid.add_child(roundTool(iconName, text, run));
         }
         this._swatches.destroy_all_children();
-        const colors = core.state('color_picker').colors ?? [];
         this._swatches.visible = colors.length > 0;
         for (const {hex} of colors.slice(0, 9)) {
             const swatch = new St.Button({style_class: 'saturn-swatch', style: `background-color: ${hex};`,
@@ -277,6 +291,10 @@ class QuickSection {
     update(id) {
         if (id && id !== 'quick_actions')
             return;
+        const key = JSON.stringify(this._core.state('quick_actions'));
+        if (key === this._key)
+            return;
+        this._key = key;
         this._disarm();
         this._toggles.destroy_all_children();
         this._buttons.destroy_all_children();
@@ -338,9 +356,14 @@ class QuickSection {
 /** Bascules de quick_actions à montrer dans une autre section. */
 function quickToggles(core, ids) {
     const box = column('');
+    let key = null;
     box.sync = () => {
+        const actions = ids.map(id => core.quick(id)).filter(each => each);
+        if (key === JSON.stringify(actions))
+            return;
+        key = JSON.stringify(actions);
         box.destroy_all_children();
-        for (const action of ids.map(id => core.quick(id)).filter(each => each)) {
+        for (const action of actions) {
             const control = new Toggle(() => core.runQuick(action.id), {small: true, accessible: action.label});
             control.state = action.active;
             box.add_child(settingRow(action.label, '', control));

@@ -264,7 +264,10 @@ class MediaModule(Module):
         if state["playing"]:
             self._seen[name] = time.monotonic()
         # Un lecteur qui réannonce la même pochette l'a peut-être réécrite.
-        if self._players.get(name) != state or local_path(state["art_url"]) is not None:
+        path = local_path(state["art_url"])
+        with contextlib.suppress(OSError):
+            state["art_stamp"] = float(path.stat().st_mtime) if path is not None else 0.0
+        if self._players.get(name) != state:
             self._players[name] = state
             self._changed()
 

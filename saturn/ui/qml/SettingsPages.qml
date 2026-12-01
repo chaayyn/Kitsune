@@ -15,6 +15,30 @@ ColumnLayout {
 
     spacing: 22
 
+    // -- Extension restée chargée d'une version antérieure ---------------------------------
+    Rectangle {
+        visible: Saturn.shellOutdated
+        Layout.fillWidth: true
+        implicitHeight: outdated.implicitHeight + 24
+        radius: 12
+        color: Qt.rgba(1, 0.62, 0.26, 0.12)
+        border.width: 1
+        border.color: Qt.rgba(1, 0.62, 0.26, 0.45)
+        Text {
+            id: outdated
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.margins: 14
+            text: "Saturn a été mis à jour. Fermez la session et reconnectez-vous : GNOME garde l'ancienne extension jusque-là."
+            color: Theme.text
+            font.family: Theme.displayFont
+            font.variableAxes: ({ "wght": 500 })
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        }
+    }
+
     // -- Général ------------------------------------------------------------------------
     PageHeader {
         visible: pages.page === "app:general"

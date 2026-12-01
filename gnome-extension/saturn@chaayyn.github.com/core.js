@@ -30,6 +30,7 @@ const STATES = {
     timer: ['status', 'changed'],
     calendar: ['upcoming', 'changed'],
     agents: ['status', 'changed'],
+    camera: ['status', 'changed'],
     island: ['layout', 'changed'],
 };
 
@@ -162,6 +163,12 @@ export class Core extends Signals.EventEmitter {
         this.emit('close-surfaces');
         const openers = {settings: () => openSettings(argument), clipboard: openClipboard, scratchpad: openScratchpad};
         openers[what]().catch(error => Main.notifyError('Saturn', error.message));
+    }
+
+    /** Ouvre l'îlot à une page. */
+    openIsland(page) {
+        this.emit('close-surfaces');
+        this.emit('open-island', page);
     }
 
     async quit() {

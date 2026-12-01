@@ -241,9 +241,10 @@ class ToolsSection {
         for (const [id, iconName, text, run] of [
             ['color_picker', 'pipette', 'Pipette', () => core.pickColor()],
             ['cleaning', 'sparkles', 'Nettoyage', () => core.startCleaning()],
+            ['camera', 'camera', 'Miroir', () => core.openIsland('camera')],
             ['scratchpad', 'note', 'Bloc-notes', () => core.open('scratchpad')],
         ]) {
-            if (core.running(id))
+            if (core.running(id) && (id !== 'camera' || core.running('island')))
                 this._grid.add_child(roundTool(iconName, text, run));
         }
         this._swatches.destroy_all_children();
@@ -416,7 +417,7 @@ export const SECTIONS = [
         shown: core => (core.state('agents').tools ?? []).length > 0, Section: AgentsSection},
     {id: 'clipboard', icon: 'clipboard', title: 'Presse-papiers',
         modules: ['clipboard', 'paste_plain', 'clipboard_clear'], Section: ClipboardSection},
-    {id: 'tools', icon: 'wrench', title: 'Outils', modules: ['color_picker', 'cleaning', 'scratchpad'],
+    {id: 'tools', icon: 'wrench', title: 'Outils', modules: ['color_picker', 'cleaning', 'scratchpad', 'camera'],
         Section: ToolsSection},
     {id: 'quick', icon: 'toggles', title: 'Raccourcis rapides', modules: ['quick_actions'], Section: QuickSection},
 ];

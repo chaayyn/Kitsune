@@ -13,6 +13,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {DeviceChips, LevelSlider, MediaCard, Mixer, MonitorGrid} from './cards.js';
 import {roundTool} from './sections.js';
+import {CameraCard} from './camera.js';
 import {AgentsCard} from './agents.js';
 import {CalendarCard} from './calendar.js';
 import {TimerCard} from './timer.js';
@@ -28,7 +29,7 @@ const BUTTON = 44;
 const GAP = 10;
 const SIDE_TOP = 29;
 const BELOW = 12;
-const WIDTHS = {home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440, timer: 408, calendar: 440, agents: 440};
+const WIDTHS = {home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440, timer: 408, calendar: 440, agents: 440, camera: 532};
 const PANEL_COLUMNS = 5;
 const TOOL_COLUMNS = 5;
 
@@ -294,7 +295,7 @@ class PanelPage {
 
 const PAGES = {home: HomePage, media: MediaPage, system: SystemPage, tools: ToolsPage, clipboard: ClipboardPage,
     panel: PanelPage, mixer: MixerPage, timer: cardPage(TimerCard), calendar: cardPage(CalendarCard),
-    agents: cardPage(AgentsCard)};
+    agents: cardPage(AgentsCard), camera: cardPage(CameraCard)};
 
 // -- îlot -----------------------------------------------------------------------------------
 
@@ -322,6 +323,7 @@ export class Island {
         core.connectObject(
             'changed', (_core, id) => this._onChanged(id),
             'close-surfaces', () => this.close(),
+            'open-island', (_core, page) => this.open({grab: true, page}),
             'module-event', (_core, id, event) => this._content?.onEvent?.(id, event), this);
         this._placeHandle();
         this._onChanged('');

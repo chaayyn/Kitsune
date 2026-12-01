@@ -18,10 +18,10 @@ Window {
     Loader { active: Saturn.hasLayerShell; source: "IslandLayer.qml"; onLoaded: item.attach(win) }
 
     function toggle() { visible ? dismiss() : open() }
-    function open() {
+    function open(page) {
         if (!Saturn.running("island", Saturn.modulesRevision))
             return
-        view.page = "home"
+        view.page = page || "home"
         view.previousPage = "home"
         if (Saturn.canPosition) {
             x = Screen.virtualX + Math.round((Screen.width - width) / 2)
@@ -60,5 +60,6 @@ Window {
     Connections {
         target: Saturn
         function onIslandRequested() { win.toggle() }
+        function onIslandPageRequested(page) { if (win.visible) view.show(page); else win.open(page) }
     }
 }

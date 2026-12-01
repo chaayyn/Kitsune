@@ -49,6 +49,7 @@ CATALOG: tuple[Item, ...] = (
     _item("timer", "Minuteur", "timer", "page", "timer", "button tile panel tool", "timer"),
     _item("calendar", "Calendrier", "calendar", "page", "calendar", "button tile panel", "calendar"),
     _item("agents", "Agents IA", "agents", "page", "agents", "button tile panel", "agents"),
+    _item("camera", "Miroir", "camera", "page", "camera", "button tile panel tool", "camera"),
     _item("pipette", "Pipette", "pipette", "call", "color_picker.pick", "button tile panel tool", "color_picker",
           key="Super+Maj+C"),
     _item("cleaning", "Nettoyage", "sparkles", "call", "cleaning.start", "button tile panel tool", "cleaning"),
@@ -65,7 +66,6 @@ CATALOG: tuple[Item, ...] = (
     _item("mic_mute", "Couper le micro", "mic-off", "quick", "mic_mute", "button tile panel tool", "quick_actions"),
     _item("lock", "Verrouiller", "lock", "quick", "lock", "button tile panel tool", "quick_actions"),
     _item("settings", "Réglages", "settings", "open", "settings", "button tile"),
-    # À venir, chacun avec son module : agents, calendrier, minuteur, caméra, mélangeur.
 )
 BY_ID = {item.id: item for item in CATALOG}
 

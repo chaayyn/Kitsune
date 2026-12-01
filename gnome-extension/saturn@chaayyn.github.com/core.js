@@ -6,6 +6,7 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 
+import {Capturer} from './capture.js';
 import {CleaningOverlay, MODULE_ID as CLEANING} from './cleaning.js';
 import {ClipboardClearer, MODULE_ID as CLEAR} from './clear.js';
 import {ClipboardBridge} from './clipboard.js';
@@ -63,6 +64,7 @@ export class Core extends Signals.EventEmitter {
         this.starting = false;
         this._startTried = false;
 
+        this._capturer = new Capturer(this);
         this._clipboard = new ClipboardBridge();
         this._cleaning = new CleaningOverlay(() => this._exitCleaning());
         this._paster = new PlainPaster(() => this._client);
@@ -325,6 +327,10 @@ export class Core extends Signals.EventEmitter {
         } else if (id === 'audio' && event === 'selected') {
             Main.osdWindowManager.showOne(Main.layoutManager.primaryIndex,
                 gicon(data.kind === 'input' ? 'mic' : 'speaker', '#ffffff'), data.label, null);
+        } else if (id === 'capture' && event === 'capture-request') {
+            this._capturer?.run(data).catch(error => logError(error, 'Saturn : capture'));
+        } else if (id === 'capture' && event === 'captured' && data.status === 'error') {
+            Main.notifyError('Saturn', data.message);
         } else if (id === 'color_picker' && event === 'picked') {
             this._onPicked(data);
         } else if (id === 'keep_awake' && STOP_MESSAGES[data.reason]) {
@@ -389,6 +395,8 @@ export class Core extends Signals.EventEmitter {
             GLib.source_remove(this._autoStartId);
             this._autoStartId = 0;
         }
+        this._capturer?.destroy();
+        this._capturer = null;
         this._clipboard?.destroy();
         this._clearer?.destroy();  // avant le client : il peut encore prévenir le démon
         this._cleaning?.destroy();

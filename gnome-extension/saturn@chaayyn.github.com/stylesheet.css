@@ -1062,6 +1062,25 @@
   color: #6b6c72;
 }
 
+/* -- capture ---------------------------------------------------------------------------- */
+
+.saturn-capture-shade {
+  background-color: rgba(0, 0, 0, 0.45);
+}
+
+.saturn-capture-frame {
+  border: 1px solid #3478f6;
+}
+
+.saturn-capture-size {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 9pt;
+  color: #ffffff;
+  background-color: rgba(0, 0, 0, 0.8);
+  border-radius: 8px;
+  padding: 3px 8px;
+}
+
 /* -- mode nettoyage -------------------------------------------------------------------- */
 
 .saturn-cleaning {

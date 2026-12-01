@@ -100,6 +100,7 @@ L'interface parle au démon avec Gio plutôt que QtDBus : PySide6 convertit mal 
 - **Ports en écoute** (`ports`) : programmes, adresses, et ceux que le réseau peut joindre ; `stop_process` ferme un programme à vous. Actions `status`, `stop_process`.
 
   Pour ces trois fonctions, rien ne se fait sans confirmation (`confirm` dans l'appel), et tout ce qui demande `sudo` s'ouvre dans un terminal où la commande se voit : Saturn n'élève jamais ses droits.
+- **Fenêtres** (`windows`, GNOME) : sélecteur avec aperçus vivants et filtre (`Super+Maj+W`), disposition par `Ctrl+Super` + flèches, `U I J K` (quarts), `E R T` (tiers), `Retour` (remettre en place), `N` (écran suivant), dans le menu et l'îlot. Aimantation aux bords en option, désactivée au départ. Les raccourcis se changent dans le schéma GSettings de l'extension.
 - **Réseau** (`network`) : débits en direct, nom du réseau (NetworkManager s'il est là), adresses IPv4 et IPv6, passerelle, à copier d'un clic. Aucune requête n'est envoyée. Actions `status`, `copy`.
 - **Températures** (`sensors`) : températures et ventilateurs de `/sys/class/hwmon` (sinon `/sys/class/thermal`), une ligne par puce. Action `status`.
 - **Alertes** (`alerts`, désactivé au départ) : processeur, température, mémoire, disque, batterie faible ou chargée. Un seuil doit être tenu (une minute pour le processeur) et une alerte ne revient qu'après un retour à la normale, ou au bout d'une heure. Actions `status`, `test`.

@@ -73,11 +73,16 @@ CATALOG: tuple[Item, ...] = (
           "quick_actions"),
     _item("mic_mute", "Couper le micro", "mic-off", "quick", "mic_mute", "button tile panel tool", "quick_actions"),
     _item("lock", "Verrouiller", "lock", "quick", "lock", "button tile panel tool", "quick_actions"),
+    # Sous GNOME seulement : les autres interfaces ne connaissent ni cette page ni ce sélecteur.
+    _item("windows", "Disposition", "layout", "page", "windows", "button tile panel", "windows"),
+    _item("switcher", "Fenêtres", "layout-grid", "open", "switcher", "button tile panel tool", "windows", key="Super+Maj+W"),
     _item("apps", "Applications", "package", "settings", "apps", "button tile panel tool", "apps"),
     _item("cleaner", "Nettoyeur", "brush-cleaning", "settings", "cleaner", "button tile panel tool", "cleaner"),
     _item("ports", "Ports en écoute", "plug", "settings", "ports", "button tile panel tool", "ports"),
     _item("settings", "Réglages", "settings", "open", "settings", "button tile"),
 )
+#: L'extension seule sait le faire.
+GNOME_ONLY = {"windows", "switcher"}
 BY_ID = {item.id: item for item in CATALOG}
 
 #: Zones de la disposition : (ce qu'elles acceptent, nombre maximal).

@@ -46,5 +46,75 @@
       <summary>Copier le texte à l'écran</summary>
       <description>Lit le texte d'une zone de l'écran et le copie.</description>
     </key>
+    <key name="window-left" type="as">
+      <default><![CDATA[['<Control><Super>Left']]]></default>
+      <summary>Moitié gauche</summary>
+      <description>Place la fenêtre active.</description>
+    </key>
+    <key name="window-right" type="as">
+      <default><![CDATA[['<Control><Super>Right']]]></default>
+      <summary>Moitié droite</summary>
+      <description>Place la fenêtre active.</description>
+    </key>
+    <key name="window-maximize" type="as">
+      <default><![CDATA[['<Control><Super>Up']]]></default>
+      <summary>Agrandir</summary>
+      <description>Place la fenêtre active.</description>
+    </key>
+    <key name="window-center" type="as">
+      <default><![CDATA[['<Control><Super>Down']]]></default>
+      <summary>Centrer</summary>
+      <description>Place la fenêtre active.</description>
+    </key>
+    <key name="window-top-left" type="as">
+      <default><![CDATA[['<Control><Super>u']]]></default>
+      <summary>Quart haut gauche</summary>
+      <description>Place la fenêtre active.</description>
+    </key>
+    <key name="window-top-right" type="as">
+      <default><![CDATA[['<Control><Super>i']]]></default>
+      <summary>Quart haut droit</summary>
+      <description>Place la fenêtre active.</description>
+    </key>
+    <key name="window-bottom-left" type="as">
+      <default><![CDATA[['<Control><Super>j']]]></default>
+      <summary>Quart bas gauche</summary>
+      <description>Place la fenêtre active.</description>
+    </key>
+    <key name="window-bottom-right" type="as">
+      <default><![CDATA[['<Control><Super>k']]]></default>
+      <summary>Quart bas droit</summary>
+      <description>Place la fenêtre active.</description>
+    </key>
+    <key name="window-third-left" type="as">
+      <default><![CDATA[['<Control><Super>e']]]></default>
+      <summary>Tiers gauche</summary>
+      <description>Place la fenêtre active.</description>
+    </key>
+    <key name="window-third-center" type="as">
+      <default><![CDATA[['<Control><Super>r']]]></default>
+      <summary>Tiers central</summary>
+      <description>Place la fenêtre active.</description>
+    </key>
+    <key name="window-third-right" type="as">
+      <default><![CDATA[['<Control><Super>t']]]></default>
+      <summary>Tiers droit</summary>
+      <description>Place la fenêtre active.</description>
+    </key>
+    <key name="window-restore" type="as">
+      <default><![CDATA[['<Control><Super>BackSpace']]]></default>
+      <summary>Remettre en place</summary>
+      <description>Rend à la fenêtre sa place d'avant.</description>
+    </key>
+    <key name="window-next-monitor" type="as">
+      <default><![CDATA[['<Control><Super>n']]]></default>
+      <summary>Écran suivant</summary>
+      <description>Envoie la fenêtre active sur l'écran suivant.</description>
+    </key>
+    <key name="window-switcher" type="as">
+      <default><![CDATA[['<Super><Shift>w']]]></default>
+      <summary>Sélecteur de fenêtres</summary>
+      <description>Ouvre ou ferme le sélecteur de fenêtres.</description>
+    </key>
   </schema>
 </schemalist>

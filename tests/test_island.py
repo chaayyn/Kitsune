@@ -8,7 +8,7 @@ import pytest
 from saturn.config import Config
 from saturn.errors import ActionError
 from saturn.manager import ModuleManager
-from saturn.modules.island.catalog import CATALOG, ZONES, clean_zone
+from saturn.modules.island.catalog import CATALOG, GNOME_ONLY, ZONES, clean_zone
 from saturn.registry import Registry
 from saturn.ui.backend import ISLAND_PAGES
 from saturn.ui.theme import ICONS
@@ -109,10 +109,13 @@ def test_older_interfaces_only_get_pages_they_know(env, isolated_xdg: Path) -> N
 def test_every_page_of_the_catalog_is_known_everywhere() -> None:
     root = Path(__file__).resolve().parents[1]
     pages = {item.target for item in CATALOG if item.kind == "page"}
-    assert pages <= set(ISLAND_PAGES)
+    gnome = {item.target for item in CATALOG if item.kind == "page" and item.id in GNOME_ONLY}
+    assert pages - gnome <= set(ISLAND_PAGES)
     qml = (root / "saturn/ui/qml/IslandView.qml").read_text()
     extension = (root / "gnome-extension/saturn@chaayyn.github.com/island.js").read_text()
     block = extension[extension.index("const PAGES"):]
     block = block[:block.index("};")]
     for page in ISLAND_PAGES:
         assert f"{page}: {page}Page" in qml and f"{page}: " in block, page
+    for page in gnome:
+        assert f"{page}: " in block, page

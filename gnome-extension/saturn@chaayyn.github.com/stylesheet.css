@@ -1081,6 +1081,79 @@
   padding: 3px 8px;
 }
 
+/* -- fenêtres --------------------------------------------------------------------------- */
+
+.saturn-windows,
+.saturn-mini-rows {
+  spacing: 8px;
+}
+
+.saturn-mini-row {
+  spacing: 6px;
+}
+
+.saturn-mini-button {
+  height: 42px;
+  border-radius: 11px;
+  background-color: rgba(255, 255, 255, 0.05);
+  transition-duration: 200ms;
+}
+
+.saturn-mini-button:hover,
+.saturn-mini-button:focus {
+  background-color: rgba(52, 120, 246, 0.24);
+}
+
+.saturn-mini {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 5px;
+}
+
+.saturn-mini-fill {
+  background-color: #7fb0ff;
+  border-radius: 3px;
+}
+
+.saturn-mini-empty {
+  border: 1px solid #7fb0ff;
+  border-radius: 3px;
+}
+
+.saturn-snap-preview {
+  background-color: rgba(52, 120, 246, 0.25);
+  border: 2px solid #3478f6;
+  border-radius: 14px;
+}
+
+.saturn-switcher-rows {
+  spacing: 12px;
+  padding: 4px 8px;
+}
+
+.saturn-switcher-row {
+  spacing: 12px;
+}
+
+.saturn-switcher-card {
+  border-radius: 16px;
+  padding: 9px;
+  border: 1px solid transparent;
+}
+
+.saturn-switcher-card-active {
+  background-color: #26272b;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.saturn-switcher-card-box {
+  spacing: 8px;
+}
+
+.saturn-switcher-preview {
+  border-radius: 10px;
+  background-color: #0a0a0b;
+}
+
 /* -- mode nettoyage -------------------------------------------------------------------- */
 
 .saturn-cleaning {

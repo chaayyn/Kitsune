@@ -34,6 +34,7 @@ const STATES = {
     camera: ['status', 'changed'],
     menubar: ['layout', 'changed'],
     snippets: ['list', 'changed'],
+    windows: ['status', 'changed'],
     island: ['layout', 'changed', core => ({pages: core.islandPages})],
 };
 
@@ -182,9 +183,9 @@ export class Core extends Signals.EventEmitter {
     }
 
     open(what, argument = '') {
-        if (what === 'command') {
+        if (what === 'command' || what === 'switcher') {
             this.emit('close-surfaces');
-            this.emit('open-command');
+            this.emit(`open-${what}`);
             return;
         }
         this.emit('close-surfaces');

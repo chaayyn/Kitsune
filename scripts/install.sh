@@ -3,6 +3,7 @@
 #
 #  - ~/.local/bin/saturnd et ~/.local/bin/saturn : lanceurs vers ce dépôt
 #  - activation D-Bus de org.saturn.Daemon : le démon démarre à la demande
+#  - Saturn dans la liste des applications, avec son icône
 #  - extension GNOME Shell (lien symbolique) et police Space Grotesk
 #
 # Relancer le script est sans danger. Désinstaller : scripts/uninstall.sh
@@ -39,6 +40,17 @@ for pair in "org.saturn.Daemon:saturnd" "org.saturn.Ui:saturn"; do
     printf '[D-BUS Service]\nName=%s\nExec=%s\n' "${pair%%:*}" "${BIN_DIR}/${pair#*:}" \
         > "${DBUS_DIR}/${pair%%:*}.service"
 done
+
+step "Liste des applications"
+mkdir -p "${DATA_HOME}/applications"
+sed "s|@BIN@|${BIN_DIR}|g" "${REPO}/assets/desktop/saturn.desktop" > "${DATA_HOME}/applications/saturn.desktop"
+for size in 16 22 24 32 48 64 128 256 512; do
+    mkdir -p "${DATA_HOME}/icons/hicolor/${size}x${size}/apps"
+    ln -sfn "${REPO}/assets/icons/saturn-${size}.png" "${DATA_HOME}/icons/hicolor/${size}x${size}/apps/saturn.png"
+done
+command -v update-desktop-database >/dev/null && update-desktop-database -q "${DATA_HOME}/applications" || true
+# Sans index.theme à côté, un cache d'icônes ferait ignorer tout le dossier : on ne l'actualise que s'il existe.
+[[ -f "${DATA_HOME}/icons/hicolor/icon-theme.cache" ]] && gtk-update-icon-cache -qtf "${DATA_HOME}/icons/hicolor" || true
 
 step "Police Space Grotesk"
 mkdir -p "${FONT_DIR}"

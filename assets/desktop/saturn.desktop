@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Saturn
+GenericName=Boîte à outils
+Comment=Presse-papiers, îlot, son, minuteur et outils du quotidien
+Exec=@BIN@/saturn --settings
+TryExec=@BIN@/saturn
+Icon=saturn
+Terminal=false
+StartupNotify=true
+StartupWMClass=saturn
+Categories=Utility;Settings;
+Keywords=presse-papiers;clipboard;îlot;minuteur;bloc-notes;mélangeur;pipette;
+Actions=clipboard;scratchpad;
+
+[Desktop Action clipboard]
+Name=Historique du presse-papiers
+Exec=@BIN@/saturn --clipboard
+
+[Desktop Action scratchpad]
+Name=Bloc-notes
+Exec=@BIN@/saturn --scratchpad

@@ -104,11 +104,15 @@ STATES = {
     "agents": ("status", "changed"),
     "camera": ("status", "changed"),
     "menubar": ("layout", "changed"),
+    "network": ("status", ""),
+    "sensors": ("status", ""),
+    "alerts": ("status", "alert"),
     "island": ("layout", "changed"),
 }
 
 #: Pages de l'îlot que ``IslandView.qml`` sait montrer.
-ISLAND_PAGES = ["home", "media", "clipboard", "system", "tools", "panel", "mixer", "timer", "calendar", "agents", "camera"]
+ISLAND_PAGES = ["home", "media", "clipboard", "system", "tools", "panel", "mixer", "timer", "calendar", "agents", "camera",
+                "network", "sensors"]
 
 #: Actions qui rendent le nouvel état de leur module.
 STATE_ACTIONS = {
@@ -539,6 +543,11 @@ class Backend(QObject):
         return self._icons[name]
 
     @Slot(str)
+    def copyAddress(self, what: str) -> None:
+        self.client.call_action("network", "copy", {"what": what},
+                                lambda result: self.notify.emit(f"{result['text']} copié", "info"), self._report)
+
+    @Slot(str)
     def openIsland(self, page: str) -> None:
         """Îlot de l'extension si elle est là, sinon le nôtre."""
         def done(connection: Gio.DBusConnection, result: Gio.AsyncResult) -> None:
@@ -741,13 +750,17 @@ class Backend(QObject):
             self._notes.clear()
             return
 
+        edits = self._edits
+
         def listed(result: dict[str, Any]) -> None:
             self._notes.load(result.get("notes", []))
             ids = self._notes.ids()
             target = select if select in ids else (self._current_note if self._current_note in ids else -1)
             if target == -1 and ids:
                 target = ids[0]
-            if target != self._current_note or select != -1:
+            # Une frappe est passée entre-temps : la note ouverte n'est pas relue par-dessus.
+            stale = target == self._current_note and edits != self._edits
+            if target != self._current_note or (select != -1 and not stale):
                 self._current_note = target
                 self.scratchpadStateChanged.emit()
                 self._load_note(target)

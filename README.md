@@ -39,7 +39,7 @@ Données : `~/.config/saturn/` pour les réglages, `~/.local/share/saturn/module
 ./scripts/install.sh      # désinstaller : ./scripts/uninstall.sh
 ```
 
-Sans `sudo`, pour l'utilisateur courant : lanceurs `saturnd` et `saturn` dans `~/.local/bin` (ils pointent vers ce dépôt), activation D-Bus de `org.saturn.Daemon` (le démon démarre à la première demande), police Space Grotesk, extension GNOME Shell, et Saturn dans la liste des applications (il ouvre les Réglages). Sous GNOME Wayland, l'extension n'est chargée qu'après une déconnexion / reconnexion. Après une mise à jour aussi : tant que GNOME garde l'ancienne, Saturn le signale (notification, Réglages, menu) et ne lui propose que les pages qu'elle connaît.
+Sans `sudo`, pour l'utilisateur courant : lanceurs `saturnd` et `saturn` dans `~/.local/bin` (ils pointent vers ce dépôt), activation D-Bus de `org.saturn.Daemon` (le démon démarre à la première demande), police Space Grotesk, extension GNOME Shell, et Saturn dans la liste des applications (il ouvre les Réglages). Hors GNOME, Saturn démarre avec la session (`saturn --background`, entrée XDG `autostart` ; `./scripts/install.sh --no-autostart` pour s'en passer). Sway et Hyprland ne lisent pas ces entrées : ajoutez `exec saturn --background` à leur configuration. Sous GNOME Wayland, l'extension n'est chargée qu'après une déconnexion / reconnexion. Après une mise à jour aussi : tant que GNOME garde l'ancienne, Saturn le signale (notification, Réglages, menu) et ne lui propose que les pages qu'elle connaît.
 
 ## Lancer
 

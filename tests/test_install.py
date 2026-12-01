@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+from gi.repository import GLib
+
+from tests.conftest import needs_dbus, wait_for_owner
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,3 +49,48 @@ def test_application_entry(home) -> None:
     subprocess.run(["bash", str(ROOT / "scripts/uninstall.sh")], env=env, check=True, capture_output=True, timeout=60)
     assert not entry.exists() and not icon.exists() and not icon.is_symlink()
     assert not (folder / ".local/bin/saturn").exists()
+
+
+def test_autostart_is_for_other_desktops(home) -> None:
+    folder, env = home
+    script = str(ROOT / "scripts/install.sh")
+    entry = folder / ".config/autostart/saturn.desktop"
+
+    def install(*args: str) -> None:
+        subprocess.run(["bash", script, *args], env=env, check=True, capture_output=True, timeout=60)
+
+    install()
+    text = entry.read_text()
+    assert "NotShowIn=GNOME;" in text and f"Exec={folder}/.local/bin/saturn --background" in text
+    if shutil.which("desktop-file-validate"):
+        assert subprocess.run(["desktop-file-validate", str(entry)]).returncode == 0
+    info = GLib.KeyFile()
+    info.load_from_file(str(entry), GLib.KeyFileFlags.NONE)
+    assert info.get_string_list("Desktop Entry", "NotShowIn") == ["GNOME"]
+    entry.write_text(text + "Hidden=true\n")  # désactivé par l'utilisateur : on n'y revient pas
+    install()
+    assert "Hidden=true" in entry.read_text()
+    install("--no-autostart")
+    assert not entry.exists()
+    install()
+    subprocess.run(["bash", str(ROOT / "scripts/uninstall.sh")], env=env, check=True, capture_output=True, timeout=60)
+    assert not entry.exists()
+
+
+@needs_dbus
+def test_background_starts_the_daemon_without_windows(bus, tmp_path: Path) -> None:
+    pytest.importorskip("PySide6")
+    address, connection = bus
+    env = os.environ | {"DBUS_SESSION_BUS_ADDRESS": address, "DBUS_SYSTEM_BUS_ADDRESS": address, "QT_QPA_PLATFORM": "offscreen",
+                        "QT_QPA_PLATFORMTHEME": "", "GSETTINGS_BACKEND": "memory", "PYTHONPATH": str(ROOT),
+                        "PATH": str(tmp_path) + ":/usr/bin:/bin", "XDG_CURRENT_DESKTOP": "KDE"}
+    process = subprocess.Popen([sys.executable, "-m", "saturn.ui", "--background"], env=env, stderr=subprocess.PIPE, text=True)
+    try:
+        wait_for_owner(connection)  # le démon est là
+        second = subprocess.run([sys.executable, "-m", "saturn.ui", "--background"], env=env, timeout=20, capture_output=True)
+        assert second.returncode == 0 and process.poll() is None
+    finally:
+        with contextlib.suppress(GLib.Error):
+            connection.call_sync("org.saturn.Daemon", "/org/saturn/Daemon", "org.saturn.Daemon1", "Quit", None, None, 0, 3000, None)
+        process.terminate()
+        process.wait(10)

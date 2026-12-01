@@ -20,11 +20,12 @@ Item {
     required property bool hasMinimum
     required property bool hasMaximum
 
+    property bool first: index === 0
     readonly property bool numeric: type === "int" || type === "float"
 
     implicitHeight: layout.implicitHeight + 24
 
-    Rectangle { visible: row.index > 0; x: 16; width: parent.width - 32; height: 1; color: Theme.border }
+    Rectangle { visible: !row.first; x: 16; width: parent.width - 32; height: 1; color: Theme.border }
 
     ColumnLayout {
         id: layout
@@ -43,6 +44,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 2
                 Text {
+                    Layout.fillWidth: true
                     text: row.label
                     color: Theme.text
                     font.family: Theme.displayFont

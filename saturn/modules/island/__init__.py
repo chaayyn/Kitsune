@@ -16,10 +16,10 @@ MANIFEST = ModuleInfo(
     default_enabled=True,
     icon="island",
     settings=(
-        _zone("left", "À gauche", "panel", "media", "notes"),
+        _zone("left", "À gauche", "panel", "media", "agents"),
         _zone("right", "À droite", "system", "tools", "clipboard"),
         _zone("bottom", "En dessous", "settings", "awake"),
-        _zone("tiles", "Tuiles", "volume", "awake", "pipette", "dark_theme"),
+        _zone("tiles", "Tuiles", "mixer", "awake", "timer", "calendar"),
         Setting("scale", SettingType.INT, 100, "Taille", "En pourcentage. Aussi avec la poignée de l'aperçu.",
                 minimum=80, maximum=140),
         Setting(

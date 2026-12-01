@@ -18,6 +18,9 @@ import {SaturnIndicator} from './menu.js';
 import {setIconRoot} from './ui.js';
 
 const SHELL_BUS_NAME = 'org.saturn.Shell';
+const SHELL_XML = `<node><interface name="org.saturn.Shell1">
+  <method name="OpenIsland"><arg type="s" name="page" direction="in"/></method>
+</interface></node>`;
 
 export default class SaturnExtension extends Extension {
     enable() {
@@ -26,6 +29,11 @@ export default class SaturnExtension extends Extension {
         this._indicator = new SaturnIndicator(this, this._core);
         this._island = new Island(this._core);
         Main.panel.addToStatusArea(this.uuid, this._indicator);
+        // Pour l'interface Qt : elle ne peut pas ouvrir l'îlot du Shell elle-même.
+        this._exported = Gio.DBusExportedObject.wrapJSObject(SHELL_XML, {
+            OpenIsland: page => this._island.openAt(page),
+        });
+        this._exported.export(Gio.DBus.session, '/org/saturn/Shell');
         this._nameId = Gio.bus_own_name(Gio.BusType.SESSION, SHELL_BUS_NAME,
             Gio.BusNameOwnerFlags.NONE, null, null, null);
 
@@ -52,6 +60,8 @@ export default class SaturnExtension extends Extension {
             Gio.bus_unown_name(this._nameId);
             this._nameId = 0;
         }
+        this._exported?.unexport();
+        this._exported = null;
         this._island?.destroy();
         this._island = null;
         this._indicator?.destroy();

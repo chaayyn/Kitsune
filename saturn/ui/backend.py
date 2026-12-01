@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import shiboken6
+from gi.repository import Gio, GLib
 from PySide6.QtCore import Property, QLibraryInfo, QObject, QPoint, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication
 from PySide6.QtQuick import QQuickWindow
@@ -101,6 +102,7 @@ STATES = {
     "calendar": ("upcoming", "changed"),
     "agents": ("status", "changed"),
     "camera": ("status", "changed"),
+    "menubar": ("layout", "changed"),
     "island": ("layout", "changed"),
 }
 
@@ -424,8 +426,9 @@ class Backend(QObject):
         for module_id in live - self._live:
             self.loadState(module_id)
         self._live = live
-        # Le catalogue de l'îlot dépend des modules actifs.
+        # Leur contenu dépend des modules actifs.
         self.loadState("island")
+        self.loadState("menubar")
 
     @Property("QVariantMap", notify=awakeSettingsChanged)
     def awakeSettings(self) -> dict[str, Any]:
@@ -493,7 +496,17 @@ class Backend(QObject):
 
     @Slot(str)
     def openIsland(self, page: str) -> None:
-        self.islandPageRequested.emit(page)
+        """Îlot de l'extension si elle est là, sinon le nôtre."""
+        def done(connection: Gio.DBusConnection, result: Gio.AsyncResult) -> None:
+            try:
+                connection.call_finish(result)
+            except GLib.Error:
+                self.islandPageRequested.emit(page)
+
+        self.client.connection.call(
+            "org.saturn.Shell", "/org/saturn/Shell", "org.saturn.Shell1", "OpenIsland", GLib.Variant("(s)", (page,)),
+            None, Gio.DBusCallFlags.NO_AUTO_START, 2000, None, done,
+        )
 
     @Slot()
     def toggleIsland(self) -> None:

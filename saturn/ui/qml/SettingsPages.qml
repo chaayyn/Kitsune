@@ -8,7 +8,9 @@ ColumnLayout {
     readonly property string page: Saturn.currentPage
     readonly property var module: Saturn.currentModule
     // Modules dont la page a un contenu à eux, au-dessus des réglages.
-    readonly property var special: ({ island: "IslandEditor.qml", audio: "AudioSettings.qml" })
+    readonly property var special: ({ island: "IslandEditor.qml", audio: "AudioSettings.qml", menubar: "MenubarPreview.qml" })
+    // Une page peut montrer ses réglages en plusieurs volets.
+    readonly property var shownKeys: extra.item && extra.item.shownKeys !== undefined ? extra.item.shownKeys : null
     readonly property bool isModule: !page.startsWith("app:")
 
     spacing: 22
@@ -177,16 +179,21 @@ ColumnLayout {
         }
     }
     Loader {
+        id: extra
         Layout.fillWidth: true
         visible: active
         active: pages.module.status === "running" && pages.special[pages.page] !== undefined
         source: active ? pages.special[pages.page] : ""
     }
     Card {
-        visible: pages.isModule && Saturn.settings.count > 0
+        visible: pages.isModule && Saturn.settings.count > 0 && (pages.shownKeys === null || pages.shownKeys.length > 0)
         Repeater {
             model: Saturn.settings
-            delegate: SettingRow { Layout.fillWidth: true }
+            delegate: SettingRow {
+                Layout.fillWidth: true
+                visible: pages.shownKeys === null || pages.shownKeys.includes(key)
+                first: pages.shownKeys === null ? index === 0 : key === pages.shownKeys[0]
+            }
         }
     }
 }

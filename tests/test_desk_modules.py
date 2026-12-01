@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import http.server
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -14,7 +16,7 @@ from saturn.config import Config
 from saturn.errors import ActionError
 from saturn.manager import ModuleManager
 from saturn.modules.brightness import module as brightness
-from saturn.modules.media.module import describe, download_art, local_art
+from saturn.modules.media.module import ART_MAX, app_icon, copy_art, describe, download_art, inline_art, local_path
 from saturn.modules.monitor import module as monitor
 from saturn.registry import Registry
 from tests.conftest import needs_dbus, spawn_daemon, stop_process, wait_for_owner
@@ -126,15 +128,134 @@ def test_media_metadata_and_art(tmp_path: Path) -> None:
     assert state["player"] == "vlc" and state["artist"] == "A, B" and state["playing"]
     cover = tmp_path / "é c.png"
     cover.write_bytes(b"x")
-    assert local_art(cover.as_uri()) == str(cover)
-    assert local_art("file:///absent.png") == "" and local_art("https://exemple.fr/a.png") == ""
-    assert download_art("file:///etc/passwd", tmp_path / "art") == ""
+    assert local_path(cover.as_uri()) == cover and local_path("https://exemple.fr/a.png") is None
+    folder = tmp_path / "art"
+    first = copy_art(cover, folder)
+    assert Path(first).read_bytes() == b"x" and copy_art(cover, folder) == first
+    cover.write_bytes(b"autre")  # même chemin, autre image : autre copie
+    assert Path(copy_art(cover, folder)).read_bytes() == b"autre" != Path(first).read_bytes()
+    assert copy_art(tmp_path / "absent.png", folder) == "" and copy_art(tmp_path, folder) == ""
+    cover.write_bytes(b"0" * (ART_MAX + 1))
+    assert copy_art(cover, folder) == ""
+    assert Path(inline_art("data:image/png;base64,eHk=", folder)).read_bytes() == b"xy"
+    assert inline_art("data:text/html;base64,eHk=", folder) == "" == inline_art("data:image/png;base64,é", folder)
+    assert download_art("file:///etc/passwd", folder) == ""
+
+
+def test_application_icon(tmp_path: Path, monkeypatch) -> None:
+    class App:
+        def __init__(self, id_: str, name: str) -> None:
+            self.id, self.name = id_, name
+
+        def get_id(self):
+            return self.id
+
+        def get_name(self):
+            return self.name
+
+        def get_icon(self):
+            return Gio.ThemedIcon.new(f"icone-{self.id}")
+
+    apps = [App("spotify_spotify.desktop", "Spotify"), App("org.gnome.Music.desktop", "Musique"),
+            App("firefox-esr.desktop", "Firefox ESR"), App("claude.desktop", "Claude"), App("chromium.desktop", "Chromium")]
+    monkeypatch.setattr(Gio.AppInfo, "get_all", lambda: apps)
+    assert app_icon("spotify", "Spotify", "spotify") == "icone-spotify_spotify.desktop"
+    assert app_icon("org.gnome.Music", "Musique", "") == "icone-org.gnome.Music.desktop"
+    assert app_icon("", "Mozilla Firefox", "firefox") == "icone-firefox-esr.desktop"
+    assert app_icon("", "Claude", "") == "icone-claude.desktop"  # Electron : nom de bus « chromium »
+    assert app_icon("", "Inconnu", "") == ""
 
 
 PLAYER_XML = """<node><interface name="org.mpris.MediaPlayer2.Player">
 <method name="PlayPause"/><method name="Next"/><method name="Previous"/>
 <property name="PlaybackStatus" type="s" access="read"/><property name="Metadata" type="a{sv}" access="read"/>
 </interface></node>"""
+
+
+@needs_dbus
+def test_media_art_late_replaced_and_remote(bus, tmp_path: Path) -> None:
+    address, connection = bus
+    picture = b"\x89PNG image"
+    hits: list[str] = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            hits.append(self.path)
+            self.send_response(200 if self.path == "/a.png" else 404)
+            self.send_header("Content-Type", "image/png")
+            self.end_headers()
+            self.wfile.write(picture)
+
+        def log_message(self, *_args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    late = tmp_path / "chromium.png"
+    state = {"status": "Playing", "title": "Titre", "art": late.as_uri()}
+    link = Gio.DBusConnection.new_for_address_sync(
+        address, Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION, None, None)
+
+    def get(_c, _s, _p, _i, prop):
+        return GLib.Variant("s", state["status"]) if prop == "PlaybackStatus" else GLib.Variant(
+            "a{sv}", {"xesam:title": GLib.Variant("s", state["title"]), "mpris:artUrl": GLib.Variant("s", state["art"])})
+
+    link.register_object("/org/mpris/MediaPlayer2", Gio.DBusNodeInfo.new_for_xml(PLAYER_XML).interfaces[0],
+                         lambda *a: None, get, None)
+    link.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName",
+                   GLib.Variant("(su)", ("org.mpris.MediaPlayer2.chromium.instance1", 4)), None, 0, -1, None)
+
+    def change(**values: str) -> None:
+        state.update(values)
+        link.emit_signal(None, "/org/mpris/MediaPlayer2", "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                         GLib.Variant("(sa{sv}as)", ("org.mpris.MediaPlayer2.Player", {}, ["Metadata"])))
+
+    def call(method: str, *args) -> Any:
+        result: list[Any] = []
+        connection.call("org.saturn.Daemon", "/org/saturn/Daemon", "org.saturn.Daemon1", method, GLib.Variant(*args),
+                        None, 0, 5000, None, lambda c, r: result.append(c.call_finish(r).unpack()))
+        while not result:
+            GLib.MainContext.default().iteration(True)
+        return result[0]
+
+    def status() -> dict[str, Any]:
+        return call("CallAction", "(ssa{sv})", ("media", "status", {}))[0]
+
+    def wait(predicate) -> None:
+        deadline = time.monotonic() + 6
+        while not predicate(status()):
+            assert time.monotonic() < deadline, status()
+            time.sleep(0.05)
+
+    daemon = spawn_daemon(address)
+    try:
+        wait_for_owner(connection)
+        wait(lambda s: s["available"] and s["art"] == "" and s["art_blocked"] is False)
+        late.write_bytes(b"une")  # annoncée avant d'être écrite
+        wait(lambda s: s["art"] and Path(s["art"]).read_bytes() == b"une")
+        before = status()["art"]
+        late.write_bytes(b"deux !")  # même chemin
+        change(title="Suivant")
+        wait(lambda s: s["art"] != before and Path(s["art"]).read_bytes() == b"deux !")
+        late.unlink()  # le navigateur l'efface : notre copie reste affichable jusqu'au morceau suivant
+        assert Path(before).exists()
+
+        url = f"http://127.0.0.1:{server.server_port}"
+        change(art=f"{url}/a.png")
+        wait(lambda s: s["art_blocked"] is True and s["art"] == "")
+        assert not hits  # rien sans accord
+        call("SetSetting", "(ssv)", ("media", "remote_art", GLib.Variant("b", True)))
+        wait(lambda s: s["art"] and Path(s["art"]).read_bytes() == picture and not s["art_blocked"])
+        change(art=f"{url}/absente.png")
+        wait(lambda s: s["art_url"].endswith("absente.png"))
+        for _ in range(5):
+            status()
+            time.sleep(0.1)
+        assert hits.count("/absente.png") == 1 and status()["art"] == ""  # pas redemandée en boucle
+    finally:
+        server.shutdown()
+        link.close_sync(None)
+        assert stop_process(daemon) == 0, daemon.stderr.read()
 
 
 @needs_dbus
@@ -192,10 +313,10 @@ def test_media_follows_real_players(bus, tmp_path: Path) -> None:
     daemon = spawn_daemon(address)
     try:
         wait_for_owner(connection)
-        wait(lambda s: s.get("title") == "Un" and s["art"] == str(cover) and not s["playing"])
+        wait(lambda s: s.get("title") == "Un" and Path(s["art"]).read_bytes() == b"x" and not s["playing"])
         second, change_second = player("second", "Deux", "https://exemple.invalid/a.png")
         change_second(status="Playing")
-        wait(lambda s: s["title"] == "Deux" and s["playing"] and s["art"] == "")  # rien n'est téléchargé
+        wait(lambda s: s["title"] == "Deux" and s["playing"] and s["art"] == "" and s["art_blocked"])  # rien n'est téléchargé
         action("play_pause")
         action("next")
         assert calls == ["second.PlayPause", "second.Next"]

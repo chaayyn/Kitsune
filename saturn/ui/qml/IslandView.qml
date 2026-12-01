@@ -15,7 +15,7 @@ Item {
     readonly property string layoutText: JSON.stringify(Saturn.state("island", Saturn.statesRevision))
     readonly property var layout: JSON.parse(layoutText)
     readonly property var items: layout.items || []
-    readonly property var widths: ({ home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440, timer: 408, calendar: 440, agents: 440, camera: 532 })
+    readonly property var widths: ({ home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440, timer: 408, calendar: 440, agents: 440, camera: 532, network: 440, sensors: 408 })
     readonly property int buttonSize: 44
     readonly property int gap: 10
     readonly property int side: buttonSize + gap
@@ -89,7 +89,7 @@ Item {
         Loader {
             id: loader
             width: parent.width
-            sourceComponent: ({ home: homePage, media: mediaPage, system: systemPage, tools: toolsPage, clipboard: clipboardPage, panel: panelPage, mixer: mixerPage, timer: timerPage, calendar: calendarPage, agents: agentsPage, camera: cameraPage })[view.page]
+            sourceComponent: ({ home: homePage, media: mediaPage, system: systemPage, tools: toolsPage, clipboard: clipboardPage, panel: panelPage, mixer: mixerPage, timer: timerPage, calendar: calendarPage, agents: agentsPage, camera: cameraPage, network: networkPage, sensors: sensorsPage })[view.page]
         }
     }
 
@@ -255,6 +255,18 @@ Item {
         id: cameraPage
         ColumnLayout {
             CameraCard { Layout.fillWidth: true; Layout.margins: 14; Layout.topMargin: 38; Layout.bottomMargin: 18 }
+        }
+    }
+    Component {
+        id: networkPage
+        ColumnLayout {
+            NetworkCard { Layout.fillWidth: true; Layout.margins: 14; Layout.topMargin: 38; Layout.bottomMargin: 18 }
+        }
+    }
+    Component {
+        id: sensorsPage
+        ColumnLayout {
+            SensorsCard { Layout.fillWidth: true; Layout.margins: 14; Layout.topMargin: 38; Layout.bottomMargin: 18 }
         }
     }
     Component {

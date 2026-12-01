@@ -5,9 +5,10 @@ import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {DeviceChips, LevelSlider, MediaCard, MicLevel, Mixer, MonitorGrid} from './cards.js';
+import {DeviceChips, LevelSlider, MediaCard, MicLevel, Mixer} from './cards.js';
 import {AgentsSection} from './agents.js';
 import {CalendarSection} from './calendar.js';
+import {SystemSection} from './system.js';
 import {TimerSection} from './timer.js';
 import {COLORS, EASE, Toggle, button, clockTime, column, duration, icon, label, row, wrapped} from './ui.js';
 
@@ -412,28 +413,14 @@ class DisplaySection {
     }
 }
 
-class SystemSection {
-    constructor(core) {
-        this._grid = new MonitorGrid(core, {compact: true});
-        this.actor = this._grid.actor;
-    }
-
-    tick() {
-        this._grid.refresh();
-    }
-
-    destroy() {
-        this._grid.destroy();
-    }
-}
-
 /** Dans l'ordre des onglets. Une section s'ajoute ici (mélangeur, calendrier…). */
 export const SECTIONS = [
     {id: 'awake', icon: 'moon', title: 'Rester éveillé', modules: ['keep_awake'], Section: AwakeSection},
     {id: 'display', icon: 'sun', title: 'Écran', modules: ['brightness'],
         shown: core => ['display', 'keyboard'].some(kind => LevelSlider.available(core, kind)), Section: DisplaySection},
     {id: 'sound', icon: 'volume', title: 'Son', modules: ['audio', 'media'], Section: SoundSection},
-    {id: 'system', icon: 'cpu', title: 'Système', modules: ['monitor'], Section: SystemSection},
+    {id: 'system', icon: 'cpu', title: 'Système', modules: ['monitor', 'network', 'sensors'],
+        Section: SystemSection},
     {id: 'timer', icon: 'timer', title: 'Minuteur', modules: ['timer'], Section: TimerSection},
     {id: 'calendar', icon: 'calendar', title: 'Calendrier', modules: ['calendar'], Section: CalendarSection},
     {id: 'agents', icon: 'agents', title: 'Agents IA', modules: ['agents'],

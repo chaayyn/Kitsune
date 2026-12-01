@@ -233,9 +233,33 @@ def wait_for_owner(connection: Gio.DBusConnection, timeout: float = 10.0) -> Non
             Gio.DBusCallFlags.NONE, -1, None,
         )
         if reply.unpack()[0]:
+            _wait_for_modules(connection, deadline)
             return
         time.sleep(0.05)
     raise TimeoutError(f"{BUS_NAME} n'est jamais apparu sur le bus")
+
+
+def _wait_for_modules(connection: Gio.DBusConnection, deadline: float) -> None:
+    """Le nom est pris avant que les modules soient tous démarrés. L'attente fait tourner la
+    boucle : un test peut servir lui-même ce qu'un module appelle en démarrant."""
+    while time.monotonic() < deadline:
+        replies: list[Any] = []
+
+        def done(link: Gio.DBusConnection, result: Gio.AsyncResult, replies: list[Any] = replies) -> None:
+            try:
+                replies.append(link.call_finish(result).unpack()[0])
+            except GLib.Error:  # démon arrêté entre-temps : au test de le dire
+                replies.append([])
+
+        connection.call(BUS_NAME, "/org/saturn/Daemon", "org.saturn.Daemon1", "ListModules", None, None,
+                        Gio.DBusCallFlags.NO_AUTO_START, 5000, None, done)
+        while not replies and time.monotonic() < deadline:
+            GLib.MainContext.default().iteration(False)
+            time.sleep(0.005)
+        modules = replies[0] if replies else []
+        if all(m["running"] or m.get("error") for m in modules if m["enabled"] and m.get("available", True)):
+            return
+        time.sleep(0.02)
 
 
 def call_daemon(connection, method, args=None, signature=None):

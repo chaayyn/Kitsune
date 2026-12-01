@@ -833,6 +833,73 @@
   margin: 3px 0;
 }
 
+/* -- agents ---------------------------------------------------------------------------- */
+
+.saturn-agents {
+  spacing: 5px;
+}
+
+.saturn-agents-name {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 10.5pt;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.saturn-agents-state {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 8.5pt;
+  color: #8e8f96;
+}
+
+.saturn-agents-state-on {
+  color: #7fb0ff;
+}
+
+.saturn-agents-session {
+  spacing: 9px;
+  min-height: 24px;
+}
+
+.saturn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background-color: #5a5b61;
+}
+
+.saturn-dot-busy {
+  background-color: #3478f6;
+}
+
+.saturn-dot-waiting {
+  background-color: #ff9f43;
+}
+
+.saturn-agents-stats {
+  spacing: 8px;
+  margin-top: 4px;
+}
+
+.saturn-agents-stat {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  padding: 6px 9px 7px;
+}
+
+.saturn-agents-value {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 11pt;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.saturn-agents-cache {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 7.5pt;
+  color: #74757c;
+}
+
 /* -- mode nettoyage -------------------------------------------------------------------- */
 
 .saturn-cleaning {

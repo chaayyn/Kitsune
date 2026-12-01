@@ -17,12 +17,14 @@ Window {
         { id: "system", icon: "cpu", title: "Système", modules: ["monitor"], source: "SystemSection.qml", bare: true },
         { id: "timer", icon: "timer", title: "Minuteur", modules: ["timer"], source: "TimerCard.qml" },
         { id: "calendar", icon: "calendar", title: "Calendrier", modules: ["calendar"], source: "CalendarCard.qml" },
+        { id: "agents", icon: "agents", title: "Agents IA", modules: ["agents"], source: "AgentsCard.qml", shown: s => (s.tools || []).length > 0 },
         { id: "clipboard", icon: "clipboard", title: "Presse-papiers", modules: ["clipboard", "paste_plain", "clipboard_clear"], source: "ClipboardSection.qml" },
         { id: "tools", icon: "wrench", title: "Outils", modules: ["color_picker", "cleaning", "scratchpad"], source: "ToolsSection.qml" },
         { id: "quick", icon: "toggles", title: "Raccourcis rapides", modules: ["quick_actions"], source: "QuickSection.qml" }
     ]
     readonly property var tabs: allTabs.filter(t => t.modules.some(m => Saturn.running(m, Saturn.modulesRevision))
-                                                        && (!t.state || Saturn.state(t.state, Saturn.statesRevision).available === true))
+                                                        && (!t.state || Saturn.state(t.state, Saturn.statesRevision).available === true)
+                                                        && (!t.shown || t.shown(Saturn.state(t.id, Saturn.statesRevision))))
     readonly property var current: tabs.find(t => t.id === tab) || tabs[0] || null
 
     width: 344

@@ -98,6 +98,7 @@ STATES = {
     "monitor": ("sample", ""),
     "timer": ("status", "changed"),
     "calendar": ("upcoming", "changed"),
+    "agents": ("status", "changed"),
     "island": ("layout", "changed"),
 }
 

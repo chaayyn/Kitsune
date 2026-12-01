@@ -132,6 +132,8 @@ SHORTCUTS = (
     ("command", "Barre de commande", "Super + Maj + K", "saturn --command"),
     ("note", "Bloc-notes", "Super + Maj + N", "saturn --scratchpad"),
     ("pipette", "Pipette", "Super + Maj + C", "saturn --pick"),
+    ("crop", "Capturer une zone", "Super + Maj + S", "saturn --call capture.area"),
+    ("scan-text", "Copier le texte à l'écran", "Super + Maj + T", "saturn --call capture.text"),
     ("speaker", "Sortie audio suivante", "Super + Maj + O", "saturn --call audio.next_output"),
     ("island", "Îlot", "Super + Maj + I", "saturn --island"),
     ("sparkles", "Mode nettoyage", "", "saturn --clean"),

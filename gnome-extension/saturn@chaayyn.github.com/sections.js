@@ -263,7 +263,7 @@ class ClipboardSection {
 class ToolsSection {
     constructor(core) {
         this._core = core;
-        this._grid = row('saturn-tools');
+        this._grid = column('saturn-tools-rows');
         this._swatches = row('saturn-swatches');
         this.actor = column('saturn-card', this._grid, this._swatches);
         this.update();
@@ -272,19 +272,30 @@ class ToolsSection {
     update() {
         const core = this._core;
         const colors = core.state('color_picker').colors ?? [];
-        const key = JSON.stringify([['color_picker', 'cleaning', 'camera', 'scratchpad', 'island'].map(id => core.running(id)), colors]);
+        const key = JSON.stringify([['color_picker', 'capture', 'cleaning', 'camera', 'scratchpad', 'island'].map(id => core.running(id)), colors]);
         if (key === this._key)
             return;
         this._key = key;
         this._grid.destroy_all_children();
+        const tools = [];
         for (const [id, iconName, text, run] of [
             ['color_picker', 'pipette', 'Pipette', () => core.pickColor()],
+            ['capture', 'crop', 'Capture', () => core.call('capture', 'area')],
+            ['capture', 'scan-text', 'Texte', () => core.call('capture', 'text')],
             ['cleaning', 'sparkles', 'Nettoyage', () => core.startCleaning()],
             ['camera', 'camera', 'Miroir', () => core.openIsland('camera')],
             ['scratchpad', 'note', 'Bloc-notes', () => core.open('scratchpad')],
         ]) {
             if (core.running(id) && (id !== 'camera' || core.running('island')))
-                this._grid.add_child(roundTool(iconName, text, run));
+                tools.push(roundTool(iconName, text, run));
+        }
+        // Trois par rangée, toutes alignées.
+        for (let start = 0; start < tools.length; start += 3) {
+            const line = row('saturn-tools', ...tools.slice(start, start + 3));
+            line.layout_manager.homogeneous = true;
+            for (let k = tools.length - start; k < 3 && tools.length > 3; k++)
+                line.add_child(new St.Widget({x_expand: true}));
+            this._grid.add_child(line);
         }
         this._swatches.destroy_all_children();
         this._swatches.visible = colors.length > 0;
@@ -450,7 +461,7 @@ export const SECTIONS = [
         shown: core => (core.state('agents').tools ?? []).length > 0, Section: AgentsSection},
     {id: 'clipboard', icon: 'clipboard', title: 'Presse-papiers',
         modules: ['clipboard', 'paste_plain', 'clipboard_clear', 'snippets'], Section: ClipboardSection},
-    {id: 'tools', icon: 'wrench', title: 'Outils', modules: ['color_picker', 'cleaning', 'scratchpad', 'camera'],
+    {id: 'tools', icon: 'wrench', title: 'Outils', modules: ['color_picker', 'capture', 'cleaning', 'scratchpad', 'camera'],
         Section: ToolsSection},
     {id: 'quick', icon: 'toggles', title: 'Raccourcis rapides', modules: ['quick_actions'], Section: QuickSection},
 ];

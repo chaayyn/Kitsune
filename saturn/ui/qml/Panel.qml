@@ -19,7 +19,7 @@ Window {
         { id: "calendar", icon: "calendar", title: "Calendrier", modules: ["calendar"], source: "CalendarCard.qml" },
         { id: "agents", icon: "agents", title: "Agents IA", modules: ["agents"], source: "AgentsCard.qml", shown: s => (s.tools || []).length > 0 },
         { id: "clipboard", icon: "clipboard", title: "Presse-papiers", modules: ["clipboard", "paste_plain", "clipboard_clear", "snippets"], source: "ClipboardSection.qml" },
-        { id: "tools", icon: "wrench", title: "Outils", modules: ["color_picker", "cleaning", "scratchpad", "camera"], source: "ToolsSection.qml" },
+        { id: "tools", icon: "wrench", title: "Outils", modules: ["color_picker", "capture", "cleaning", "scratchpad", "camera"], source: "ToolsSection.qml" },
         { id: "quick", icon: "toggles", title: "Raccourcis rapides", modules: ["quick_actions"], source: "QuickSection.qml" }
     ]
     readonly property string tabIds: allTabs.filter(t => t.modules.some(m => Saturn.running(m, Saturn.modulesRevision))

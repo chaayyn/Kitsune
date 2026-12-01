@@ -36,5 +36,15 @@
       <summary>Barre de commande</summary>
       <description>Ouvre ou ferme la barre de commande.</description>
     </key>
+    <key name="capture-area" type="as">
+      <default><![CDATA[['<Super><Shift>s']]]></default>
+      <summary>Capturer une zone</summary>
+      <description>Choisit une zone de l'écran, la copie et l'enregistre.</description>
+    </key>
+    <key name="capture-text" type="as">
+      <default><![CDATA[['<Super><Shift>t']]]></default>
+      <summary>Copier le texte à l'écran</summary>
+      <description>Lit le texte d'une zone de l'écran et le copie.</description>
+    </key>
   </schema>
 </schemalist>

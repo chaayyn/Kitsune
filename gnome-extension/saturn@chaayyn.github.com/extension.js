@@ -51,6 +51,8 @@ export default class SaturnExtension extends Extension {
             'scratchpad': () => this._core.open('scratchpad'),
             'color-picker': () => this._core.pickColor(),
             'island': () => this._island.toggle(),
+            'capture-area': () => this._core.call('capture', 'area'),
+            'capture-text': () => this._core.call('capture', 'text'),
             'command-bar': () => this._command.toggle(),
             'next-output': () => this._core.call('audio', 'next_output'),
             'paste-plain': () => this._core.pastePlain(),

@@ -956,6 +956,39 @@
   background-color: #0c0c0d;
 }
 
+/* -- réseau, températures ------------------------------------------------------------ */
+
+.saturn-section {
+  spacing: 8px;
+}
+
+.saturn-network,
+.saturn-sensors {
+  spacing: 6px;
+}
+
+.saturn-network-rates {
+  spacing: 10px;
+}
+
+.saturn-network-down,
+.saturn-network-up {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 10pt;
+}
+
+.saturn-network-down {
+  color: #7fb0ff;
+}
+
+.saturn-network-up {
+  color: #9c9da3;
+}
+
+.saturn-sensor-row {
+  min-height: 24px;
+}
+
 /* -- mode nettoyage -------------------------------------------------------------------- */
 
 .saturn-cleaning {

@@ -142,6 +142,13 @@ export class Core extends Signals.EventEmitter {
             Main.notify('Saturn', result.message);
     }
 
+    /** Bulle « … copié » quand l'action a rendu un texte. */
+    async copied(result) {
+        const done = await result;
+        if (done?.text)
+            Main.osdWindowManager.showOne(Main.layoutManager.primaryIndex, gicon('copy', '#ffffff'), `${done.text} copié`, null);
+    }
+
     pickColor() {
         this.emit('close-surfaces');
         return this.call('color_picker', 'pick');

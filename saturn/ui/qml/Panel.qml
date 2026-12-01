@@ -14,7 +14,7 @@ Window {
         { id: "awake", icon: "moon", title: "Rester éveillé", modules: ["keep_awake"], source: "AwakeSection.qml" },
         { id: "display", icon: "sun", title: "Écran", modules: ["brightness"], source: "DisplaySection.qml", state: "brightness" },
         { id: "sound", icon: "volume", title: "Son", modules: ["audio", "media"], source: "SoundSection.qml" },
-        { id: "system", icon: "cpu", title: "Système", modules: ["monitor"], source: "SystemSection.qml", bare: true },
+        { id: "system", icon: "cpu", title: "Système", modules: ["monitor", "network", "sensors"], source: "SystemSection.qml", bare: true },
         { id: "timer", icon: "timer", title: "Minuteur", modules: ["timer"], source: "TimerCard.qml" },
         { id: "calendar", icon: "calendar", title: "Calendrier", modules: ["calendar"], source: "CalendarCard.qml" },
         { id: "agents", icon: "agents", title: "Agents IA", modules: ["agents"], source: "AgentsCard.qml", shown: s => (s.tools || []).length > 0 },

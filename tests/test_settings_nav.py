@@ -56,5 +56,6 @@ def test_icons_are_licensed_lucide() -> None:
     source = (ICONS / "SOURCE.md").read_text()
     for icon in ICONS.glob("*.svg"):
         text = icon.read_text()
-        assert text.startswith("<!-- lucide ") and f"`{icon.stem}`" in source
+        # Lucide, ou dessinée pour Saturn au même trait (et signalée comme telle).
+        assert text.startswith(("<!-- lucide ", "<!-- saturn ")) and f"`{icon.stem}`" in source
         assert "currentColor" in text and "<script" not in text and "href" not in text

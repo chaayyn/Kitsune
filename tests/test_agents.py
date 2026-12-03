@@ -165,3 +165,51 @@ def test_module_reports_long_tasks(env, isolated_xdg: Path, tmp_path: Path, monk
     asyncio.run(scenario())
     assert len(notified) == 1
     assert [d["waiting"] for ev, d in events if ev == "finished"] == [False, True]
+
+
+def test_api_value_is_an_estimate_from_a_dated_table() -> None:
+    from saturn.modules.agents import pricing
+
+    assert pricing.DATE == "2026-11-03"
+    # Le préfixe le plus long l'emporte ; un nom daté reste reconnu.
+    assert pricing.price("claude-opus-5-5") == (4.0, 20.0, 0.20)
+    assert pricing.price("claude-opus-5") == (5.0, 25.0, 0.50)
+    assert pricing.price("claude-opus-4-1-20250805") == (15.0, 75.0, 1.50)
+    assert pricing.price("gpt-5-codex") is None
+    # 1 M en entrée, 1 M écrits en cache (1 h), 1 M lus, 1 M en sortie.
+    assert pricing.cost("claude-opus-5-5", 10**6, 10**6, 10**6, 0, 10**6) == 4 + 20 + 0.20 + 8
+    assert pricing.cost("<synthetic>", 5, 5, 5, 5, 5) == 0.0
+    assert pricing.cost("inconnu", 5, 5, 5, 5, 5) is None
+
+
+def test_dashboard_periods_spend_and_trend(tmp_path: Path) -> None:
+    now = time.time()
+    home = tmp_path
+    folder = home / ".claude/projects/p"
+    folder.mkdir(parents=True)
+    usage = {"input_tokens": 1000, "output_tokens": 2000, "cache_read_input_tokens": 50000,
+             "cache_creation_input_tokens": 4000, "cache_creation": {"ephemeral_1h_input_tokens": 3000}}
+    lines = [
+        json.dumps({"type": "assistant", "timestamp": iso(at), "message": {
+            "id": f"m{k}", "model": "claude-sonnet-5-5", "content": [{"text": "SECRET"}], "usage": usage}}) + "\n"
+        for k, at in enumerate([now - 60, T.day_start(now, 3) + 3600, T.day_start(now, 20) + 3600, now - 40 * 86400])
+    ]
+    (folder / "a.jsonl").write_text("".join(lines))
+    tool = T.ClaudeCode(home, tmp_path / "proc")
+    tool.scan(now)
+    # Les écritures du cache sont séparées par durée ; le message de 40 jours n'entre dans aucune période.
+    assert len(tool.usage()) == 4 and {(u.write, u.write_1h, u.model) for u in tool.usage()} == {(1000, 3000, "claude-sonnet-5-5")}
+    one = (1000 * 2 + 1000 * 2 * 1.25 + 3000 * 2 * 2 + 50000 * 0.10 + 2000 * 10) / 1e6
+    today, week, month = (T.summary(tool.usage(), T.day_start(now, days - 1)) for days in (1, 7, 30))
+    assert (today["messages"], week["messages"], month["messages"]) == (1, 2, 3)
+    assert today["tokens"] == 5000 + 2000 + 50000 and today["priced"] and abs(today["cost"] - round(one, 4)) < 1e-9
+    assert abs(month["cost"] - round(3 * one, 4)) < 1e-9
+
+    module = AgentsModule.__new__(AgentsModule)
+    trend = module._trend(tool.usage(), now)
+    assert [len(trend[p]) for p in ("today", "week", "month")] == [24, 7, 30]
+    assert sum(bar["tokens"] > 0 for bar in trend["month"]) == 3 and trend["week"][-1]["tokens"] == 57000
+    # Aujourd'hui : les 24 heures depuis minuit, celles à venir restant vides.
+    assert trend["today"][0]["start"] == T.day_start(now) and trend["today"][1]["start"] - trend["today"][0]["start"] == 3600
+    # Le texte des échanges n'est jamais gardé.
+    assert "SECRET" not in repr(tool.reader.files)

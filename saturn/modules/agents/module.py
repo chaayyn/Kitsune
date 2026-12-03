@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import bisect
 import time
 from pathlib import Path
 from typing import Any
@@ -9,9 +10,12 @@ from gi.repository import Gio, GLib
 
 from saturn import dbus_async
 from saturn.module import Module, action
-from saturn.modules.agents.tools import Session, Tool, all_tools, midnight, totals
+from saturn.modules.agents import pricing
+from saturn.modules.agents.tools import Session, Tool, Usage, all_tools, day_start, midnight, summary, totals
 
 POLL = 4.0
+#: Périodes du tableau de bord : nombre de jours, aujourd'hui compris.
+PERIODS = {"today": 1, "week": 7, "month": 30}
 #: Les compteurs sont relus à la demande, et de temps en temps pendant une tâche.
 SCAN = 60.0
 STALE = 5.0
@@ -125,10 +129,15 @@ class AgentsModule(Module):
     def _describe(self) -> dict[str, Any]:
         now = time.time()
         described = []
+        everything: list[Usage] = []
+        starts = {period: day_start(now, days - 1) for period, days in PERIODS.items()}
         for tool in self._tools:
             if not tool.present:
                 continue
             usage = tool.usage()
+            everything += usage
+            limits = tool.limits(now)
+            active = tool.last_active()
             sessions = sorted(self._sessions.get(tool.id, []), key=lambda s: (not s.busy, not s.waiting, -s.since))
             described.append({
                 "id": tool.id, "name": tool.name,
@@ -141,6 +150,53 @@ class AgentsModule(Module):
                 "five_hours": totals(usage, now - 5 * 3600),
                 "today": totals(usage, midnight(now)),
                 "week": totals(usage, now - 7 * 86400),
-                "limits": [{"label": x.label, "percent": x.percent, "resets": x.resets} for x in tool.limits(now)],
+                "limits": [{"label": x.label, "percent": x.percent, "resets": x.resets, "at": x.at} for x in limits],
+                "icons": list(tool.icons),
+                "plan": tool.plan(),
+                "last_active": active,
+                # Date des chiffres affichés : la lecture des limites, sinon la dernière activité.
+                "updated": max((x.at for x in limits), default=0.0) or active,
+                "periods": {period: summary(usage, start) for period, start in starts.items()},
             })
-        return {"tools": described, "busy": sum(tool["busy"] for tool in described)}
+        spend = {}
+        for period in PERIODS:
+            parts = [tool["periods"][period] for tool in described]
+            spend[period] = {
+                "cost": round(sum(part["cost"] for part in parts), 4),
+                "tokens": sum(part["tokens"] for part in parts),
+                "input": sum(part["input"] for part in parts),
+                "cache": sum(part["cache"] for part in parts),
+                # Outils utilisés sur la période dont les modèles ne sont pas dans la table des prix.
+                "unpriced": [tool["name"] for tool in described
+                             if not tool["periods"][period]["priced"] and tool["periods"][period]["messages"]],
+            }
+        return {
+            "tools": described, "busy": sum(tool["busy"] for tool in described),
+            "spend": spend, "trend": self._trend(everything, now), "prices_date": pricing.DATE,
+        }
+
+    @staticmethod
+    def _trend(usage: list[Usage], now: float) -> dict[str, list[dict[str, Any]]]:
+        """Histogrammes : par heure aujourd'hui, par jour sur 7 et 30 jours."""
+        midnight_today = day_start(now)
+        bounds = {
+            "today": [midnight_today + hour * 3600 for hour in range(24)],
+            "week": [day_start(now, back) for back in range(6, -1, -1)],
+            "month": [day_start(now, back) for back in range(29, -1, -1)],
+        }
+        trend = {}
+        for period, starts in bounds.items():
+            bars = [{"start": start, "cost": 0.0, "tokens": 0} for start in starts]
+            for item in usage:
+                index = bisect.bisect_right(starts, item.at) - 1
+                if index < 0:
+                    continue
+                bar = bars[index]
+                bar["tokens"] += item.input + item.output + item.cache
+                value = pricing.cost(item.model, item.input - item.write - item.write_1h, item.output, item.cache,
+                                     item.write, item.write_1h)
+                bar["cost"] += value or 0.0
+            for bar in bars:
+                bar["cost"] = round(bar["cost"], 4)
+            trend[period] = bars
+        return trend

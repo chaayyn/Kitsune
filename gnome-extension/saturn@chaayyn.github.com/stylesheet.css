@@ -945,6 +945,172 @@
   color: #74757c;
 }
 
+/* -- tableau de bord des agents ------------------------------------------------------- */
+
+.saturn-dash-page {
+  spacing: 10px;
+}
+
+.saturn-dash-top {
+  min-height: 30px;
+}
+
+.saturn-dash-period {
+  border-radius: 10px;
+  padding: 3px 8px 3px 6px;
+  transition-duration: 200ms;
+}
+
+.saturn-dash-period .saturn-btn-box {
+  spacing: 6px;
+}
+
+.saturn-dash-period .saturn-btn-label {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 12pt;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.saturn-dash-period:hover,
+.saturn-dash-period:focus {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.saturn-dash-menu {
+  spacing: 6px;
+}
+
+.saturn-dash,
+.saturn-dash-grid {
+  spacing: 10px;
+}
+
+.saturn-dash-row {
+  spacing: 10px;
+}
+
+.saturn-dash-card {
+  background-color: #141518;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 18px;
+  padding: 14px 16px 15px;
+  spacing: 8px;
+}
+
+.saturn-dash-head {
+  spacing: 9px;
+  min-height: 22px;
+}
+
+.saturn-dash-title,
+.saturn-dash-name {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 11pt;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.saturn-dash-name {
+  font-size: 10.5pt;
+  font-weight: 600;
+}
+
+.saturn-dash-badge {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 8.5pt;
+  font-weight: 700;
+  color: #7fb0ff;
+  background-color: rgba(52, 120, 246, 0.18);
+  border-radius: 9px;
+  padding: 2px 8px;
+}
+
+.saturn-dash-line {
+  spacing: 6px;
+}
+
+.saturn-dash-limit,
+.saturn-dash-usage {
+  spacing: 5px;
+}
+
+.saturn-dash-muted,
+.saturn-dash-faint,
+.saturn-dash-strong {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 9.5pt;
+  color: #9c9da3;
+}
+
+.saturn-dash-faint {
+  color: #6b6c72;
+}
+
+.saturn-dash-strong {
+  font-size: 10.5pt;
+  font-weight: 700;
+  color: #d6d7db;
+}
+
+.saturn-dash-on {
+  color: #7fb0ff;
+}
+
+.saturn-dash-amount {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 16pt;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.saturn-dash-money {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 24pt;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.5px;
+}
+
+.saturn-dash-bar {
+  height: 8px;
+  -barlevel-height: 8px;
+  -barlevel-background-color: rgba(255, 255, 255, 0.09);
+  -barlevel-border-width: 0;
+  -barlevel-active-background-color: #3478f6;
+  -barlevel-active-border-color: transparent;
+}
+
+.saturn-dash-list {
+  spacing: 2px;
+}
+
+.saturn-dash-item {
+  spacing: 10px;
+  min-height: 28px;
+}
+
+.saturn-dash-bars {
+  spacing: 4px;
+  margin-top: 6px;
+}
+
+.saturn-dash-fill {
+  background-color: #3478f6;
+  border-radius: 4px 4px 1px 1px;
+  min-width: 6px;
+}
+
+.saturn-dash-axis {
+  spacing: 4px;
+}
+
+.saturn-dash-tick {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 7.5pt;
+  color: #6b6c72;
+}
+
 /* -- miroir ---------------------------------------------------------------------------- */
 
 .saturn-camera {

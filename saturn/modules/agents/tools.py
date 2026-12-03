@@ -19,6 +19,8 @@ from typing import Any
 log = logging.getLogger(__name__)
 
 WEEK = 7 * 86400
+#: Historique gardé : de quoi couvrir la période « 30 jours » entière.
+RANGE = 31 * 86400
 #: Sans nouvelle écriture depuis ce délai, une tâche Codex n'est plus considérée en cours.
 QUIET = 600.0
 
@@ -26,9 +28,14 @@ QUIET = 600.0
 @dataclass
 class Usage:
     at: float
+    #: Entrée hors cache, écritures du cache comprises (``write`` et ``write_1h`` en détaillent la part).
     input: int
     output: int
+    #: Lu depuis le cache.
     cache: int
+    write: int = 0
+    write_1h: int = 0
+    model: str = ""
 
 
 @dataclass
@@ -47,6 +54,8 @@ class Limit:
     label: str
     percent: float
     resets: float
+    #: Date de la lecture.
+    at: float = 0.0
 
 
 @dataclass
@@ -103,7 +112,7 @@ class LineReader:
                 log.debug("%s : %s", path, exc)
 
 
-def recent(root: Path, pattern: str, now: float, seconds: float = WEEK) -> list[Path]:
+def recent(root: Path, pattern: str, now: float, seconds: float = RANGE) -> list[Path]:
     found = []
     for path in root.glob(pattern):
         try:
@@ -117,6 +126,8 @@ def recent(root: Path, pattern: str, now: float, seconds: float = WEEK) -> list[
 class Tool:
     id = ""
     name = ""
+    #: Noms possibles de son icône dans le thème d'icônes (celle de l'appli installée).
+    icons: tuple[str, ...] = ()
 
     def __init__(self, home: Path) -> None:
         self.home = home
@@ -137,12 +148,20 @@ class Tool:
     def limits(self, now: float) -> list[Limit]:
         return []
 
+    def plan(self) -> str:
+        """Formule de l'abonnement, si les fichiers d'usage la donnent."""
+        return ""
+
+    def last_active(self) -> float:
+        return max((usage.at for usage in self.usage()), default=0.0)
+
 
 # -- Claude Code ------------------------------------------------------------------------
 
 
 class ClaudeCode(Tool):
     id, name = "claude", "Claude Code"
+    icons = ("claude-desktop", "claude", "com.anthropic.claude", "claude-code")
 
     def __init__(self, home: Path, proc: Path = Path("/proc")) -> None:
         super().__init__(home)
@@ -191,12 +210,17 @@ class ClaudeCode(Tool):
             return
         message = data["message"]
         usage = message["usage"]
+        written = count(usage.get("cache_creation_input_tokens"))
+        detail = usage.get("cache_creation")
+        hour = count(detail.get("ephemeral_1h_input_tokens")) if isinstance(detail, dict) else 0
         # Un même message est écrit plusieurs fois (un bloc par ligne) : le dernier compte.
         state.usage[str(message["id"])] = Usage(
             timestamp(data.get("timestamp")),
-            count(usage.get("input_tokens")) + count(usage.get("cache_creation_input_tokens")),
+            count(usage.get("input_tokens")) + written,
             count(usage.get("output_tokens")),
             count(usage.get("cache_read_input_tokens")),
+            write=max(0, written - hour), write_1h=min(hour, written),
+            model=str(message.get("model") or ""),
         )
 
     def usage(self) -> list[Usage]:
@@ -212,6 +236,7 @@ class ClaudeCode(Tool):
 
 class Codex(Tool):
     id, name = "codex", "Codex"
+    icons = ("codex", "openai-codex", "com.openai.codex", "chatgpt")
 
     def __init__(self, home: Path) -> None:
         super().__init__(home)
@@ -225,7 +250,8 @@ class Codex(Tool):
     def scan(self, now: float) -> None:
         self.reader.update(
             recent(self.root / "sessions", "**/rollout-*.jsonl", now),
-            (b'"token_count"', b'"session_meta"', b'"task_started"', b'"task_complete"', b'"turn_aborted"'),
+            (b'"token_count"', b'"session_meta"', b'"task_started"', b'"task_complete"', b'"turn_aborted"',
+             b'"turn_context"'),
             self._line,
         )
 
@@ -235,6 +261,8 @@ class Codex(Tool):
         at = timestamp(data.get("timestamp"))
         if data.get("type") == "session_meta":
             state.info.update(id=str(payload.get("id", "")), folder=str(payload.get("cwd", "")))
+        elif data.get("type") == "turn_context" and payload.get("model"):
+            state.info["model"] = str(payload["model"])
         elif payload.get("type") in {"task_started", "task_complete", "turn_aborted"}:
             state.info.update(busy=payload["type"] == "task_started", since=at)
         elif payload.get("type") == "token_count":
@@ -242,7 +270,8 @@ class Codex(Tool):
             if last:
                 cached = count(last.get("cached_input_tokens"))
                 state.usage[f"{data.get('timestamp')}"] = Usage(
-                    at, max(0, count(last.get("input_tokens")) - cached), count(last.get("output_tokens")), cached)
+                    at, max(0, count(last.get("input_tokens")) - cached), count(last.get("output_tokens")), cached,
+                    model=str(state.info.get("model", "")))
             if payload.get("rate_limits"):
                 state.info["limits"] = (at, payload["rate_limits"])
 
@@ -256,11 +285,20 @@ class Codex(Tool):
     def usage(self) -> list[Usage]:
         return [usage for state in self.reader.files.values() for usage in state.usage.values()]
 
-    def limits(self, now: float) -> list[Limit]:
+    def _latest_limits(self) -> tuple[float, dict[str, Any]] | None:
         known = [state.info["limits"] for state in self.reader.files.values() if "limits" in state.info]
-        if not known:
+        return max(known, key=lambda item: item[0]) if known else None
+
+    def plan(self) -> str:
+        latest = self._latest_limits()
+        kind = latest[1].get("plan_type") if latest else None
+        return str(kind).capitalize() if isinstance(kind, str) and kind else ""
+
+    def limits(self, now: float) -> list[Limit]:
+        latest = self._latest_limits()
+        if latest is None:
             return []
-        at, data = max(known, key=lambda item: item[0])
+        at, data = latest
         found = []
         for key in ("primary", "secondary"):
             window = data.get(key)
@@ -272,7 +310,7 @@ class Codex(Tool):
             resets = count(window.get("resets_at")) or (at + count(window.get("resets_in_seconds")))
             # Fenêtre terminée depuis la dernière lecture : le quota est reparti de zéro.
             percent = 0.0 if resets and resets < now else float(window["used_percent"])
-            found.append(Limit(label, max(0.0, min(100.0, percent)), float(resets)))
+            found.append(Limit(label, max(0.0, min(100.0, percent)), float(resets), at))
         return found
 
 
@@ -281,6 +319,7 @@ class Codex(Tool):
 
 class GeminiCli(Tool):
     id, name = "gemini", "Gemini CLI"
+    icons = ("gemini-cli", "kali-gemini-cli", "google-gemini", "gemini")
 
     def __init__(self, home: Path) -> None:
         super().__init__(home)
@@ -306,7 +345,8 @@ class GeminiCli(Tool):
                     if isinstance(tokens, dict):
                         cached = count(tokens.get("cached"))
                         usage.append(Usage(timestamp(message.get("timestamp")), max(0, count(tokens.get("input")) - cached),
-                                           count(tokens.get("output")) + count(tokens.get("thoughts")), cached))
+                                           count(tokens.get("output")) + count(tokens.get("thoughts")), cached,
+                                           model=str(message.get("model") or "")))
                 self._files[path] = (mtime, usage)
             except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
                 log.debug("%s : %s", path.name, exc)
@@ -330,3 +370,30 @@ def totals(usage: list[Usage], since: float) -> dict[str, int]:
 def midnight(now: float) -> float:
     local = time.localtime(now)
     return time.mktime((local.tm_year, local.tm_mon, local.tm_mday, 0, 0, 0, 0, 0, -1))
+
+
+def summary(usage: list[Usage], since: float, until: float = float("inf")) -> dict[str, Any]:
+    """Jetons et valeur API estimée entre deux dates. ``priced`` : tout a pu être chiffré."""
+    from saturn.modules.agents import pricing
+
+    kept = [item for item in usage if since <= item.at < until]
+    total = {"input": 0, "output": 0, "cache": 0, "cost": 0.0, "priced": True, "messages": len(kept)}
+    for item in kept:
+        total["input"] += item.input
+        total["output"] += item.output
+        total["cache"] += item.cache
+        value = pricing.cost(item.model, item.input - item.write - item.write_1h, item.output, item.cache,
+                             item.write, item.write_1h)
+        if value is None:
+            total["priced"] = False
+        else:
+            total["cost"] += value
+    total["tokens"] = total["input"] + total["output"] + total["cache"]
+    total["cost"] = round(total["cost"], 4)
+    return total
+
+
+def day_start(now: float, days_back: int = 0) -> float:
+    """Minuit, ``days_back`` jours avant aujourd'hui (heure locale)."""
+    local = time.localtime(now)
+    return time.mktime((local.tm_year, local.tm_mon, local.tm_mday - days_back, 0, 0, 0, 0, 0, -1))

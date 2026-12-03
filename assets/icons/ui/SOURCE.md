@@ -17,6 +17,7 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `calculator` | `calculator` |
 | `calendar` | `calendar-days` |
 | `camera` | `camera` |
+| `chart-column` | dessinée pour Saturn, même trait (voir plus bas) |
 | `check` | `check` |
 | `chevron-down` | `chevron-down` |
 | `chevron-left` | `chevron-left` |
@@ -106,3 +107,6 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `wifi` | `wifi` |
 | `wrench` | `wrench` |
 | `x` | `x` |
+
+Dessinées pour Saturn dans le même style, sans fichier Lucide : `chart-column` (histogramme).
+Elles commencent par `<!-- saturn `.

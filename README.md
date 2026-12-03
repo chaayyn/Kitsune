@@ -50,7 +50,7 @@
 | **Everyday tools** | Island, quick panel, command bar (apps, windows, files, history, snippets, maths, unit conversions), timer and stopwatch, calendar (read only), scratchpad with Markdown preview, quick toggles, keep awake, cleaning mode, colour picker. |
 | **AI agents** | Claude Code, Codex and Gemini CLI usage from their local files: running sessions, tokens per period, limits when the tool writes them to disk, an estimated API value, and a notice when a long task ends. |
 | **Capture** | Area, window and screen captures; offline text recognition with Tesseract; camera mirror. |
-| **Windows** (GNOME) | Window switcher with live previews and filter; halves, quarters, thirds and next-display shortcuts; optional edge snapping. |
+| **Windows and dock** (GNOME) | Window previews when hovering a dock icon (Dash to Dock, Dash2Dock and other docks built on GNOME's dash; not the Activities overview), a configurable click on the active app's icon, protection against accidental Ctrl+Q / Ctrl+W, quit chosen apps when their last window closes, fixed workspaces; window switcher with live previews and search, halves, thirds, quarters, next display, restore, and edge or modifier-key snapping. |
 | **Apps** | Pending apt and Flatpak updates, uninstall (apt, Flatpak, Snap) with a preview of what goes, cache cleaner, listening ports. Every risky action asks first, and anything that needs `sudo` opens in a terminal where you see the command. |
 
 The [user guide](docs/USER_GUIDE.md) walks through every screen. The [module reference](docs/MODULES.md) lists each module, its settings, its D-Bus actions and what it uses on each desktop.

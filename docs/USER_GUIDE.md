@@ -180,9 +180,36 @@ Works with PipeWire (`wpctl`, `pw-dump`) or PulseAudio (`pactl`).
 
 ## Windows (GNOME)
 
+### Dock previews
+
+<img src="screenshots/dock-preview.png" width="420" alt="Window previews above a dock icon">
+
+Hover an app's icon in the dock: after a short pause, its windows appear as live thumbnails, from **every workspace** (a label says which one, or that the window is minimised). Click a thumbnail to switch to it; hover it for buttons to **minimise**, put it on the **left** or **right half**, **maximise** or **close** it. The buttons in the header add the app to the protected list (shield) or to the quit-on-close list (power).
+
+It works with any dock built on GNOME's dash: Dash to Dock, Dash2Dock and others. The dash inside the Activities overview is left alone, since the overview already shows every window. Saturn never changes another extension's settings. If Dash to Dock also shows its own previews, the Windows settings page says so and you choose which to keep.
+
+### Clicking the active app
+
+**Réglages › Fenêtres › Clic sur l'appli active dans le dock** (off by default) changes what a click on the icon of the app you are using does: **minimise its window**, **minimise all its windows** here, or **switch to its next window**. Clicks on other apps, middle clicks and clicks with Shift or Ctrl keep the dock's own behaviour.
+
+### Protection against Ctrl+Q and Ctrl+W
+
+Off by default. Choose **Appuyer deux fois** (press twice) or **Maintenir enfoncé** (hold) and add apps to the protected list (from the dock preview, or by their ID such as `firefox-esr`). While a protected app has the focus, Saturn holds back its Ctrl+Q (and Ctrl+W if you tick it) and shows a hint; press again within 1.5 s, or keep holding Ctrl+Q, to go ahead. Other apps never see a difference: the shortcuts are only taken while a protected app is focused. Ctrl+W always uses the double press, since holding it would close several tabs. A “use an extra key” mode is not offered: on Wayland a held modifier reaches the app with the key, so Saturn cannot turn Ctrl+Shift+Q into a clean Ctrl+Q.
+
+### Quit when the last window closes
+
+For apps that otherwise keep running in the background (chat apps, music players…), add them to **Quitter à la fermeture de la dernière fenêtre**. When their last window closes, Saturn waits 1.5 s, then asks the app to quit through its own quit action, or sends it a normal termination signal. It never force-kills.
+
+### Workspaces and maximise
+
+- **Espaces de travail fixes** (off by default) keeps a fixed number of workspaces in a fixed order, instead of GNOME removing empty ones. Your previous GNOME setting comes back when you turn it off or quit Saturn.
+- Maximise already fills the screen without creating a new workspace on GNOME, and GNOME never reorders workspaces by recent use, so Saturn adds nothing there.
+
+### Layouts and switcher
+
 - **Window switcher**: `Super+Shift+W` shows live previews; type to filter, `Enter` to switch.
-- **Layouts**: `Ctrl+Super` with the arrows (halves, maximise, centre), `U I J K` (quarters), `E R T` (thirds), `Backspace` (restore) and `N` (next display). The same layouts are in the menu and the island.
-- **Snapping** to screen edges is optional and off by default, so it does not fight with other tiling extensions.
+- **Layouts**: `Ctrl+Super` with the arrows (halves, maximise, centre), `U I J K` (quarters), `E R T` (thirds), `Backspace` (restore the previous position) and `N` (next display). The same layouts are in the menu and the island.
+- **Snapping** (off by default, so it does not fight with other tiling extensions): drag a window to a screen edge; or pick a **key to hold** (Ctrl, Shift or Super): while you drag with that key held, the window snaps to the zone under the pointer (left or right third of the screen for halves, corners for quarters, top for maximise). Moving windows with `Super` + drag works too.
 
 ## Quick toggles, keep awake, cleaning mode, colour picker
 

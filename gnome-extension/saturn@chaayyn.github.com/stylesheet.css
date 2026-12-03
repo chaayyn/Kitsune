@@ -945,6 +945,102 @@
   color: #74757c;
 }
 
+/* -- aperçus du dock -------------------------------------------------------------------- */
+
+.saturn-dock-preview {
+  background-color: #0d0e10;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  padding: 10px 12px 12px;
+  spacing: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.saturn-dock-head {
+  spacing: 8px;
+  min-height: 26px;
+  padding: 0 2px;
+}
+
+.saturn-dock-app {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 10.5pt;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.saturn-dock-toggle {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  padding: 0;
+  transition-duration: 200ms;
+}
+
+.saturn-dock-toggle:hover,
+.saturn-dock-toggle:focus {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.saturn-dock-toggle:checked {
+  background-color: rgba(52, 120, 246, 0.18);
+}
+
+.saturn-dock-cards {
+  spacing: 8px;
+}
+
+.saturn-dock-card {
+  border-radius: 14px;
+  padding: 6px;
+  transition-duration: 200ms;
+}
+
+.saturn-dock-card:hover,
+.saturn-dock-card:focus {
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+.saturn-dock-card-body {
+  spacing: 6px;
+}
+
+.saturn-dock-thumb {
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.saturn-dock-title {
+  font-family: Space Grotesk, Adwaita Sans, sans-serif;
+  font-size: 9.5pt;
+  color: #ededef;
+  max-width: 196px;
+}
+
+.saturn-dock-where {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 8pt;
+  color: #7fb0ff;
+}
+
+.saturn-dock-tools {
+  spacing: 4px;
+}
+
+.saturn-dock-tool {
+  width: 28px;
+  height: 24px;
+  border-radius: 7px;
+  padding: 0;
+  background-color: rgba(255, 255, 255, 0.06);
+  transition-duration: 160ms;
+}
+
+.saturn-dock-tool:hover,
+.saturn-dock-tool:focus {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
 /* -- tableau de bord des agents ------------------------------------------------------- */
 
 .saturn-dash-page {

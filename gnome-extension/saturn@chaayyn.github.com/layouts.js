@@ -47,7 +47,7 @@ export function next(id, last) {
 }
 
 /** Zone d'aimantation sous le pointeur, ou `null`. `monitor` : l'écran entier. */
-export function snapZone(monitor, px, py, {edge = 8, corner = 140} = {}) {
+export function snapZone(monitor, px, py, {edge = 8, corner = 140, top = edge} = {}) {
     const x = px - monitor.x;
     const y = py - monitor.y;
     if (x < 0 || y < 0 || x >= monitor.width || y >= monitor.height)
@@ -60,5 +60,5 @@ export function snapZone(monitor, px, py, {edge = 8, corner = 140} = {}) {
             return `top-${side}`;
         return y >= monitor.height - corner ? `bottom-${side}` : side;
     }
-    return y < edge ? 'maximize' : null;
+    return y < top ? 'maximize' : null;
 }

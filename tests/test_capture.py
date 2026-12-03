@@ -135,6 +135,7 @@ def test_text_is_read_offline(setup, env, tmp_path: Path, monkeypatch) -> None:
         with pytest.raises(ActionError, match="Tesseract"):
             await call("text")
         fake_tesseract(bin_)
+        assert (await call("status"))["ocr"] and not manager.state("capture").notice  # installé en cours de route
         await call("text")
         await idle()
         manager.set_setting("capture", "keep_lines", False)

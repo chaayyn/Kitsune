@@ -59,6 +59,7 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `mic-off` | `mic-off` |
 | `mic` | `mic` |
 | `mixer` | `audio-lines` |
+| `minus` | dessinée pour Saturn, même trait |
 | `moon` | `moon` |
 | `music` | `music` |
 | `network` | `network` |
@@ -108,5 +109,5 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `wrench` | `wrench` |
 | `x` | `x` |
 
-Dessinées pour Saturn dans le même style, sans fichier Lucide : `chart-column` (histogramme).
+Dessinées pour Saturn dans le même style, sans fichier Lucide : `chart-column` (histogramme), `minus` (réduire).
 Elles commencent par `<!-- saturn `.

@@ -116,5 +116,15 @@
       <summary>Sélecteur de fenêtres</summary>
       <description>Ouvre ou ferme le sélecteur de fenêtres.</description>
     </key>
+    <key name="guard-quit" type="as">
+      <default><![CDATA[['<Control>q']]]></default>
+      <summary>Raccourci protégé : quitter</summary>
+      <description>Pris seulement pendant qu'une appli protégée a le focus (réglage « Applis protégées »).</description>
+    </key>
+    <key name="guard-close" type="as">
+      <default><![CDATA[['<Control>w']]]></default>
+      <summary>Raccourci protégé : fermer</summary>
+      <description>Pris seulement pendant qu'une appli protégée a le focus, si « Protéger aussi Ctrl+W » est coché.</description>
+    </key>
   </schema>
 </schemalist>

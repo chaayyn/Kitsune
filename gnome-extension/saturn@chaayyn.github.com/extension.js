@@ -15,6 +15,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {EXTENSION_FOLDER, LOADED_BUILD} from './build.js';
 import {CommandBar} from './commandbar.js';
 import {Core} from './core.js';
+import {CloseGuard, DockWatcher, QuitOnClose} from './dock.js';
 import {Island} from './island.js';
 import {SaturnIndicator} from './menu.js';
 import {WindowSwitcher} from './switcher.js';
@@ -72,6 +73,9 @@ export default class SaturnExtension extends Extension {
             Main.wm.addKeybinding(key, this._settings, Meta.KeyBindingFlags.NONE,
                 Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, run);
         }
+        this._dock = new DockWatcher(this._core, this._placer);
+        this._guard = new CloseGuard(this._core, this._settings);
+        this._quitter = new QuitOnClose(this._core);
     }
 
     /** Depuis le menu ou l'îlot : ils se ferment d'abord, la fenêtre reprend le clavier. */
@@ -85,6 +89,10 @@ export default class SaturnExtension extends Extension {
     }
 
     disable() {
+        for (const part of ['_dock', '_guard', '_quitter']) {
+            this[part]?.destroy();
+            this[part] = null;
+        }
         Object.keys(this._keys).forEach(key => Main.wm.removeKeybinding(key));
         this._settings = null;
         if (this._nameId) {

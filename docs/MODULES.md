@@ -66,9 +66,18 @@ Action `status`, returning per tool `sessions`, `limits`, `periods`, `last_activ
 - **Capture** (`capture`): area (`Super+Shift+S`), window or screen, copied and saved; `Super+Shift+T` reads the text of an area and copies it. Through the extension on GNOME, the portal elsewhere. Text recognition runs locally with Tesseract (`tesseract-ocr` plus a language pack), optional. Actions `area`, `window`, `screen`, `text`, `status`.
 - **Mirror** (`camera`): camera preview in the island. Capture (GStreamer: `gir1.2-gstreamer-1.0`, `gstreamer1.0-plugins-good`) runs in a separate process, killed as soon as the page closes, when nobody asked for a frame for 4 seconds, or when the daemon stops. Only one frame exists, in memory, readable by you only. Actions `status`, `start`, `stop`.
 
-## Windows (GNOME)
+## Windows and dock (GNOME)
 
-`windows`: switcher with live previews and filter (`Super+Shift+W`), layouts with `Ctrl+Super` plus arrows, `U I J K` (quarters), `E R T` (thirds), `Backspace` (restore), `N` (next display), in the menu and the island. Edge snapping is optional and off by default. Shortcuts are set in the extension's GSettings schema.
+`windows` holds the settings; the GNOME extension does the work (`windows.js`, `layouts.js`, `switcher.js`, `dock.js`).
+
+- **Switcher and layouts**: switcher with live previews and filter (`Super+Shift+W`), layouts with `Ctrl+Super` plus arrows, `U I J K` (quarters), `E R T` (thirds), `Backspace` (restore), `N` (next display), in the menu and the island. Snapping at screen edges, or with a held key (`drag_key`: the zone under the pointer, only while the key is down). Shortcuts are set in the extension's GSettings schema.
+- **Dock previews** (`dock_previews`): the extension finds the app icons of every dock built on GNOME's dash (`Dash.DashIcon` inside `Dash.DashItemContainer`), outside the overview, and listens to their hover and button events only. Other extensions' settings are read (to report conflicts), never written.
+- **Dock click** (`dock_click`: `default`, `minimize`, `hide`, `cycle`): only for the focused app with windows on the current workspace, primary button without Shift or Ctrl.
+- **Close protection** (`protect`: `off`, `double`, `hold`; `protect_close`; `protect_apps`): the `guard-quit` and `guard-close` shortcuts of the extension schema are grabbed only while a protected app has the focus. A confirmed shortcut is released and sent again in full (Ctrl included, GNOME drops a duplicate if Ctrl is still held); a held Ctrl+Q asks the app to quit.
+- **Quit on close** (`quit_apps`): when the last window of a listed app closes, after 1.5 s: `Shell.App.request_quit()` while GNOME still tracks the app, otherwise the `quit` action of its GApplication (`org.gtk.Actions` on the session bus), otherwise `SIGTERM` to the processes of its last windows. Never `SIGKILL`.
+- **Fixed workspaces** (`fixed_workspaces`, `workspace_count`): sets `org.gnome.mutter dynamic-workspaces` and `org.gnome.desktop.wm.preferences num-workspaces`; the previous values are kept in `~/.local/state/saturn/windows-workspaces.json` and restored when the setting is turned off or the module stops.
+
+Actions `status`, `environment` (conflicts reported by the extension, shown as the module notice), `toggle_app` (`list`: `protect_apps` or `quit_apps`, `app`).
 
 ## Apps, cleaner, ports
 

@@ -46,8 +46,13 @@ class CaptureModule(Module):
         self._portal_file = ""
         self._subscription = 0
         self._bus: Gio.DBusConnection | None = None
-        if not ocr.available():
-            self.ctx.set_notice(f"Lire le texte à l'écran demande Tesseract (paquet {ocr.PACKAGE}).")
+        self._ocr_ready()
+
+    def _ocr_ready(self) -> bool:
+        """Tesseract présent ? L'avertissement suit une installation faite pendant que Saturn tourne."""
+        ready = ocr.available()
+        self.ctx.set_notice("" if ready else f"Lire le texte à l'écran demande Tesseract (paquet {ocr.PACKAGE}).")
+        return ready
 
     async def stop(self) -> None:
         if self._task is not None:
@@ -73,13 +78,13 @@ class CaptureModule(Module):
     @action()
     def text(self, _params: dict[str, Any]) -> dict[str, Any]:
         """Lit le texte d'une zone et le copie."""
-        if not ocr.available():
+        if not self._ocr_ready():
             raise ActionError(f"Tesseract n'est pas installé (paquet {ocr.PACKAGE})")
         return self._begin("text")
 
     @action()
     def status(self, _params: dict[str, Any]) -> dict[str, Any]:
-        return {"busy": self._busy, "ocr": ocr.available(), "folder": str(self._target_folder())}
+        return {"busy": self._busy, "ocr": self._ocr_ready(), "folder": str(self._target_folder())}
 
     @action()
     def ack(self, params: dict[str, Any]) -> dict[str, Any]:

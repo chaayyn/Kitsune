@@ -1,0 +1,79 @@
+# Module reference
+
+Each feature of Saturn is a module in `saturn/modules/<id>/`. This page lists what each one does, what it uses on each desktop, and its D-Bus actions (`CallAction(module, action, params)`, see [architecture](ARCHITECTURE.md)). For how to use them, see the [user guide](USER_GUIDE.md).
+
+Data lives in `~/.config/saturn/` (settings) and `~/.local/share/saturn/modules/<id>.db` (SQLite, created on first use), readable by you only.
+
+## Island, menu and media
+
+- **Island** (`island`): catalogue and layout of the island. An item whose module is not running appears nowhere and gets its place back when the module returns. Actions `layout`, `place`, `remove`, `reset`.
+- **Menu bar** (`menubar`): CPU, memory, network, battery, timer and busy agents next to the icon in GNOME's top bar. Nothing is measured when no value is chosen. Action `layout`.
+- **Media** (`media`): MPRIS players; the one playing comes first. Local artwork is copied to the cache (browsers rewrite or delete theirs); online artwork only if you allow it, and the card offers to. Without artwork, the application icon. Actions `status`, `play_pause`, `next`, `previous`.
+- **Sound** (`audio`): volume, per-app mixer (boost up to 200 %), per-app output, default output and microphone, preferred microphone taken back when plugged in, `Super+Shift+O` for the next output. PipeWire (`pw-dump`, `wpctl`, `pw-metadata`) or PulseAudio (`pactl`). Actions `status`, `set`, `select`, `route`, `next_output`, `prefer_mic`.
+- **Brightness** (`brightness`): built-in screen and keyboard backlight through systemd-logind; the screen never goes fully black. Actions `status`, `set`.
+
+## System
+
+- **Monitor** (`monitor`): CPU, GPU (`gpu_busy_percent`, AMD), memory, battery, network, disk, power. No background task: it measures only while someone looks. Action `sample`.
+- **Temperatures** (`sensors`): temperatures and fans from `/sys/class/hwmon` (otherwise `/sys/class/thermal`), one line per chip. Action `status`.
+- **Network** (`network`): live throughput, network name (NetworkManager when present), IPv4 and IPv6 addresses, gateway, each copyable. No request is sent. Actions `status`, `copy`.
+- **Alerts** (`alerts`, off by default): CPU, temperature, memory, disk, low or full battery. A threshold must hold (one minute for the CPU), and an alert returns only after things are back to normal, or after an hour. Actions `status`, `test`.
+
+## Everyday tools
+
+- **Timer** (`timer`): timer and stopwatch (laps), notification at the end. The state survives a daemon restart and follows the wall clock, sleep included. Actions `status`, `start`, `pause`, `resume`, `add`, `stop`, `sw_toggle`, `sw_lap`, `sw_reset`.
+- **Calendar** (`calendar`): current and upcoming events, read only. evolution-data-server calendars (GNOME online accounts included), otherwise `.ics` files (KOrganizer, Orage, vdirsyncer, or files you list). Repeats, exceptions and time zones handled (`python3-dateutil`). Actions `upcoming`, `refresh`.
+- **Command bar** (`command_bar`, `Super+Shift+K` or `saturn --command`): applications, windows (GNOME), files by name, clipboard history, snippets, Saturn functions, maths (`20% de 150`, `sqrt(2)`), conversions (`10 km en miles`, `255 en hex`) and `minuteur 10 thé`. `Ctrl+Enter` opens the folder or copies a snippet. The file index stays in memory only while in use. Actions `search`, `prepare`, `run`, `used`, `forget`.
+- **Snippets** (`snippets`): texts with an abbreviation and `{date}`, `{heure}`, `{jour}`. Inserted in the active app through plain paste, which then restores the clipboard. Actions `list`, `save`, `delete`, `copy`, `insert`.
+- **Scratchpad** (`scratchpad`): notes in tabs, saved as you type, Markdown preview, `.md` export to `~/Documents/Saturn` (configurable) without overwriting. Several windows stay in sync (`notes-changed`). Actions `list`, `get`, `create`, `save`, `delete`, `move`, `export`.
+- **Quick toggles** (`quick_actions`): chips in the GNOME menu and the panel, or `saturn --action ID`. Only those possible on the desktop are shown.
+
+  | ID | GNOME | KDE | Elsewhere |
+  |---|---|---|---|
+  | `dark_theme` | GSettings, plus the GTK 3 theme when its dark variant is installed | `plasma-apply-colorscheme` | GSettings |
+  | `dnd` | GSettings | `Notifications.Inhibit` | `makoctl`, `dunstctl`, `swaync-client`, Xfce |
+  | `night_light` | GSettings | – | – |
+  | `mic_mute` | `wpctl` or `pactl` | same | same |
+  | `lock` | `org.gnome.ScreenSaver` | `org.freedesktop.ScreenSaver` | systemd-logind |
+  | `trash` | freedesktop trash | same | same |
+  | `eject` | UDisks2 | same | same |
+
+  Emptying the trash is permanent, so it is refused without `confirm` (two clicks in the interface, not available on the command line); symbolic links are never followed. Only removable disks are ejected, never one that holds `/`, `/home`…, and a busy volume is not forced. Actions `list`, `run` (`id`, `value`, `confirm`).
+- **Keep awake** (`keep_awake`): blocks sleep for a set time or until stopped. GNOME session manager, otherwise the XDG portal (KDE, Hyprland…), otherwise `org.freedesktop.ScreenSaver` for the screen; the rest (and the lid) through systemd-logind. Inhibitions are tied to the daemon's D-Bus connection: if `saturnd` stops, even abruptly, sleep goes back to normal. Settings: default duration, keep the screen on, ignore the lid, stop below a battery level (UPower, 10 % by default), start with the daemon. Actions `start` (`minutes`, 0 = no end), `stop`, `toggle`, `status`. Event `state-changed` (`reason`: `user`, `timer`, `battery`, `settings`, `error`).
+- **Cleaning mode** (`cleaning`): a full-screen black veil that blocks the keyboard. Exit by holding the button 1.5 s or at the end of the delay (60 s by default, 10 to 600); with “block the mouse too”, only the delay ends it. On GNOME the extension uses a modal grab of the shell: keys, desktop shortcuts and clicks reach nothing. On X11 the Qt interface grabs keyboard and mouse. On KDE, Hyprland or Sway the full-screen window gets the keys, but compositor shortcuts stay active. The daemon owns the clock: if `saturnd` disappears the veil drops at once, and it drops 5 s after the announced end anyway. Actions `start`, `stop`, `status`.
+- **Colour picker** (`color_picker`): XDG portal `Screenshot.PickColor` (GNOME, KDE), otherwise `hyprpicker` (Hyprland), `grim` + `slurp` (Sway and other wlroots) or `xcolor` (X11). Copy through the extension on GNOME Wayland, `wl-copy` on other Wayland desktops, `xclip` or `xsel` on X11. Settings: copied format (`hex`, `rgb`, `hsl`, `none`), number of swatches kept. Actions `pick` (result through the `picked` event), `list`, `copy`, `delete`, `clear`.
+
+## Clipboard
+
+- **Clipboard history** (`clipboard`, off by default): text, images and copied files, with search, pins, preview and copy back. Secrets are skipped: content marked by password managers (KeePassXC…), private keys, GitHub / GitLab / Slack tokens, AWS, Google and Stripe keys, `sk-…` API keys, JWTs. On GNOME Wayland only the extension can read the clipboard, so it relays copies to the daemon; on KDE, Hyprland, Sway… it uses `wl-paste` / `wl-copy` (`wl-clipboard`); on X11, GTK 3. Storage: `clipboard.db` and `clipboard/images/` under `~/.local/share/saturn/modules/`. Actions `push`, `list`, `get`, `copy`, `pin`, `delete`, `clear`. Events `history-changed`, `ignored`, `link-cleaned`, `write`.
+- **Auto clear** (`clipboard_clear`, off by default): empties the system clipboard after a delay (60 s, 0 = never), on lock and before sleep, without reading the content and without touching the history. On GNOME the extension clears on request (and just before GNOME disables it at lock time); elsewhere `wl-paste --watch` / `wl-copy --clear` or GTK 3 on X11. Lock and sleep come from systemd-logind (`LockedHint`, `Lock`, `PrepareForSleep`) and `org.freedesktop.ScreenSaver`; sleep is held at most 1.5 s. Actions `clear`, `status`, `touched`, `cleared`.
+- **Paste as plain text** (`paste_plain`): pastes without formatting, then restores the original content with all its formats. On GNOME Wayland the extension reads, pastes and has a small XWayland helper put the original back (GJS can offer only one format at a time; without XWayland, plain text stays and Saturn says so). On X11, GTK 3 and `xdotool`. On Sway, Hyprland and other wlroots, `wtype` types single-line text without touching the clipboard; for several lines the original formatting cannot be restored (a `wl-copy` limit). On KDE Wayland, `ydotool` when installed, otherwise the plain text is ready for `Ctrl+V`. The history does not record the swap, and a copy made meanwhile is never overwritten. Actions `paste`, `restore`, `finished`.
+- **Clean URL** (`clean_url`): removes tracking parameters (`utm_*`, `fbclid`, `gclid`, `si`…), with extra parameters to remove or always keep. Action `clean`.
+
+## AI agents
+
+`agents` reads the local files of Claude Code (`~/.claude/projects`, `~/.claude/sessions`), Codex (`~/.codex/sessions`) and Gemini CLI (`~/.gemini/tmp`): counters, dates, states, models and folder names. It never opens `auth.json`, `oauth_creds.json`, `.credentials.json` or `*.key`, and never keeps the text of conversations. It keeps 30 days of history.
+
+- Sessions and their state (busy, waiting for you, idle), with a notification when a long task ends.
+- Tokens per period (today, 7 days, 30 days), split into input, output, cache reads and cache writes (5-minute and 1-hour).
+- Limits only when the tool writes them to disk (Codex today).
+- An estimated API value from `saturn/modules/agents/pricing.py`, a dated table of public prices. It is an estimate, not a bill. Unknown models are left unpriced.
+
+Action `status`, returning per tool `sessions`, `limits`, `periods`, `last_active`, `icons` (icon theme names), plus `spend` and `trend` (24 hourly bars for today, daily bars for 7 and 30 days).
+
+## Capture and camera
+
+- **Capture** (`capture`): area (`Super+Shift+S`), window or screen, copied and saved; `Super+Shift+T` reads the text of an area and copies it. Through the extension on GNOME, the portal elsewhere. Text recognition runs locally with Tesseract (`tesseract-ocr` plus a language pack), optional. Actions `area`, `window`, `screen`, `text`, `status`.
+- **Mirror** (`camera`): camera preview in the island. Capture (GStreamer: `gir1.2-gstreamer-1.0`, `gstreamer1.0-plugins-good`) runs in a separate process, killed as soon as the page closes, when nobody asked for a frame for 4 seconds, or when the daemon stops. Only one frame exists, in memory, readable by you only. Actions `status`, `start`, `stop`.
+
+## Windows (GNOME)
+
+`windows`: switcher with live previews and filter (`Super+Shift+W`), layouts with `Ctrl+Super` plus arrows, `U I J K` (quarters), `E R T` (thirds), `Backspace` (restore), `N` (next display), in the menu and the island. Edge snapping is optional and off by default. Shortcuts are set in the extension's GSettings schema.
+
+## Apps, cleaner, ports
+
+- **Applications** (`apps`): updates already known (apt, Flatpak, no network) and uninstall (apt, Flatpak, Snap) with the list of what would be removed. A package the system needs is refused. Actions `updates`, `list`, `preview`, `uninstall`, `update`, `refresh`.
+- **Cleaner** (`cleaner`): known caches (closed browsers, thumbnails, pip…) and system clean-ups. Actions `scan`, `clean`, `system`.
+- **Ports** (`ports`): listening programs and addresses, and which ones the network can reach; `stop_process` closes one of your own programs. Actions `status`, `stop_process`.
+
+For these three, nothing happens without confirmation (`confirm` in the call), and anything that needs `sudo` opens in a terminal where the command is visible: Saturn never raises its privileges.

@@ -1,0 +1,245 @@
+# Saturn user guide
+
+This guide walks through every screen of Saturn and how to use it. Screenshots come from an isolated GNOME session with made-up demo data. The interface is in French, so labels are given in French with their meaning in English.
+
+Back to the [README](../README.md) · Technical details: [modules](MODULES.md), [architecture](ARCHITECTURE.md)
+
+**Contents**
+
+1. [Getting started](#getting-started)
+2. [Top bar menu](#top-bar-menu)
+3. [The island](#the-island)
+4. [Command bar](#command-bar)
+5. [Clipboard](#clipboard)
+6. [Scratchpad](#scratchpad)
+7. [AI agents](#ai-agents)
+8. [System monitor, network and alerts](#system-monitor-network-and-alerts)
+9. [Sound](#sound)
+10. [Timer and calendar](#timer-and-calendar)
+11. [Capture, text recognition and camera](#capture-text-recognition-and-camera)
+12. [Windows (GNOME)](#windows-gnome)
+13. [Quick toggles, keep awake, cleaning mode, colour picker](#quick-toggles-keep-awake-cleaning-mode-colour-picker)
+14. [Apps, cleaner and ports](#apps-cleaner-and-ports)
+15. [Settings](#settings)
+16. [Command line](#command-line)
+17. [Troubleshooting](#troubleshooting)
+
+## Getting started
+
+After `./scripts/install.sh`:
+
+- **GNOME**: log out and back in once. The Saturn planet appears in the top bar and the daemon starts on its own the first time it is needed. Saturn also appears in the application list, where it opens the settings.
+- **Other desktops**: Saturn starts with your session and shows a tray icon. On Sway and Hyprland, add `exec saturn --background` to the compositor configuration.
+
+Every feature is a module. Open **Réglages** (Settings) › **Fonctions** (Features) to turn modules on or off: a disabled module is not loaded at all and its buttons disappear everywhere.
+
+When GNOME still runs an older copy of the extension after an update, Saturn says so (notification, settings banner and a line in the menu) and asks you to log in again.
+
+## Top bar menu
+
+Click the planet in the top bar (or the tray icon on other desktops). The row of icons under the logo switches between sections; a tab exists only if one of its modules is running. **Réglages** opens the settings, **Quitter** stops Saturn.
+
+<p>
+  <img src="screenshots/menu-quick-toggles.png" width="260" alt="Quick toggles tab">
+  <img src="screenshots/menu-sound.png" width="260" alt="Sound tab">
+  <img src="screenshots/menu-system.png" width="260" alt="System tab">
+</p>
+
+| Tab | Contents |
+|---|---|
+| Moon | Keep awake: big button, durations, countdown |
+| Sun | Screen and keyboard brightness (only when the hardware allows it) |
+| Speaker | Volume, outputs, now playing, per-app mixer, microphone |
+| Chip | System monitor and temperatures |
+| Clock / calendar | Timer and stopwatch, upcoming events |
+| Robot | AI agents |
+| Clipboard | Recent copies, history, plain paste, snippets |
+| Window | Window layouts (GNOME) |
+| Wrench | Tools: colour picker, capture, text, cleaning, mirror, scratchpad |
+| Toggles | Quick toggles |
+
+<p>
+  <img src="screenshots/menu-clipboard.png" width="260" alt="Clipboard tab">
+  <img src="screenshots/menu-timer.png" width="260" alt="Timer tab">
+  <img src="screenshots/menu-tools.png" width="260" alt="Tools tab">
+</p>
+
+The top bar can also show live values next to the planet (CPU, memory, network, battery, running timer, busy agents). Choose them in **Réglages › Barre des menus**.
+
+## The island
+
+The island drops down from the top centre of the screen. On GNOME, hover or click the small handle under the clock, or press `Super+Shift+I`. On other desktops, run `saturn --island` (bind it to a key); it docks at the top with LayerShellQt when installed.
+
+<img src="screenshots/island-home.png" width="480" alt="Island home page">
+
+The home page has volume and brightness sliders, the track that is playing, and tiles. Round buttons around the island open pages or run tools. Move the pointer away or click elsewhere to close it.
+
+You choose what goes where in **Réglages › Îlot**: add an item with **+**, drag the round buttons around the island, and resize tiles with the handle. An item whose module is off disappears, and comes back in its place when the module returns.
+
+### Quick panel and tools
+
+<p>
+  <img src="screenshots/island-quick-panel.png" width="420" alt="Quick panel">
+  <img src="screenshots/island-tools.png" width="420" alt="Tools grid">
+</p>
+
+The **quick panel** lists every command, page and tool, with its shortcut. The magnifier filters the list as you type and `Enter` runs the first match. The **tools grid** gathers one-click actions: command bar, clipboard, keep awake, mute, next output, timer, mirror, colour picker, captures, cleaning, scratchpad, plain paste and quick toggles.
+
+### Pages
+
+<p>
+  <img src="screenshots/island-mixer.png" width="420" alt="Mixer page">
+  <img src="screenshots/island-timer.png" width="420" alt="Timer page">
+</p>
+<p>
+  <img src="screenshots/island-calendar.png" width="420" alt="Calendar page">
+  <img src="screenshots/island-monitor.png" width="420" alt="Monitor page">
+</p>
+<p>
+  <img src="screenshots/island-clipboard.png" width="420" alt="Clipboard page">
+</p>
+
+Each page mirrors a menu section in a wider layout: mixer, timer, calendar, system monitor, clipboard, AI agents, mirror, network, temperatures and windows.
+
+## Command bar
+
+Press `Super+Shift+K` (or `saturn --command`) and type.
+
+<p>
+  <img src="screenshots/command-bar-calc.png" width="420" alt="Command bar computing a percentage">
+  <img src="screenshots/command-bar-convert.png" width="420" alt="Command bar converting units">
+</p>
+
+It searches applications, open windows (GNOME), files by name, clipboard history, snippets and Saturn's own commands, and it understands:
+
+- maths: `20% de 150`, `sqrt(2)`
+- conversions: `10 km en miles`, `255 en hex`
+- timers: `minuteur 10 thé` starts a 10-minute timer named “thé”
+
+`Enter` opens or copies the selected result, `Ctrl+Enter` opens its folder (or copies a snippet), `Escape` closes. The file index lives in memory only while you use the bar. **Réglages › Barre de commande** sets the folders to search.
+
+## Clipboard
+
+<img src="screenshots/clipboard-history.png" width="600" alt="Clipboard history window">
+
+- **History** (off by default, turn on **Presse-papiers**): `Super+Shift+V` opens the window. Type to search, `↑` `↓` to move, `Enter` to copy back, `Ctrl+P` to pin, `Ctrl+Delete` to delete. Pinned items are never pruned.
+- **Never stored**: anything a password manager marks as secret, private keys, GitHub/GitLab/Slack tokens, AWS, Google and Stripe keys, `sk-…` API keys and JWTs.
+- **Paste as plain text**: `Super+Alt+V` pastes without formatting, then puts the original clipboard back.
+- **Auto clear**: empties the system clipboard after a delay, on lock and before sleep. The history is kept.
+- **Clean URL**: removes tracking parameters (`utm_*`, `fbclid`, `gclid`, `si`…) from copied links, with your own lists of parameters to remove or keep.
+- **Snippets**: texts with an abbreviation and `{date}`, `{heure}` (time) and `{jour}` (day) placeholders. Insert them from the command bar or the clipboard tab; Saturn pastes them and restores your clipboard.
+
+## Scratchpad
+
+<img src="screenshots/scratchpad.png" width="640" alt="Scratchpad with editor and Markdown preview">
+
+`Super+Shift+N` opens quick notes in tabs, saved as you type. The first line is the tab title. **Éditer** (edit), **Les deux** (both) and **Aperçu** (preview) switch views; the preview renders Markdown. `Ctrl+N` new note, `Ctrl+E` toggle preview, `Ctrl+Tab` next note. **Exporter .md** writes the note to `~/Documents/Saturn` without overwriting existing files.
+
+## AI agents
+
+<img src="screenshots/island-ai-agents.png" width="560" alt="AI agents dashboard">
+
+The AI agents page of the island is a dashboard for Claude Code, Codex and Gemini CLI, built from their local files only:
+
+- **Period** at the top: today (`Aujourd'hui`), 7 days, 30 days.
+- **One card per tool**, with the icon of the installed application. When the tool writes its limits to disk (Codex), the card shows the weekly window, the time until reset and how much is left. Otherwise it shows tokens and replies for the period, and says that the limit is not available locally.
+- **Dépenses** (spending): what these tokens would cost through the API, how many tokens there were and the share served from the cache. It is an estimate from a dated public price table (in `saturn/modules/agents/pricing.py`), not a bill: subscriptions are not billed per token. Models missing from the table are not priced, and the card says which tools are left out.
+- **En cours** (activity): each tool with its running tasks or last activity.
+- **Tendance** (trend): a bar chart by hour today, by day over 7 or 30 days.
+
+The menu tab lists running sessions with their elapsed time. Saturn can notify you when a long task finishes (**Réglages › Agents IA**). It never opens credential files and never keeps conversation text.
+
+## System monitor, network and alerts
+
+- **Monitor**: CPU, GPU (AMD), memory, battery, network, disk and power. It samples only while a page is open.
+- **Temperatures**: every sensor and fan the kernel exposes, one line per chip.
+- **Network**: live throughput, network name, IPv4/IPv6 addresses and gateway, each copied with one click. No request is sent.
+- **Alerts** (off by default): sustained CPU load, temperature, memory, disk space, low or full battery. A threshold must hold for a while, and an alert comes back only after things return to normal or after an hour.
+
+## Sound
+
+<img src="screenshots/settings-sound.png" width="600" alt="Sound settings with outputs, mixer and microphone">
+
+- Master volume and output choice; `Super+Shift+O` switches to the next output.
+- **Mixer**: each app's volume, boosted up to 200 % (the bar turns orange past 100 %), and its own output (**Par défaut** = default output).
+- **Microphone**: level, default input, and a preferred microphone taken back as soon as it is plugged in.
+- **Media**: controls and artwork for any MPRIS player. Online artwork (Spotify and others) is off until you allow it in **Réglages › Média**; without artwork, the player's icon is shown.
+
+Works with PipeWire (`wpctl`, `pw-dump`) or PulseAudio (`pactl`).
+
+## Timer and calendar
+
+- **Timer and stopwatch**: presets, ±1 minute, pause, laps; a notification at the end. The timer survives a daemon restart and keeps time through sleep.
+- **Calendar** (read only): ongoing and upcoming events from GNOME calendars (evolution-data-server, including online accounts) or from `.ics` files, with repeats, exceptions and time zones.
+
+## Capture, text recognition and camera
+
+- **Capture**: `Super+Shift+S` for an area, or window and full screen from the tools. Captures are copied and saved (folder in settings).
+- **Copy text from the screen**: `Super+Shift+T`, then draw an area. Recognition runs on your computer with Tesseract (`tesseract-ocr` plus a language pack); the text is copied and shown in a notification.
+- **Mirror**: a camera preview in the island before a call. Capture runs in a separate process that stops when the page closes.
+
+## Windows (GNOME)
+
+- **Window switcher**: `Super+Shift+W` shows live previews; type to filter, `Enter` to switch.
+- **Layouts**: `Ctrl+Super` with the arrows (halves, maximise, centre), `U I J K` (quarters), `E R T` (thirds), `Backspace` (restore) and `N` (next display). The same layouts are in the menu and the island.
+- **Snapping** to screen edges is optional and off by default, so it does not fight with other tiling extensions.
+
+## Quick toggles, keep awake, cleaning mode, colour picker
+
+- **Quick toggles**: dark theme, do not disturb, night light, mute microphone, lock, empty the trash (asks twice), eject removable disks. Only the toggles your desktop supports are shown.
+- **Keep awake** (`Rester éveillé`): blocks sleep for 15 min to 5 h or until you stop it, optionally keeps the screen on, ignores the lid, stops below a battery threshold. The planet turns gold while active.
+
+  <img src="screenshots/settings-keep-awake.png" width="560" alt="Keep awake settings">
+- **Cleaning mode** (`Mode nettoyage`): a black veil that blocks the keyboard (and optionally the mouse) while you wipe the screen and keys. Hold the button for 1.5 s or wait for the timer to exit.
+- **Colour picker**: `Super+Shift+C`, then click anywhere. The colour is copied as HEX, RGB or HSL and added to a swatch history.
+
+## Apps, cleaner and ports
+
+- **Applications**: updates already known to apt and Flatpak (no network refresh), and uninstall for apt, Flatpak and Snap with the list of what would go. Packages the system needs are refused.
+- **Cleaner**: known caches (closed browsers, thumbnails, pip…) with their size, and system clean-ups.
+- **Ports**: programs listening on the network, which addresses can reach them, and a button to stop one of your own programs.
+
+Nothing happens without confirmation, and anything that needs `sudo` opens in a terminal where you can read the command first. Saturn never raises its own privileges.
+
+## Settings
+
+<p>
+  <img src="screenshots/settings-features.png" width="420" alt="Features page">
+  <img src="screenshots/settings-island-editor.png" width="420" alt="Island editor">
+</p>
+
+- The sidebar groups pages (**Essentiel**, **Utilitaires**, **Son**…) and can be collapsed. The search box finds pages and individual settings, ignoring accents.
+- **Fonctions** (Features) turns modules on and off. A module that misses a dependency says which package to install.
+- **Îlot** (Island) is a visual editor for the island layout.
+- **Raccourcis clavier** (Keyboard shortcuts) lists Saturn's keyboard shortcuts.
+- Each feature has its own page, like the AI agents page below.
+
+<img src="screenshots/settings-ai-agents.png" width="560" alt="AI agents settings">
+
+## Command line
+
+`saturn` opens the interface, or forwards the request to the running instance:
+
+| Command | Effect |
+|---|---|
+| `saturn --background` | Start without opening anything (used by autostart) |
+| `saturn --island` | Open or close the island (outside GNOME) |
+| `saturn --command` | Command bar |
+| `saturn --clipboard` | Clipboard history |
+| `saturn --scratchpad` | Scratchpad |
+| `saturn --settings [module]` | Settings, optionally on a module's page |
+| `saturn --panel` | Quick panel |
+| `saturn --clean` | Cleaning mode |
+| `saturn --pick` | Colour picker |
+| `saturn --paste-plain` | Paste as plain text |
+| `saturn --action ID` | Run a quick toggle (`dark_theme`, `dnd`, `night_light`, `mic_mute`, `lock`, `eject`) |
+| `saturn --call MODULE.ACTION` | Call a module action without parameters, e.g. `audio.next_output` |
+
+`saturnd --replace` restarts the daemon in place of a running one.
+
+## Troubleshooting
+
+- **Nothing in the top bar on GNOME**: log out and back in after installing or updating. If the planet is still missing, run `gnome-extensions enable saturn@chaayyn.github.com`.
+- **“Le démon est arrêté”** (daemon stopped): use the button to start it, or run `saturnd`. Its log is in `~/.local/state/saturn/saturnd.log`.
+- **A feature is greyed out**: its page lists the missing package or the desktop limitation.
+- **Animations**: they follow GNOME's animation setting; `SATURN_REDUCED_MOTION=1` turns them off elsewhere.

@@ -1,5 +1,6 @@
 // Placer les fenêtres : raccourcis, menu et aimantation aux bords.
 
+import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
@@ -13,6 +14,10 @@ const MODULE = 'windows';
 const POLL_MS = 40;
 const SETTLE_MS = 60;
 const MOVES = new Set([Meta.GrabOp.MOVING, Meta.GrabOp.KEYBOARD_MOVING]);
+// Drapeaux « sans contrainte » (0x400) et « inconnu » (0x200) : GNOME 50 ne les nomme pas tous.
+const GRAB_FLAGS = (Meta.GrabOp.WINDOW_FLAG_UNCONSTRAINED ?? 0x400) | (Meta.GrabOp.WINDOW_FLAG_UNKNOWN ?? 0x200);
+const KEY_MASKS = {none: 0, ctrl: Clutter.ModifierType.CONTROL_MASK, shift: Clutter.ModifierType.SHIFT_MASK,
+    super: Clutter.ModifierType.MOD4_MASK | Clutter.ModifierType.SUPER_MASK};
 
 /** Fenêtre à placer : l'active, sinon la dernière utilisée de cet espace de travail. */
 export function targetWindow() {
@@ -107,9 +112,9 @@ export class WindowPlacer {
     _onGrab(window, op) {
         this._stop();
         // Une fenêtre reprise à la souris n'est plus « à gauche » ni « au tiers ».
-        if (window && MOVES.has(op & ~Meta.GrabOp.WINDOW_FLAG_UNCONSTRAINED))
+        if (window && MOVES.has(op & ~GRAB_FLAGS))
             this._last.delete(window);
-        if (!window || (op & ~Meta.GrabOp.WINDOW_FLAG_UNCONSTRAINED) !== Meta.GrabOp.MOVING ||
+        if (!window || (op & ~GRAB_FLAGS) !== Meta.GrabOp.MOVING ||
             !this._core.running(MODULE) || this._core.setting(MODULE, 'drag') !== true || !window.allows_resize())
             return;
         this._poll = GLib.timeout_add(GLib.PRIORITY_DEFAULT, POLL_MS, () => {
@@ -119,10 +124,16 @@ export class WindowPlacer {
     }
 
     _track() {
-        const [px, py] = global.get_pointer();
+        const [px, py, mods] = global.get_pointer();
         const monitor = Main.layoutManager.monitors.find(each => px >= each.x && py >= each.y &&
             px < each.x + each.width && py < each.y + each.height);
-        const zone = monitor ? snapZone(monitor, px, py) : null;
+        // Avec une touche à maintenir : la zone de l'écran sous le pointeur, et seulement touche enfoncée.
+        const key = KEY_MASKS[this._core.setting(MODULE, 'drag_key') ?? 'none'];
+        let zone = null;
+        if (monitor && !key)
+            zone = snapZone(monitor, px, py);
+        else if (monitor && (mods & key))
+            zone = snapZone(monitor, px, py, {edge: monitor.width / 3, corner: monitor.height / 3, top: monitor.height / 4});
         if (zone === this._zone)
             return;
         this._zone = zone;

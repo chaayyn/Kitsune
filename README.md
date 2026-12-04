@@ -114,7 +114,7 @@ Defaults on GNOME, changeable in the extension's GSettings schema. Other desktop
 
 | Desktop | Status |
 |---|---|
-| **GNOME 50, Wayland** | Developed and tested here, on a real session and in an isolated nested GNOME Shell. The menu, the island and the window tools live in a GNOME Shell extension. |
+| **GNOME 50 and 51, Wayland** | Developed and tested here, on a real session (50) and in an isolated nested GNOME Shell (50 and 51). The menu, the island and the window tools live in a GNOME Shell extension. |
 | **KDE Plasma, Hyprland, Sway, other Wayland** | Supported by the code (tray icon, Qt island, portals, `wl-clipboard`, layer-shell when available) and covered by automated tests with fake services, but **not yet tried on a real session**. Window tools are GNOME only. |
 | **X11** | Same as above: code paths exist and are unit tested, not tried on a real session. |
 

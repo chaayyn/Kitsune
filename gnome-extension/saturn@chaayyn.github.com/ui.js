@@ -13,6 +13,12 @@ export const COLORS = {
     text: '#ededef', muted: '#9c9da3', faint: '#6b6c72', accent: '#3478f6', white: '#ffffff', danger: '#ff5f52',
 };
 export const EASE = Clutter.AnimationMode.EASE_OUT_EXPO;
+
+/** Le siège d'entrée (clavier, souris) : GNOME 51 n'a plus `Clutter.get_default_backend()`. */
+export function defaultSeat() {
+    const backend = global.stage?.context?.get_backend?.() ?? Clutter.get_default_backend?.();
+    return backend.get_default_seat();
+}
 export const VERTICAL = Clutter.Orientation.VERTICAL;
 
 const decoder = new TextDecoder();
@@ -83,6 +89,10 @@ export function button({text = '', iconName = '', styleClass = 'saturn-btn', siz
         y_align: Clutter.ActorAlign.CENTER});
     const image = iconName ? icon(iconName, size, color) : null;
     const caption = text ? label(text, 'saturn-btn-label') : null;
+    // Trop étroit (grand texte, longue traduction), le libellé se termine par « … » au lieu
+    // d'élargir ce qui le contient.
+    if (caption)
+        caption.clutter_text.ellipsize = Pango.EllipsizeMode.END;
     if (image)
         box.add_child(image);
     if (caption)

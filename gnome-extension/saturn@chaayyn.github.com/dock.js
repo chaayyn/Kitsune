@@ -14,7 +14,7 @@ import St from 'gi://St';
 import * as Dash from 'resource:///org/gnome/shell/ui/dash.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {COLORS, EASE, KeyedChildren, button, column, icon, label, row} from './ui.js';
+import {COLORS, EASE, KeyedChildren, button, column, defaultSeat, icon, label, row} from './ui.js';
 
 const MODULE = 'windows';
 const DWELL_MS = 380;
@@ -481,8 +481,7 @@ export class CloseGuard {
         this._armed = null;
         this._hold = null;
         this._regrab = 0;
-        this._keyboard = Clutter.get_default_backend().get_default_seat().create_virtual_device(
-            Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        this._keyboard = null;  // créé au premier renvoi d'un raccourci
         global.display.connectObject('notify::focus-window', () => this.sync(), this);
         core.connectObject('changed', (_core, id) => id === MODULE && this.sync(), this);
         this.sync();
@@ -559,6 +558,7 @@ export class CloseGuard {
         [...this._grabbed].forEach(each => this._release(each));
         this._regrab = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PASS_DELAY_MS, () => {
             const time = GLib.get_monotonic_time();
+            this._keyboard ??= defaultSeat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
             const send = (value, state, offset) => this._keyboard.notify_keyval(time + offset, value, state);
             send(Clutter.KEY_Control_L, Clutter.KeyState.PRESSED, 0);
             send(keyval, Clutter.KeyState.PRESSED, 10);

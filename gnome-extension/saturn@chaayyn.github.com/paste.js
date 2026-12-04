@@ -7,6 +7,7 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 
 import {getContent} from './clipboard.js';
+import {defaultSeat} from './ui.js';
 
 export const MODULE_ID = 'paste_plain';
 
@@ -142,7 +143,7 @@ export class PlainPaster {
     }
 
     async _sendPaste(terminals) {
-        this._keyboard ??= Clutter.get_default_backend().get_default_seat()
+        this._keyboard ??= defaultSeat()
             .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
         const app = focusedApp();
         const terminal = terminals.some(name => name && app.includes(name.toLowerCase()));

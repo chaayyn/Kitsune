@@ -44,6 +44,9 @@ Item {
     Text {
         id: label
         anchors.centerIn: parent
+        // Plus étroit que son texte, le bouton le termine par « … » au lieu de déborder.
+        width: Math.max(0, Math.min(implicitWidth, control.width - (control.icon ? 23 : 0) - (control.compact ? 24 : 36)))
+        elide: Text.ElideRight
         anchors.horizontalCenterOffset: control.icon ? 11 : 0
         text: control.busy ? "…" : control.text
         color: control.danger ? Theme.danger : control.primary ? Theme.onAccent : Theme.text

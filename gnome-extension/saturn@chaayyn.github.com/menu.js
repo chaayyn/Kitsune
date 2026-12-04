@@ -7,6 +7,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
@@ -47,8 +48,20 @@ class SaturnIndicator extends PanelMenu.Button {
         this._root.add_child(this._update);
         this._title = label('', 'saturn-section-title');
         this._root.add_child(this._title);
-        this._holder = new St.Bin({x_expand: true});
-        this._root.add_child(this._holder);
+        // Une section ne peut pas élargir le menu : sa largeur minimale ne compte pas, et ce qui
+        // dépasserait encore est coupé au bord plutôt que de sortir du fond. Trop haute pour
+        // l'écran, elle défile.
+        this._holder = new St.Bin({x_expand: true, min_width: 0});
+        const content = column('', this._holder);
+        this._scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, overlay_scrollbars: true,
+            x_expand: true, min_width: 0, clip_to_allocation: true, child: content});
+        // Le contenu défilant prend la largeur du menu, pas sa largeur naturelle.
+        this._scroll.connect('notify::width', () => {
+            if (this._scroll.width > 0 && content.width !== this._scroll.width)
+                content.width = this._scroll.width;
+        });
+        this._root.add_child(this._scroll);
+        this.menu.connectObject('open-state-changed', (_menu, open) => open && this._fitHeight(), this);
         this._quit = button({text: 'Quitter', iconName: 'power', color: COLORS.muted,
             styleClass: 'saturn-btn saturn-btn-large', expand: true}, () => core.quit());
         this._root.add_child(row('saturn-footer',
@@ -159,6 +172,21 @@ class SaturnIndicator extends PanelMenu.Button {
         const previous = this._holder.get_child();
         this._holder.set_child(actor);
         previous?.destroy();
+        this._fitHeight();
+    }
+
+    /** Hauteur de la section : ce qui reste de l'écran une fois le logo, les onglets et le bas placés. */
+    _fitHeight() {
+        const monitor = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
+        if (!monitor)
+            return;
+        const work = Main.layoutManager.getWorkAreaForMonitor(monitor.index);
+        const [, rootHeight] = this._root.get_preferred_height(-1);
+        const [, sectionHeight] = this._holder.get_preferred_height(-1);
+        const available = Math.max(160, work.height - (rootHeight - sectionHeight) - 48);
+        const style = `max-height: ${Math.round(available)}px;`;
+        if (this._scroll.style !== style)
+            this._scroll.style = style;
     }
 
     _empty() {

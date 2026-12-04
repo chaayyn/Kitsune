@@ -1,0 +1,816 @@
+{
+ "agents": {
+  "tools": [
+   {
+    "id": "claude",
+    "name": "Claude Code",
+    "sessions": [
+     {
+      "id": "s0",
+      "label": "Refonte de l'îlot",
+      "folder": "saturn",
+      "busy": true,
+      "waiting": false,
+      "since": 1796391360.801
+     },
+     {
+      "id": "s2",
+      "label": "Migration de la base",
+      "folder": "saturn",
+      "busy": false,
+      "waiting": true,
+      "since": 1796392025.801
+     },
+     {
+      "id": "s1",
+      "label": "Revue du module audio",
+      "folder": "saturn",
+      "busy": false,
+      "waiting": false,
+      "since": 1796387920.801
+     }
+    ],
+    "busy": 1,
+    "five_hours": {
+     "input": 42440,
+     "output": 5500,
+     "cache": 820000,
+     "messages": 2
+    },
+    "today": {
+     "input": 127800,
+     "output": 27300,
+     "cache": 2460000,
+     "messages": 6
+    },
+    "week": {
+     "input": 1342800,
+     "output": 294600,
+     "cache": 24600000,
+     "messages": 60
+    },
+    "limits": [],
+    "icons": [
+     "claude-desktop",
+     "claude",
+     "com.anthropic.claude",
+     "claude-code"
+    ],
+    "plan": "",
+    "last_active": 1796392120.801957,
+    "updated": 1796392120.801957,
+    "periods": {
+     "today": {
+      "input": 127800,
+      "output": 27300,
+      "cache": 2460000,
+      "cost": 2.0292,
+      "priced": true,
+      "messages": 6,
+      "tokens": 2615100
+     },
+     "week": {
+      "input": 1342800,
+      "output": 294600,
+      "cache": 24600000,
+      "cost": 20.9832,
+      "priced": true,
+      "messages": 60,
+      "tokens": 26237400
+     },
+     "month": {
+      "input": 1342800,
+      "output": 294600,
+      "cache": 24600000,
+      "cost": 20.9832,
+      "priced": true,
+      "messages": 60,
+      "tokens": 26237400
+     }
+    }
+   },
+   {
+    "id": "codex",
+    "name": "Codex",
+    "sessions": [
+     {
+      "id": "c1",
+      "label": "api",
+      "folder": "api",
+      "busy": true,
+      "waiting": false,
+      "since": 1796391990.801957
+     }
+    ],
+    "busy": 1,
+    "five_hours": {
+     "input": 21000,
+     "output": 1800,
+     "cache": 31000,
+     "messages": 1
+    },
+    "today": {
+     "input": 21000,
+     "output": 1800,
+     "cache": 31000,
+     "messages": 1
+    },
+    "week": {
+     "input": 21000,
+     "output": 1800,
+     "cache": 31000,
+     "messages": 1
+    },
+    "limits": [
+     {
+      "label": "5 heures",
+      "percent": 42.0,
+      "resets": 1796397120.0,
+      "at": 1796392120.801957
+     },
+     {
+      "label": "Semaine",
+      "percent": 18.0,
+      "resets": 1796482120.0,
+      "at": 1796392120.801957
+     }
+    ],
+    "icons": [
+     "codex",
+     "openai-codex",
+     "com.openai.codex",
+     "chatgpt"
+    ],
+    "plan": "",
+    "last_active": 1796392120.801957,
+    "updated": 1796392120.801957,
+    "periods": {
+     "today": {
+      "input": 21000,
+      "output": 1800,
+      "cache": 31000,
+      "cost": 0.0,
+      "priced": false,
+      "messages": 1,
+      "tokens": 53800
+     },
+     "week": {
+      "input": 21000,
+      "output": 1800,
+      "cache": 31000,
+      "cost": 0.0,
+      "priced": false,
+      "messages": 1,
+      "tokens": 53800
+     },
+     "month": {
+      "input": 21000,
+      "output": 1800,
+      "cache": 31000,
+      "cost": 0.0,
+      "priced": false,
+      "messages": 1,
+      "tokens": 53800
+     }
+    }
+   },
+   {
+    "id": "gemini",
+    "name": "Gemini CLI",
+    "sessions": [],
+    "busy": 0,
+    "five_hours": {
+     "input": 0,
+     "output": 0,
+     "cache": 0,
+     "messages": 0
+    },
+    "today": {
+     "input": 0,
+     "output": 0,
+     "cache": 0,
+     "messages": 0
+    },
+    "week": {
+     "input": 0,
+     "output": 0,
+     "cache": 0,
+     "messages": 0
+    },
+    "limits": [],
+    "icons": [
+     "gemini-cli",
+     "kali-gemini-cli",
+     "google-gemini",
+     "gemini"
+    ],
+    "plan": "",
+    "last_active": 0.0,
+    "updated": 0.0,
+    "periods": {
+     "today": {
+      "input": 0,
+      "output": 0,
+      "cache": 0,
+      "cost": 0.0,
+      "priced": true,
+      "messages": 0,
+      "tokens": 0
+     },
+     "week": {
+      "input": 0,
+      "output": 0,
+      "cache": 0,
+      "cost": 0.0,
+      "priced": true,
+      "messages": 0,
+      "tokens": 0
+     },
+     "month": {
+      "input": 0,
+      "output": 0,
+      "cache": 0,
+      "cost": 0.0,
+      "priced": true,
+      "messages": 0,
+      "tokens": 0
+     }
+    }
+   }
+  ],
+  "busy": 2,
+  "spend": {
+   "today": {
+    "cost": 2.0292,
+    "tokens": 2668900,
+    "input": 148800,
+    "cache": 2491000,
+    "unpriced": [
+     "Codex"
+    ]
+   },
+   "week": {
+    "cost": 20.9832,
+    "tokens": 26291200,
+    "input": 1363800,
+    "cache": 24631000,
+    "unpriced": [
+     "Codex"
+    ]
+   },
+   "month": {
+    "cost": 20.9832,
+    "tokens": 26291200,
+    "input": 1363800,
+    "cache": 24631000,
+    "unpriced": [
+     "Codex"
+    ]
+   }
+  },
+  "trend": {
+   "today": [
+    {
+     "start": 1796338800.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796342400.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796346000.0,
+     "cost": 0.749,
+     "tokens": 875460
+    },
+    {
+     "start": 1796349600.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796353200.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796356800.0,
+     "cost": 0.3473,
+     "tokens": 436320
+    },
+    {
+     "start": 1796360400.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796364000.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796367600.0,
+     "cost": 0.3291,
+     "tokens": 435380
+    },
+    {
+     "start": 1796371200.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796374800.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796378400.0,
+     "cost": 0.311,
+     "tokens": 434440
+    },
+    {
+     "start": 1796382000.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796385600.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796389200.0,
+     "cost": 0.2928,
+     "tokens": 487300
+    },
+    {
+     "start": 1796392800.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796396400.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796400000.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796403600.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796407200.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796410800.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796414400.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796418000.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1796421600.0,
+     "cost": 0.0,
+     "tokens": 0
+    }
+   ],
+   "week": [
+    {
+     "start": 1795820400.0,
+     "cost": 2.117,
+     "tokens": 2629860
+    },
+    {
+     "start": 1795906800.0,
+     "cost": 3.5456,
+     "tokens": 4381400
+    },
+    {
+     "start": 1795993200.0,
+     "cost": 3.4936,
+     "tokens": 4375600
+    },
+    {
+     "start": 1796079600.0,
+     "cost": 2.8482,
+     "tokens": 3500840
+    },
+    {
+     "start": 1796166000.0,
+     "cost": 3.5008,
+     "tokens": 4370200
+    },
+    {
+     "start": 1796252400.0,
+     "cost": 3.4488,
+     "tokens": 4364400
+    },
+    {
+     "start": 1796338800.0,
+     "cost": 2.0292,
+     "tokens": 2668900
+    }
+   ],
+   "month": [
+    {
+     "start": 1793833200.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1793919600.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794006000.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794092400.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794178800.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794265200.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794351600.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794438000.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794524400.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794610800.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794697200.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794783600.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794870000.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1794956400.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1795042800.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1795129200.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1795215600.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1795302000.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1795388400.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1795474800.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1795561200.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1795647600.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1795734000.0,
+     "cost": 0.0,
+     "tokens": 0
+    },
+    {
+     "start": 1795820400.0,
+     "cost": 2.117,
+     "tokens": 2629860
+    },
+    {
+     "start": 1795906800.0,
+     "cost": 3.5456,
+     "tokens": 4381400
+    },
+    {
+     "start": 1795993200.0,
+     "cost": 3.4936,
+     "tokens": 4375600
+    },
+    {
+     "start": 1796079600.0,
+     "cost": 2.8482,
+     "tokens": 3500840
+    },
+    {
+     "start": 1796166000.0,
+     "cost": 3.5008,
+     "tokens": 4370200
+    },
+    {
+     "start": 1796252400.0,
+     "cost": 3.4488,
+     "tokens": 4364400
+    },
+    {
+     "start": 1796338800.0,
+     "cost": 2.0292,
+     "tokens": 2668900
+    }
+   ]
+  },
+  "prices_date": "2026-11-03"
+ },
+ "calendar": {
+  "events": [],
+  "calendars": 2,
+  "source": "Agendas du bureau",
+  "days": 7
+ },
+ "timer": {
+  "running": true,
+  "paused": false,
+  "until": 1796397524.8779602,
+  "left": 0.0,
+  "total": 5400,
+  "label": "Concentration",
+  "presets": [
+   1,
+   5,
+   10,
+   25,
+   45,
+   60
+  ],
+  "sw_running": false,
+  "sw_started": 0.0,
+  "sw_elapsed": 0.0,
+  "laps": []
+ },
+ "monitor": {
+  "cpu": 0.036036036036036036,
+  "memory": 0.4288664524725952,
+  "memory_used": 14117453824.0,
+  "memory_total": 32918065152.0,
+  "down": 973643.5135471357,
+  "up": 27604.299706846607,
+  "disk_free": 116377821184.0,
+  "disk_total": 193629007872.0,
+  "gpu": 0.05,
+  "battery": 0.8,
+  "charging": false,
+  "plugged": true
+ },
+ "network": {
+  "interfaces": [
+   {
+    "name": "wlp2s0",
+    "kind": "wifi",
+    "up": true,
+    "default": true,
+    "ipv4": "192.0.2.24",
+    "ipv6": "2001:db8::24",
+    "down": 0.0,
+    "up_rate": 0.0,
+    "received": 2687564258.0,
+    "sent": 59428356.0
+   }
+  ],
+  "connected": true,
+  "gateway": "192.0.2.1",
+  "name": "Réseau de démonstration",
+  "ipv4": "192.0.2.24",
+  "ipv6": "2001:db8::24",
+  "kind": "wifi",
+  "interface": "wlp2s0",
+  "down": 0.0,
+  "up": 0.0
+ },
+ "sensors": {
+  "temperatures": [
+   {
+    "id": "k10temp/hwmon7/temp1",
+    "label": "Processeur",
+    "value": 39.0,
+    "critical": 0.0,
+    "rank": 0
+   },
+   {
+    "id": "amdgpu/hwmon5/temp1",
+    "label": "Puce graphique",
+    "value": 34.0,
+    "critical": 0.0,
+    "rank": 1
+   },
+   {
+    "id": "nvme/hwmon3/temp1",
+    "label": "SSD",
+    "value": 30.85,
+    "critical": 87.85,
+    "rank": 2
+   },
+   {
+    "id": "acpitz/hwmon0/temp1",
+    "label": "Carte mère",
+    "value": 39.0,
+    "critical": 0.0,
+    "rank": 4
+   }
+  ],
+  "fans": [
+   {
+    "id": "hwmon1/fan1",
+    "label": "Ventilateur",
+    "rpm": 1400.0
+   }
+  ]
+ },
+ "audio": {
+  "available": true,
+  "outputs": [
+   {
+    "id": "1",
+    "name": "hp",
+    "label": "Haut-parleurs",
+    "volume": 0.62,
+    "muted": false,
+    "default": true,
+    "serial": "101"
+   },
+   {
+    "id": "2",
+    "name": "casque",
+    "label": "Casque Bluetooth",
+    "volume": 0.8,
+    "muted": false,
+    "default": false,
+    "serial": "102"
+   }
+  ],
+  "inputs": [
+   {
+    "id": "3",
+    "name": "mic",
+    "label": "Micro interne",
+    "volume": 0.7,
+    "muted": false,
+    "default": true,
+    "serial": "103"
+   }
+  ],
+  "streams": [
+   {
+    "id": "4",
+    "app": "Navigateur",
+    "title": "Vidéo",
+    "volume": 1.0,
+    "muted": false,
+    "output": ""
+   },
+   {
+    "id": "5",
+    "app": "Lecteur",
+    "title": "",
+    "volume": 1.25,
+    "muted": false,
+    "output": ""
+   }
+  ],
+  "volume": 0.62,
+  "muted": false,
+  "output": "Haut-parleurs",
+  "boost": 1.5,
+  "mic_volume": 0.7,
+  "mic_muted": false,
+  "mic": "Micro interne",
+  "preferred_mic": ""
+ },
+ "media": {
+  "available": false
+ },
+ "quick_actions": {
+  "actions": [
+   {
+    "id": "dark_theme",
+    "label": "Thème sombre",
+    "kind": "toggle",
+    "active": true,
+    "count": 0
+   },
+   {
+    "id": "dnd",
+    "label": "Ne pas déranger",
+    "kind": "toggle",
+    "active": false,
+    "count": 0
+   },
+   {
+    "id": "night_light",
+    "label": "Éclairage nocturne",
+    "kind": "toggle",
+    "active": false,
+    "count": 0
+   },
+   {
+    "id": "mic_mute",
+    "label": "Couper le micro",
+    "kind": "toggle",
+    "active": false,
+    "count": 0
+   },
+   {
+    "id": "lock",
+    "label": "Verrouiller",
+    "kind": "run",
+    "active": false,
+    "count": 0
+   },
+   {
+    "id": "trash",
+    "label": "Vider la corbeille",
+    "kind": "danger",
+    "active": false,
+    "count": 0
+   },
+   {
+    "id": "eject",
+    "label": "Éjecter les disques",
+    "kind": "run",
+    "active": false,
+    "count": 0,
+    "detail": ""
+   }
+  ]
+ },
+ "menubar": {
+  "items": [
+   "cpu",
+   "memory",
+   "timer",
+   "agents"
+  ],
+  "interval": 3
+ }
+}

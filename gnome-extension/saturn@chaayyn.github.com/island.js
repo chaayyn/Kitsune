@@ -6,6 +6,7 @@
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -301,13 +302,15 @@ class PanelPage {
         const caption = label(item.label, 'saturn-panel-label', {x_align: Clutter.ActorAlign.CENTER});
         caption.clutter_text.line_wrap = true;
         caption.clutter_text.line_alignment = 1;
+        caption.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const image = icon(this._island.iconOf(item), 22, '#d4d5d9');
         image.x_align = Clutter.ActorAlign.CENTER;
         const middle = new St.Bin({child: caption, y_expand: true, x_expand: true});
+        const shortcut = label(item.shortcut || ' ', 'saturn-panel-shortcut', {x_align: Clutter.ActorAlign.CENTER});
+        shortcut.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const tile = new St.Button({style_class: 'saturn-panel-tile', can_focus: true, track_hover: true, x_expand: true,
             accessible_name: item.label,
-            child: column('', image, middle,
-                label(item.shortcut || ' ', 'saturn-panel-shortcut', {x_align: Clutter.ActorAlign.CENTER}))});
+            child: column('', image, middle, shortcut)});
         tile.setState = next => {
             const active = next.kind === 'page' && next.target === this._island.previousPage || this._island.isActive(next);
             const name = this._island.iconOf(next);

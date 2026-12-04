@@ -42,7 +42,7 @@ ColumnLayout {
         font.pixelSize: 40
         font.letterSpacing: -1
     }
-    Text { visible: card.mode === "timer" && card.counting && text.length > 0; Layout.alignment: Qt.AlignHCenter; text: card.info.label || ""; textFormat: Text.PlainText; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
+    Text { visible: card.mode === "timer" && card.counting && text.length > 0; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: card.info.label || ""; textFormat: Text.PlainText; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
 
     // Minuteur arrêté
     GridLayout {

@@ -23,7 +23,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
             RowLayout {
-                Text { Layout.fillWidth: true; text: heat.entry.label; color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 13 }
+                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: heat.entry.label; color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 13 }
                 Text { text: Math.round(heat.entry.value) + " °C"; color: heat.hot ? "#FF9F43" : Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 12 }
             }
             Rectangle {
@@ -45,7 +45,7 @@ ColumnLayout {
             Layout.minimumHeight: 24
             spacing: 8
             Icon { name: "fan"; size: 14; tint: Theme.textMuted }
-            Text { Layout.fillWidth: true; text: fan.entry.label; color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 13 }
+            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: fan.entry.label; color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 13 }
             Text { text: fan.entry.rpm > 0 ? Math.round(fan.entry.rpm) + " tr/min" : "Arrêté"; color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 12 }
         }
     }

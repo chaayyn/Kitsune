@@ -14,8 +14,11 @@ ColumnLayout {
     property int beats: 0
     spacing: 12
 
+    // « 456 M », « 1,6 Md » : quatre chiffres au plus, comme dans l'extension GNOME.
     function tokens(value) {
-        if (value >= 1e6) return Number(value / 1e6).toLocaleString(Qt.locale("fr_FR"), "f", 1) + " M"
+        const short = (n, unit) => Number(n).toLocaleString(Qt.locale("fr_FR"), "f", n >= 100 ? 0 : 1) + " " + unit
+        if (value >= 1e9) return short(value / 1e9, "Md")
+        if (value >= 1e6) return short(value / 1e6, "M")
         return value >= 1000 ? Math.round(value / 1000) + " k" : String(value || 0)
     }
     function elapsed(seconds) {
@@ -34,7 +37,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 5
             RowLayout {
-                Text { Layout.fillWidth: true; text: tool.modelData.name; color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 700 }); font.pixelSize: 14 }
+                Text { Layout.fillWidth: true; text: tool.modelData.name; elide: Text.ElideRight; color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 700 }); font.pixelSize: 14 }
                 Text { text: tool.modelData.busy > 0 ? tool.modelData.busy + " en cours" : "Au repos"; color: tool.modelData.busy > 0 ? "#7FB0FF" : Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 11 }
             }
             Repeater {
@@ -86,10 +89,11 @@ ColumnLayout {
                         Column {
                             id: statColumn
                             x: 9; y: 7
+                            width: stat.width - 18
                             spacing: 1
-                            Text { text: stat.modelData[0]; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 11 }
-                            Text { text: card.tokens(stat.modelData[1].input + stat.modelData[1].output); color: "#FFFFFF"; font.family: Theme.monoFont; font.weight: Font.DemiBold; font.pixelSize: 14 }
-                            Text { text: "cache " + card.tokens(stat.modelData[1].cache); color: Theme.textFaint; font.family: Theme.monoFont; font.pixelSize: 10 }
+                            Text { width: parent.width; elide: Text.ElideRight; text: stat.modelData[0]; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 11 }
+                            Text { width: parent.width; elide: Text.ElideRight; text: card.tokens(stat.modelData[1].input + stat.modelData[1].output); color: "#FFFFFF"; font.family: Theme.monoFont; font.weight: Font.DemiBold; font.pixelSize: 14 }
+                            Text { width: parent.width; elide: Text.ElideRight; text: "cache " + card.tokens(stat.modelData[1].cache); color: Theme.textFaint; font.family: Theme.monoFont; font.pixelSize: 10 }
                         }
                     }
                 }

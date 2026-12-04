@@ -12,13 +12,14 @@ import {COLORS, EASE, KeyedChildren, button, clockTime, column, icon, label, row
 const MAX_SESSIONS = 5;
 const REFRESH_MS = 10000;
 
-/** « 950 », « 16 k », « 1,2 M », « 1,6 Md ». */
+/** « 950 », « 16 k », « 1,2 M », « 456 M », « 1,6 Md », « 12 Md » : quatre chiffres au plus. */
 export function tokens(value) {
     const amount = Number(value) || 0;
+    const short = (number, unit) => `${number.toLocaleString('fr-FR', {maximumFractionDigits: number >= 100 ? 0 : 1})} ${unit}`;
     if (amount >= 1e9)
-        return `${(amount / 1e9).toLocaleString('fr-FR', {maximumFractionDigits: 1})} Md`;
+        return short(amount / 1e9, 'Md');
     if (amount >= 1e6)
-        return `${(amount / 1e6).toLocaleString('fr-FR', {maximumFractionDigits: 1})} M`;
+        return short(amount / 1e6, 'M');
     return amount >= 1000 ? `${Math.round(amount / 1000)} k` : `${amount}`;
 }
 
@@ -95,9 +96,11 @@ export class AgentsCard {
         const stats = row('saturn-agents-stats');
         stats.layout_manager.homogeneous = true;
         for (const [name, total] of [['5 heures', tool.five_hours], ['Aujourd\'hui', tool.today], ['7 jours', tool.week]]) {
-            stats.add_child(column('saturn-agents-stat', label(name, 'saturn-tile-name'),
-                label(tokens(Number(total.input) + Number(total.output)), 'saturn-agents-value'),
-                label(`cache ${tokens(total.cache)}`, 'saturn-agents-cache')));
+            // Trois colonnes de même largeur : un texte trop long se termine par « … » au lieu
+            // d'élargir le menu.
+            stats.add_child(column('saturn-agents-stat', label(name, 'saturn-tile-name', {x_expand: true}),
+                label(tokens(Number(total.input) + Number(total.output)), 'saturn-agents-value', {x_expand: true}),
+                label(`cache ${tokens(total.cache)}`, 'saturn-agents-cache', {x_expand: true})));
         }
         this.actor.add_child(stats);
     }

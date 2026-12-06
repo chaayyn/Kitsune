@@ -206,6 +206,12 @@ export function openScratchpad() {
     return callUi('OpenScratchpad', null, ['saturn', '--scratchpad']);
 }
 
+/** Ouvre une autre fenêtre de l'interface Qt : étagère, éditeur de capture, outils médias… */
+export function openWindow(name, argument = '') {
+    return callUi('OpenWindow', new GLib.Variant('(ss)', [name, argument]),
+        ['saturn', '--open', name, ...(argument ? [argument] : [])]);
+}
+
 /** Cherche un exécutable dans le PATH, puis dans ~/.local/bin (installé par scripts/install.sh). */
 export function findProgram(name) {
     const inPath = GLib.find_program_in_path(name);

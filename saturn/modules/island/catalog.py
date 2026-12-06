@@ -65,6 +65,7 @@ CATALOG: tuple[Item, ...] = (
           "paste_plain", key="Super+Alt+I"),
     _item("notes", "Bloc-notes", "note", "open", "scratchpad", "button tile panel tool", "scratchpad",
           key="Super+Maj+N"),
+    _item("shelf", "Étagère", "shelf", "open", "shelf", "button tile panel tool", "shelf", key="Super+Maj+F"),
     _item("paste_plain", "Coller brut", "paste-text", "call", "paste_plain.paste", "button tile panel tool",
           "paste_plain", key="Super+Alt+V"),
     _item("clear", "Vider le presse-papiers", "timer-off", "call", "clipboard_clear.clear", "button tile panel tool",

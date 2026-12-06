@@ -34,6 +34,7 @@ UI_XML = f"""
     <method name="OpenSettings"><arg name="id" type="s" direction="in"/></method>
     <method name="OpenClipboard"/>
     <method name="OpenScratchpad"/>
+    <method name="OpenWindow"><arg name="name" type="s" direction="in"/><arg name="argument" type="s" direction="in"/></method>
     <method name="OpenCommandBar"/>
     <method name="ToggleIsland"/>
   </interface>
@@ -62,6 +63,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--clipboard", action="store_true", help="ouvrir l'historique du presse-papiers"
     )
     parser.add_argument("--scratchpad", action="store_true", help="ouvrir le bloc-notes")
+    parser.add_argument("--open", nargs="+", metavar=("FENÊTRE", "ARGUMENT"),
+                        help="ouvrir une fenêtre : shelf (étagère), editor IMAGE, media (outils médias)")
     parser.add_argument("--island", action="store_true", help="ouvrir ou fermer l'îlot (hors GNOME)")
     parser.add_argument("--command", action="store_true", help="ouvrir la barre de commande")
     parser.add_argument("--clean", action="store_true", help="lancer le mode nettoyage")
@@ -145,6 +148,8 @@ class SingleInstance:
             self.backend.openClipboard()
         elif method == "OpenCommandBar":
             self.backend.openCommandBar()
+        elif method == "OpenWindow":
+            self.backend.openWindow(*params.unpack())
         elif method == "OpenScratchpad":
             self.backend.openScratchpad()
         elif method == "ToggleIsland":
@@ -357,6 +362,8 @@ def main(argv: list[str] | None = None) -> int:
             instance.forward("OpenCommandBar")
         elif args.scratchpad:
             instance.forward("OpenScratchpad")
+        elif args.open:
+            instance.forward("OpenWindow", GLib.Variant("(ss)", (args.open[0], " ".join(args.open[1:]))))
         elif args.settings is not None:
             instance.forward("OpenSettings", GLib.Variant("(s)", (args.settings,)))
         else:
@@ -392,7 +399,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.background:
         QTimer.singleShot(800, backend.startDaemon)  # sans effet s'il tourne déjà
     # Sans icône ni extension GNOME, le panneau est le seul point d'entrée : on l'ouvre.
-    requested = args.background or args.settings is not None or args.clipboard or args.scratchpad or args.clean or args.island or args.command
+    requested = (args.background or args.settings is not None or args.clipboard or args.scratchpad or args.clean
+                 or args.island or args.command or bool(args.open))
     if args.panel or (tray is None and not requested and not name_has_owner(connection, SHELL_BUS_NAME)):
         QTimer.singleShot(0, backend.showPanel)
     if args.settings is not None:
@@ -404,6 +412,8 @@ def main(argv: list[str] | None = None) -> int:
         QTimer.singleShot(300, backend.openScratchpad)
     if args.command:
         QTimer.singleShot(300, backend.openCommandBar)
+    if args.open:
+        QTimer.singleShot(300, lambda: backend.openWindow(args.open[0], " ".join(args.open[1:])))
     if args.island:
         QTimer.singleShot(400, backend.toggleIsland)
     if args.clean:

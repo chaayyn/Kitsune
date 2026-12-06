@@ -16,6 +16,7 @@ import {EXTENSION_FOLDER, LOADED_BUILD} from './build.js';
 import {CommandBar} from './commandbar.js';
 import {Core} from './core.js';
 import {CloseGuard, DockWatcher, QuitOnClose} from './dock.js';
+import {ShelfEdge} from './shelf.js';
 import {Island} from './island.js';
 import {SaturnIndicator} from './menu.js';
 import {WindowSwitcher} from './switcher.js';
@@ -57,6 +58,7 @@ export default class SaturnExtension extends Extension {
         this._keys = {
             'clipboard-history': () => this._core.open('clipboard'),
             'scratchpad': () => this._core.open('scratchpad'),
+            'shelf': () => this._core.open('shelf'),
             'color-picker': () => this._core.pickColor(),
             'island': () => this._island.toggle(),
             'capture-area': () => this._core.call('capture', 'area'),
@@ -77,6 +79,7 @@ export default class SaturnExtension extends Extension {
         this._dock = new DockWatcher(this._core, this._placer);
         this._guard = new CloseGuard(this._core, this._settings);
         this._quitter = new QuitOnClose(this._core);
+        this._shelfEdge = new ShelfEdge(this._core);
     }
 
     /** Depuis le menu ou l'îlot : ils se ferment d'abord, la fenêtre reprend le clavier. */
@@ -90,7 +93,7 @@ export default class SaturnExtension extends Extension {
     }
 
     disable() {
-        for (const part of ['_dock', '_guard', '_quitter']) {
+        for (const part of ['_dock', '_guard', '_quitter', '_shelfEdge']) {
             this[part]?.destroy();
             this[part] = null;
         }

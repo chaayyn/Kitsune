@@ -109,6 +109,7 @@ STATES = {
     "sensors": ("status", ""),
     "alerts": ("status", "alert"),
     "island": ("layout", "changed"),
+    "shelf": ("list", "changed"),
 }
 
 #: Pages de l'îlot que ``IslandView.qml`` sait montrer.
@@ -117,7 +118,7 @@ ISLAND_PAGES = ["home", "media", "clipboard", "system", "tools", "panel", "mixer
 
 #: Ce que le QML de l'îlot sait montrer, ouvrir et exécuter.
 ISLAND_KNOWS = {
-    "pages": ISLAND_PAGES, "opens": ["settings", "scratchpad", "command"],
+    "pages": ISLAND_PAGES, "opens": ["settings", "scratchpad", "command", "shelf"],
     "kinds": ["page", "open", "call", "quick", "awake", "mute", "settings"],
 }
 
@@ -164,6 +165,8 @@ class Backend(QObject):
     clipboardCopied = Signal()
     clipboardStateChanged = Signal()
     scratchpadRequested = Signal()
+    #: Autres fenêtres (étagère, éditeur de capture, outils médias…) : nom, argument.
+    windowRequested = Signal(str, str)
     scratchpadStateChanged = Signal()
     noteLoaded = Signal(int, str)  # id, texte : le QML remplace le contenu de l'éditeur
     noteExported = Signal(str)
@@ -761,6 +764,10 @@ class Backend(QObject):
         self.client.call_action("clipboard", "clear", {"keep_pinned": True}, None, self._report)
 
     # -- bloc-notes ------------------------------------------------------------------------
+
+    @Slot(str, str)
+    def openWindow(self, name: str, argument: str = "") -> None:
+        self.windowRequested.emit(name, argument)
 
     @Slot()
     def openScratchpad(self) -> None:

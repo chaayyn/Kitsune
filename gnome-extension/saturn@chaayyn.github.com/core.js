@@ -11,7 +11,7 @@ import {Capturer} from './capture.js';
 import {CleaningOverlay, MODULE_ID as CLEANING} from './cleaning.js';
 import {ClipboardClearer, MODULE_ID as CLEAR} from './clear.js';
 import {ClipboardBridge, getContent} from './clipboard.js';
-import {DaemonClient, openClipboard, openScratchpad, openSettings} from './daemon.js';
+import {DaemonClient, openClipboard, openScratchpad, openSettings, openWindow} from './daemon.js';
 import {MODULE_ID as PASTE, PlainPaster} from './paste.js';
 import {gicon, swatchIcon} from './ui.js';
 
@@ -37,10 +37,11 @@ const STATES = {
     snippets: ['list', 'changed'],
     windows: ['status', 'changed'],
     island: ['layout', 'changed', core => ({pages: core.islandPages, opens: OPENS, kinds: ITEM_KINDS})],
+    shelf: ['list', 'changed'],
 };
 
 /** Fenêtres et genres d'éléments connus ici ; un démon plus récent n'en proposera pas d'autres. */
-const OPENS = ['settings', 'scratchpad', 'command', 'switcher'];
+const OPENS = ['settings', 'scratchpad', 'command', 'switcher', 'shelf'];
 const ITEM_KINDS = ['page', 'open', 'call', 'quick', 'awake', 'mute', 'settings'];
 
 export function toVariant(value) {
@@ -196,7 +197,8 @@ export class Core extends Signals.EventEmitter {
             return;
         }
         this.emit('close-surfaces');
-        const openers = {settings: () => openSettings(argument), clipboard: openClipboard, scratchpad: openScratchpad};
+        const openers = {settings: () => openSettings(argument), clipboard: openClipboard, scratchpad: openScratchpad,
+            shelf: () => openWindow('shelf', argument)};
         openers[what]?.().catch(error => Main.notifyError('Saturn', error.message));
     }
 

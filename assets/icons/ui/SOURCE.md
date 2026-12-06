@@ -84,6 +84,7 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `scan-text` | `scan-text` |
 | `search` | `search` |
 | `settings` | `settings` |
+| `shelf` | dessinée pour Saturn, même trait |
 | `shield` | `shield` |
 | `sidebar` | `panel-left` |
 | `sliders` | `sliders-horizontal` |
@@ -109,5 +110,5 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `wrench` | `wrench` |
 | `x` | `x` |
 
-Dessinées pour Saturn dans le même style, sans fichier Lucide : `chart-column` (histogramme), `minus` (réduire).
+Dessinées pour Saturn dans le même style, sans fichier Lucide : `chart-column` (histogramme), `minus` (réduire), `shelf` (étagère).
 Elles commencent par `<!-- saturn `.

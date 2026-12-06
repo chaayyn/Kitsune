@@ -116,6 +116,11 @@
       <summary>Sélecteur de fenêtres</summary>
       <description>Ouvre ou ferme le sélecteur de fenêtres.</description>
     </key>
+    <key name="shelf" type="as">
+      <default><![CDATA[['<Super><Shift>f']]]></default>
+      <summary>Étagère</summary>
+      <description>Ouvre l'étagère, où l'on dépose fichiers, textes et liens.</description>
+    </key>
     <key name="paste-image" type="as">
       <default><![CDATA[['<Super><Alt>i']]]></default>
       <summary>Enregistrer l'image copiée</summary>

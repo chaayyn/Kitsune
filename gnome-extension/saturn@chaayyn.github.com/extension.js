@@ -68,6 +68,7 @@ export default class SaturnExtension extends Extension {
             'command-bar': () => this._command.toggle(),
             'next-output': () => this._core.call('audio', 'next_output'),
             'paste-plain': () => this._core.pastePlain(),
+            'paste-image': () => this._core.call('paste_plain', 'save_image'),
         };
         for (const [key, run] of Object.entries(this._keys)) {
             Main.wm.addKeybinding(key, this._settings, Meta.KeyBindingFlags.NONE,

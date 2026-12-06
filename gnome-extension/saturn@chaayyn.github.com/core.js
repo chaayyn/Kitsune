@@ -2,6 +2,7 @@
 // Le menu et l'îlot ne font que lire cet état et appeler ces actions.
 
 import GLib from 'gi://GLib';
+import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
@@ -9,7 +10,7 @@ import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 import {Capturer} from './capture.js';
 import {CleaningOverlay, MODULE_ID as CLEANING} from './cleaning.js';
 import {ClipboardClearer, MODULE_ID as CLEAR} from './clear.js';
-import {ClipboardBridge} from './clipboard.js';
+import {ClipboardBridge, getContent} from './clipboard.js';
 import {DaemonClient, openClipboard, openScratchpad, openSettings} from './daemon.js';
 import {MODULE_ID as PASTE, PlainPaster} from './paste.js';
 import {gicon, swatchIcon} from './ui.js';
@@ -53,6 +54,8 @@ export function toVariant(value) {
         return new GLib.Variant('as', value);
     return new GLib.Variant('s', String(value));
 }
+
+const IMAGE_MIMES = ['image/png', 'image/webp', 'image/jpeg', 'image/bmp', 'image/gif', 'image/tiff'];
 
 const variants = params => Object.fromEntries(Object.entries(params).map(([k, v]) => [k, toVariant(v)]));
 
@@ -327,6 +330,8 @@ export class Core extends Signals.EventEmitter {
             this._clearer?.clear();
         } else if (id === PASTE && event === 'paste-request') {
             this._paster?.run(data).catch(error => logError(error, 'Saturn : collage en texte brut'));
+        } else if (id === PASTE && event === 'read-image') {
+            this._sendClipboardImage().catch(error => logError(error, 'Saturn : image copiée'));
         } else if (id === PASTE && event === 'pasted' && data.message) {
             Main.notify('Saturn', data.message);
         } else if (id === 'audio' && event === 'selected') {
@@ -359,6 +364,15 @@ export class Core extends Signals.EventEmitter {
 
     _osd(hex, text) {
         Main.osdWindowManager.showOne(Main.layoutManager.primaryIndex, swatchIcon(hex), text, null);
+    }
+
+    /** Sous GNOME Wayland, seul le Shell lit le presse-papiers : il envoie l'image au démon. */
+    async _sendClipboardImage() {
+        const clipboard = St.Clipboard.get_default();
+        const types = await new Promise(resolve => resolve(clipboard.get_mimetypes(St.ClipboardType.CLIPBOARD)));
+        const mime = IMAGE_MIMES.find(type => types.includes(type));
+        const data = mime ? await getContent(clipboard, mime) : null;
+        await this.call(PASTE, 'save_image', {data: new GLib.Variant('ay', data ?? new Uint8Array())});
     }
 
     // -- mode nettoyage -----------------------------------------------------------------

@@ -34,5 +34,7 @@ MANIFEST = ModuleInfo(
             "Terminaux",
             "Dans ces applis, Saturn envoie Ctrl+Maj+V au lieu de Ctrl+V (GNOME et X11).",
         ),
+        Setting("image_folder", SettingType.STRING, "", "Dossier des images collées",
+                "Pour « Enregistrer l'image copiée ». Vide : « Images collées », dans vos images."),
     ),
 )

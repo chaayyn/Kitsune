@@ -19,6 +19,8 @@ from saturn.errors import ActionError
 from saturn.module import Module, action
 from saturn.modules.clipboard.backends import SHELL_BUS_NAME, _feed, _run
 from saturn.modules.clipboard.content import TEXT_MIMES
+from saturn.modules.paste_plain import images
+from saturn.notify import notify
 
 #: Au-delà, on ne tape plus le texte touche par touche (wtype) : on le colle.
 MAX_TYPED = 500
@@ -131,6 +133,34 @@ class PastePlainModule(Module):
             str(params.get("status", "error")), bool(params.get("restored", False)), str(params.get("message", ""))
         )
         return {}
+
+    @action()
+    async def save_image(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Enregistre l'image copiée en PNG. Sous GNOME, l'extension lit le presse-papiers et
+        rappelle cette action avec ``data`` ; ailleurs, wl-paste ou xclip."""
+        data = params.get("data")
+        env = self.ctx.env
+        if data is None and env.is_wayland and env.family is Family.GNOME:
+            if not await self._shell_present():
+                raise ActionError("L'extension GNOME de Saturn est nécessaire pour lire l'image copiée")
+            self.ctx.emit("read-image", {})
+            return {"started": True}
+        if data is None:
+            try:
+                data = await images.read_clipboard_image(str(env.session))
+            except (RuntimeError, OSError) as exc:
+                raise ActionError(f"Presse-papiers illisible : {exc}") from exc
+        if not data:
+            await notify("Aucune image copiée", "Copiez une image, puis recommencez.", "image-missing-symbolic")
+            return {"saved": False}
+        try:
+            png = await asyncio.to_thread(images.to_png, bytes(data))
+            path = await asyncio.to_thread(images.save_png, png, images.folder_from(self.ctx.setting("image_folder")))
+        except (ValueError, OSError) as exc:
+            raise ActionError(f"Image non enregistrée : {exc}") from exc
+        await notify("Image enregistrée", f"{path.name}\n{path.parent}", "image-x-generic-symbolic")
+        self.ctx.emit("image-saved", {"path": str(path)})
+        return {"saved": True, "path": str(path)}
 
     async def _await_shell(self) -> None:
         try:

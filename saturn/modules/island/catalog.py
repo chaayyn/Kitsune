@@ -61,6 +61,8 @@ CATALOG: tuple[Item, ...] = (
     _item("capture_screen", "Capturer l'écran", "display", "call", "capture.screen", "button tile panel tool", "capture"),
     _item("capture_text", "Copier le texte", "scan-text", "call", "capture.text", "button tile panel tool", "capture", key="Super+Maj+T"),
     _item("cleaning", "Nettoyage", "sparkles", "call", "cleaning.start", "button tile panel tool", "cleaning"),
+    _item("save_image", "Image copiée en PNG", "download", "call", "paste_plain.save_image", "button panel tool",
+          "paste_plain", key="Super+Alt+I"),
     _item("notes", "Bloc-notes", "note", "open", "scratchpad", "button tile panel tool", "scratchpad",
           key="Super+Maj+N"),
     _item("paste_plain", "Coller brut", "paste-text", "call", "paste_plain.paste", "button tile panel tool",

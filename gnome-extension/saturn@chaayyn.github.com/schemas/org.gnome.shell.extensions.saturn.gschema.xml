@@ -116,6 +116,11 @@
       <summary>Sélecteur de fenêtres</summary>
       <description>Ouvre ou ferme le sélecteur de fenêtres.</description>
     </key>
+    <key name="paste-image" type="as">
+      <default><![CDATA[['<Super><Alt>i']]]></default>
+      <summary>Enregistrer l'image copiée</summary>
+      <description>Enregistre l'image du presse-papiers en fichier PNG.</description>
+    </key>
     <key name="guard-quit" type="as">
       <default><![CDATA[['<Control>q']]]></default>
       <summary>Raccourci protégé : quitter</summary>

@@ -18,11 +18,13 @@ Back to the [README](../README.md) · Technical details: [modules](MODULES.md), 
 10. [Timer and calendar](#timer-and-calendar)
 11. [Capture, recording and media](#capture-recording-and-media)
 12. [Windows (GNOME)](#windows-gnome)
-13. [Quick toggles, keep awake, cleaning mode, colour picker](#quick-toggles-keep-awake-cleaning-mode-colour-picker)
-14. [Apps, cleaner and ports](#apps-cleaner-and-ports)
-15. [Settings](#settings)
-16. [Command line](#command-line)
-17. [Troubleshooting](#troubleshooting)
+13. [Radial menu (GNOME)](#radial-menu-gnome)
+14. [Displays](#displays)
+15. [Quick toggles, keep awake, cleaning mode, colour picker](#quick-toggles-keep-awake-cleaning-mode-colour-picker)
+16. [Apps, cleaner and ports](#apps-cleaner-and-ports)
+17. [Settings](#settings), [profiles and backup](#starter-profiles-and-backup)
+18. [Command line](#command-line)
+19. [Troubleshooting](#troubleshooting)
 
 ## Getting started
 
@@ -162,6 +164,7 @@ The menu tab lists running sessions with their elapsed time. Saturn can notify y
 - **Temperatures**: every sensor and fan the kernel exposes, one line per chip.
 - **Network**: live throughput, network name, IPv4/IPv6 addresses and gateway, each copied with one click. No request is sent.
 - **Alerts** (off by default): sustained CPU load, temperature, memory, disk space, low or full battery. A threshold must hold for a while, and an alert comes back only after things return to normal or after an hour.
+- **Bluetooth during sleep** (`Bluetooth en veille`, off by default): when the computer goes to sleep, Saturn turns off the Bluetooth adapters that were on, and turns those same adapters back on at wake-up. An adapter you had turned off stays off. It needs BlueZ, the usual Bluetooth service on Linux.
 
 ## Sound
 
@@ -245,6 +248,29 @@ For apps that otherwise keep running in the background (chat apps, music players
 - **Layouts**: `Ctrl+Super` with the arrows (halves, maximise, centre), `U I J K` (quarters), `E R T` (thirds), `Backspace` (restore the previous position) and `N` (next display). The same layouts are in the menu and the island.
 - **Snapping** (off by default, so it does not fight with other tiling extensions): drag a window to a screen edge; or pick a **key to hold** (Ctrl, Shift or Super): while you drag with that key held, the window snaps to the zone under the pointer (left or right third of the screen for halves, corners for quarters, top for maximise). Moving windows with `Super` + drag works too.
 
+## Radial menu (GNOME)
+
+<p>
+  <img src="screenshots/radial-menu.png" width="300" alt="Radial menu around the pointer, with a terminal, a colour picker, a keyboard shortcut and the dark theme">
+  <img src="screenshots/settings-radial.png" width="480" alt="Radial menu settings with two profiles and six items">
+</p>
+
+`Super+Shift+A` opens a wheel of up to eight items around the pointer. Point at an item and click, or keep `Super` held after the shortcut and release it over the item. Keys `1` to `8` pick an item, the arrows move between them, `Tab` switches profile and `Esc` closes the wheel.
+
+An item can be an app, a file or folder, a link (`http`, `https`, `mailto`), a keyboard shortcut typed into the app in front (for example `<Control><Shift>t`), or a Saturn tool (area capture, colour picker, scratchpad, shelf, dark theme…).
+
+**Réglages › Menu radial** edits the wheels. The first profile is the default one; each other profile can be tied to apps, and opens when one of them is in front (a “Writing” wheel for your text editor, for instance). Items can be renamed, moved and removed, and **Revenir à la roue d'origine** brings back the default wheel after a confirmation. The radial menu needs GNOME Shell: on other desktops its page says so.
+
+## Displays
+
+<img src="screenshots/settings-displays.png" width="560" alt="Displays settings with three screens, each with its own brightness method">
+
+**Réglages › Écrans** (Displays) lists every connected display with a brightness slider and a name field. The **Écran** section of the menu and of the island gets one slider per external display, under the name you gave it. Saturn picks, per display:
+
+- the **built-in backlight** for a laptop screen;
+- **DDC/CI** for an external monitor that accepts it: the monitor's own backlight changes, as with its buttons. It needs `ddcutil` and access to the I²C bus (`sudo apt install ddcutil`, then add yourself to the `i2c` group and log in again). It can be turned off with **Utiliser DDC/CI**;
+- otherwise **software dimming**: on GNOME, a dark veil over that display (clicks go through it; it also appears in screenshots); on X11, a gamma change with `xrandr`. The panel's own light stays the same, so this saves no power. Software dimming never goes below 30 %, and it is removed when you turn the feature off or quit Saturn.
+
 ## Quick toggles, keep awake, cleaning mode, colour picker
 
 - **Quick toggles**: dark theme, do not disturb, night light, mute microphone, lock, empty the trash (asks twice), eject removable disks. Only the toggles your desktop supports are shown.
@@ -270,12 +296,21 @@ Nothing happens without confirmation, and anything that needs `sudo` opens in a 
 </p>
 
 - The sidebar groups pages (**Essentiel**, **Utilitaires**, **Son**…) and can be collapsed. The search box finds pages and individual settings, ignoring accents.
-- **Fonctions** (Features) turns modules on and off. A module that misses a dependency says which package to install.
+- **Fonctions** (Features) turns modules on and off, grouped by category, with a search field. A module that misses a dependency says which package to install, and **Commande** copies the matching `sudo apt install` command (Saturn never runs it).
 - **Îlot** (Island) is a visual editor for the island layout.
 - **Raccourcis clavier** (Keyboard shortcuts) lists Saturn's keyboard shortcuts.
 - Each feature has its own page, like the AI agents page below.
 
 <img src="screenshots/settings-ai-agents.png" width="560" alt="AI agents settings">
+
+### Starter profiles and backup
+
+<img src="screenshots/settings-features-preset.png" width="560" alt="Creative profile previewed: the list of features it would turn off, with Apply and Cancel">
+
+At the top of **Fonctions**:
+
+- **Profils de départ** (starter profiles): **Essentiel** (menu, island, sound, display, command bar), **Développement** (adds AI agents, ports, scratchpad, snippets, windows, capture…), **Création** (adds capture and its editor, screen recording, media tools, colour picker, camera mirror, shelf) and **Tout** (everything on by default). Clicking one shows what would change; nothing happens until you press **Appliquer**. A profile only touches features that are on by default: those that change a usual behaviour (clipboard clearing, Bluetooth during sleep…) stay as you left them.
+- **Sauvegarde des réglages** (backup): **Exporter…** writes a readable JSON file with the state of each feature and only the settings you changed, to keep with your dotfiles. It holds no history, notes or other data. **Importer…** checks the file, shows what would change and what is skipped (unknown feature, refused value, missing package), and applies it only after you confirm.
 
 ## Command line
 
@@ -296,6 +331,8 @@ Nothing happens without confirmation, and anything that needs `sudo` opens in a 
 | `saturn --paste-plain` | Paste as plain text |
 | `saturn --action ID` | Run a quick toggle (`dark_theme`, `dnd`, `night_light`, `mic_mute`, `lock`, `eject`) |
 | `saturn --call MODULE.ACTION` | Call a module action without parameters, e.g. `audio.next_output` |
+| `saturn --export-settings FILE` | Export features and changed settings to a JSON file (`-` prints it) |
+| `saturn --import-settings FILE [--yes]` | Show what the file would change, then apply it after confirmation (`--yes` skips the question) |
 
 `saturnd --replace` restarts the daemon in place of a running one.
 

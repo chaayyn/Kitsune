@@ -45,12 +45,14 @@
 | Area | What you get |
 |---|---|
 | **Sound** | Per-app volume mixer with boost up to 200 %, per-app output, output switcher shortcut, preferred microphone and its level, media controls for any MPRIS player. |
-| **System** | CPU, GPU, memory, battery, network, disk and power monitor; temperatures and fans; network details; alerts for sustained load, heat, memory, disk and battery. Readings can also go in the top bar. |
+| **System** | CPU, GPU, memory, battery, network, disk and power monitor; temperatures and fans; network details; alerts for sustained load, heat, memory, disk and battery. Readings can also go in the top bar. Bluetooth turned off during sleep and back on at wake-up (off by default). |
+| **Displays** | Brightness of each connected display: the monitor's own backlight through DDC/CI (`ddcutil`) when it accepts it, otherwise software dimming (GNOME) or gamma (X11). Custom display names. |
 | **Clipboard, files and text** | Clipboard history with search and favourites (passwords and keys are skipped), paste as plain text, save a copied image as a PNG file, automatic clipboard clearing, Clean URL (tracking parameters), text snippets with abbreviations, and a shelf that holds files, text and links between two drag-and-drops. |
-| **Everyday tools** | Island, quick panel, command bar (apps, windows, files, history, snippets, maths, unit conversions), timer and stopwatch, calendar (read only), scratchpad with Markdown preview, quick toggles, keep awake, cleaning mode, colour picker. |
+| **Everyday tools** | Island, quick panel, command bar (apps, windows, files, history, snippets, maths, unit conversions), timer and stopwatch, calendar (read only), scratchpad with Markdown preview, quick toggles, keep awake, cleaning mode, colour picker, and a radial menu around the pointer with one profile per app (GNOME). |
 | **AI agents** | Claude Code, Codex and Gemini CLI usage from their local files: running sessions, tokens per period, limits when the tool writes them to disk, an estimated API value, and a notice when a long task ends. |
 | **Capture and create** | Area, window and screen captures with an editor (arrows, frames, text, blur, masks, crop) and images pinned on screen; screen recording with system sound and microphone on separate tracks, trim and GIF (GNOME); local media tools to compress videos, convert images in batches and add a watermark; offline text recognition with Tesseract; camera mirror. |
 | **Windows and dock** (GNOME) | Window previews when hovering a dock icon (Dash to Dock, Dash2Dock and other docks built on GNOME's dash; not the Activities overview), a configurable click on the active app's icon, protection against accidental Ctrl+Q / Ctrl+W, quit chosen apps when their last window closes, fixed workspaces; window switcher with live previews and search, halves, thirds, quarters, next display, restore, and edge or modifier-key snapping. |
+| **Setup** | Starter profiles (Essential, Development, Creative, Everything) with a preview before anything changes; export your features and settings to a JSON file and import them on another machine. |
 | **Apps** | Pending apt and Flatpak updates, uninstall (apt, Flatpak, Snap) with a preview of what goes, cache cleaner, listening ports. Every risky action asks first, and anything that needs `sudo` opens in a terminal where you see the command. |
 
 The [user guide](docs/USER_GUIDE.md) walks through every screen. The [module reference](docs/MODULES.md) lists each module, its settings, its D-Bus actions and what it uses on each desktop.
@@ -88,6 +90,7 @@ Optional, per feature:
 | `wl-clipboard` | Clipboard on KDE, Hyprland, Sway |
 | `libxcb-cursor0` | Qt on X11 sessions |
 | `hyprpicker`, `grim` + `slurp`, `xcolor` | Colour picker outside GNOME and KDE |
+| `ddcutil` (and membership of the `i2c` group) | Hardware brightness of external monitors |
 
 Saturn tells you in its settings when a feature is missing something, and never installs packages by itself.
 
@@ -109,6 +112,7 @@ Defaults on GNOME, changeable in the extension's GSettings schema. Other desktop
 | `Super+Alt+I` | Save the copied image as a PNG file |
 | `Super+Shift+O` | Next audio output |
 | `Super+Shift+W` | Window switcher |
+| `Super+Shift+A` | Radial menu around the pointer |
 | `Ctrl+Super+←/→/↑/↓` | Left half, right half, maximise, centre |
 | `Ctrl+Super+U/I/J/K` | Quarters |
 | `Ctrl+Super+E/R/T` | Thirds |

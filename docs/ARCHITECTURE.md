@@ -56,6 +56,10 @@ Name `org.saturn.Daemon`, object `/org/saturn/Daemon`, interface `org.saturn.Dae
 | `GetSettings(s) → a{sv}` / `SetSetting(s, s, v)` / `ResetSetting(s, s)` | settings |
 | `CallAction(s, s, a{sv}) → a{sv}` | a module's own action |
 | `GetEnvironment() → a{sv}` | detected desktop and session |
+| `ListPresets() → aa{sv}` | starter profiles: `id`, `name`, `description`, `modules` |
+| `ApplyPreset(s, b) → a{sv}` | preview (`false`) or apply (`true`) a profile; returns `enable`, `disable`, `skipped`, `changes` |
+| `ExportSettings() → s` | JSON export: state of each module and only the changed settings |
+| `ImportSettings(s, b) → a{sv}` | check a JSON export, then preview (`false`) or apply (`true`) it; files over 1 MB are refused |
 | `Quit()` | stop the daemon |
 
 Property `Version`. Signals `ModuleStateChanged(s, a{sv})`, `SettingChanged(s, s, v)`, `ModuleEvent(s, s, a{sv})`. Errors are named `org.saturn.Error.*`.

@@ -62,6 +62,7 @@ CATALOG: tuple[Item, ...] = (
     _item("record_screen", "Enregistrer l'écran", "video", "call", "recorder.toggle", "button tile panel tool", "recorder",
           key="Super+Maj+R"),
     _item("record_area", "Enregistrer une zone", "video", "call", "recorder.area", "panel tool", "recorder"),
+    _item("media_tools", "Outils médias", "sliders", "open", "media", "panel tool", "media_tools"),
     _item("capture_edit", "Annoter la capture", "wand", "call", "capture.edit", "panel tool", "capture"),
     _item("capture_text", "Copier le texte", "scan-text", "call", "capture.text", "button tile panel tool", "capture", key="Super+Maj+T"),
     _item("cleaning", "Nettoyage", "sparkles", "call", "cleaning.start", "button tile panel tool", "cleaning"),

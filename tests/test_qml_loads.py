@@ -56,7 +56,8 @@ def test_main_qml_loads_without_warnings(private_bus) -> None:
             application.processEvents()
         assert engine.rootObjects(), problems
         # Les fenêtres ouvertes à la demande se créent aussi.
-        for name, argument in (("shelf", ""), ("editor", str(ui_app.ICONS_DIR / "saturn-256.png"))):
+        for name, argument in (("shelf", ""), ("editor", str(ui_app.ICONS_DIR / "saturn-256.png")), ("media", ""),
+                               ("media", str(ui_app.ICONS_DIR / "saturn-256.png")), ("pin", str(ui_app.ICONS_DIR / "saturn-256.png"))):
             backend.openWindow(name, argument)
             for _ in range(10):
                 application.processEvents()

@@ -42,7 +42,7 @@ const STATES = {
 };
 
 /** Fenêtres et genres d'éléments connus ici ; un démon plus récent n'en proposera pas d'autres. */
-const OPENS = ['settings', 'scratchpad', 'command', 'switcher', 'shelf'];
+const OPENS = ['settings', 'scratchpad', 'command', 'switcher', 'shelf', 'media'];
 const ITEM_KINDS = ['page', 'open', 'call', 'quick', 'awake', 'mute', 'settings'];
 
 export function toVariant(value) {
@@ -199,7 +199,7 @@ export class Core extends Signals.EventEmitter {
         }
         this.emit('close-surfaces');
         const openers = {settings: () => openSettings(argument), clipboard: openClipboard, scratchpad: openScratchpad,
-            shelf: () => openWindow('shelf', argument)};
+            shelf: () => openWindow('shelf', argument), media: () => openWindow('media', argument)};
         openers[what]?.().catch(error => Main.notifyError('Saturn', error.message));
     }
 

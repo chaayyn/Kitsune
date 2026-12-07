@@ -111,6 +111,8 @@ STATES = {
     "alerts": ("status", "alert"),
     "island": ("layout", "changed"),
     "shelf": ("list", "changed"),
+    "recorder": ("status", "changed"),
+    "media_tools": ("status", "changed"),
 }
 
 #: Pages de l'îlot que ``IslandView.qml`` sait montrer.
@@ -119,7 +121,7 @@ ISLAND_PAGES = ["home", "media", "clipboard", "system", "tools", "panel", "mixer
 
 #: Ce que le QML de l'îlot sait montrer, ouvrir et exécuter.
 ISLAND_KNOWS = {
-    "pages": ISLAND_PAGES, "opens": ["settings", "scratchpad", "command", "shelf"],
+    "pages": ISLAND_PAGES, "opens": ["settings", "scratchpad", "command", "shelf", "media"],
     "kinds": ["page", "open", "call", "quick", "awake", "mute", "settings"],
 }
 
@@ -794,6 +796,23 @@ class Backend(QObject):
         if mode == "pin":
             self.windowRequested.emit("pin", str(target))
         return str(target)
+
+    @Slot(bool, result="QVariantList")
+    def pickFiles(self, pictures: bool) -> list[str]:
+        """Sélecteur de fichiers du bureau (Qt Widgets : QtQuick.Dialogs n'est pas toujours installé)."""
+        from PySide6.QtWidgets import QFileDialog
+
+        filters = ("Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff)" if pictures
+                   else "Vidéos (*.mkv *.webm *.mp4 *.mov *.avi *.ogv)")
+        if pictures:
+            chosen, _ = QFileDialog.getOpenFileNames(None, "Choisir des images", str(Path.home()), filters)
+            return list(chosen)
+        chosen, _ = QFileDialog.getOpenFileName(None, "Choisir une vidéo", str(Path.home()), filters)
+        return [chosen] if chosen else []
+
+    @Slot(str)
+    def revealFile(self, path: str) -> None:
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(path).parent)))
 
     @Slot(str, str)
     def openWindow(self, name: str, argument: str = "") -> None:

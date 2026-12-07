@@ -103,6 +103,7 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `undo` | `undo-2` |
 | `unplug` | `unplug` |
 | `upload` | `upload` |
+| `video` | dessinée pour Saturn, même trait |
 | `volume-off` | `volume-x` |
 | `volume` | `volume-2` |
 | `wand` | `wand-sparkles` |
@@ -116,5 +117,5 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `pin` | dessinée pour Saturn, même trait |
 | `x` | `x` |
 
-Dessinées pour Saturn dans le même style, sans fichier Lucide : `chart-column` (histogramme), `minus` (réduire), `shelf` (étagère), et pour l'éditeur de capture `arrow-up-right`, `square`, `type`, `scan`, `eye-off`, `pin`.
+Dessinées pour Saturn dans le même style, sans fichier Lucide : `chart-column` (histogramme), `minus` (réduire), `shelf` (étagère), et pour l'éditeur de capture `arrow-up-right`, `square`, `type`, `scan`, `eye-off`, `pin` ; `video` (enregistrement).
 Elles commencent par `<!-- saturn `.

@@ -38,6 +38,7 @@ const STATES = {
     windows: ['status', 'changed'],
     island: ['layout', 'changed', core => ({pages: core.islandPages, opens: OPENS, kinds: ITEM_KINDS})],
     shelf: ['list', 'changed'],
+    recorder: ['status', 'changed'],
 };
 
 /** Fenêtres et genres d'éléments connus ici ; un démon plus récent n'en proposera pas d'autres. */

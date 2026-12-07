@@ -945,6 +945,38 @@
   color: #74757c;
 }
 
+/* -- enregistrement d'écran ------------------------------------------------------------- */
+
+.saturn-recording {
+  border-radius: 99px;
+  padding: 0 10px;
+  margin: 3px 4px;
+  background-color: rgba(255, 95, 82, 0.18);
+  transition-duration: 200ms;
+}
+
+.saturn-recording:hover {
+  background-color: rgba(255, 95, 82, 0.32);
+}
+
+.saturn-recording-box {
+  spacing: 7px;
+}
+
+.saturn-recording-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background-color: #ff5f52;
+}
+
+.saturn-recording-time {
+  font-family: JetBrains Mono, Fira Code, monospace;
+  font-size: 9.5pt;
+  font-weight: 600;
+  color: #ffffff;
+}
+
 /* -- aperçus du dock -------------------------------------------------------------------- */
 
 .saturn-dock-preview {

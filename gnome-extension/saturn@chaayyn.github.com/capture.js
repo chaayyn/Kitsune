@@ -20,7 +20,7 @@ const wait = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT
 }));
 
 /** Rectangle tracé à la souris, sur tous les écrans. Échap ou un clic simple annule. */
-class AreaSelector {
+export class AreaSelector {
     constructor() {
         this._promise = new Promise(resolve => {
             this._resolve = resolve;

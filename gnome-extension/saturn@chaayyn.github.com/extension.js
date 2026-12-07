@@ -17,6 +17,7 @@ import {CommandBar} from './commandbar.js';
 import {Core} from './core.js';
 import {CloseGuard, DockWatcher, QuitOnClose} from './dock.js';
 import {PinKeeper, ShelfEdge} from './shelf.js';
+import {Recorder} from './recorder.js';
 import {Island} from './island.js';
 import {SaturnIndicator} from './menu.js';
 import {WindowSwitcher} from './switcher.js';
@@ -71,6 +72,7 @@ export default class SaturnExtension extends Extension {
             'next-output': () => this._core.call('audio', 'next_output'),
             'paste-plain': () => this._core.pastePlain(),
             'paste-image': () => this._core.call('paste_plain', 'save_image'),
+            'record-screen': () => this._core.call('recorder', 'toggle'),
         };
         for (const [key, run] of Object.entries(this._keys)) {
             Main.wm.addKeybinding(key, this._settings, Meta.KeyBindingFlags.NONE,
@@ -81,6 +83,7 @@ export default class SaturnExtension extends Extension {
         this._quitter = new QuitOnClose(this._core);
         this._shelfEdge = new ShelfEdge(this._core);
         this._pins = new PinKeeper();
+        this._recorder = new Recorder(this._core);
     }
 
     /** Depuis le menu ou l'îlot : ils se ferment d'abord, la fenêtre reprend le clavier. */
@@ -94,7 +97,7 @@ export default class SaturnExtension extends Extension {
     }
 
     disable() {
-        for (const part of ['_dock', '_guard', '_quitter', '_shelfEdge', '_pins']) {
+        for (const part of ['_dock', '_guard', '_quitter', '_shelfEdge', '_pins', '_recorder']) {
             this[part]?.destroy();
             this[part] = null;
         }

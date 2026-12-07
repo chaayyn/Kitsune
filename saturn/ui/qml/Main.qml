@@ -11,6 +11,8 @@ QtObject {
     property CommandBarWindow commandBarWindow: CommandBarWindow { islandWindow: root.islandWindow }
     property ScratchpadWindow scratchpadWindow: ScratchpadWindow {}
     property ShelfWindow shelfWindow: ShelfWindow {}
+    property EditorWindow editorWindow: EditorWindow {}
+    property Component pinComponent: Component { PinWindow {} }
 
     // Mode nettoyage : un voile par écran, créé seulement pendant le nettoyage.
     property Instantiator cleaning: Instantiator {
@@ -40,6 +42,10 @@ QtObject {
             root.panel.dismiss()
             if (name === "shelf")
                 root.shelfWindow.open(argument)
+            else if (name === "editor")
+                root.editorWindow.open(argument)
+            else if (name === "pin")
+                root.pinComponent.createObject(null, { path: argument })
         }
         function onScratchpadRequested() {
             root.panel.dismiss()

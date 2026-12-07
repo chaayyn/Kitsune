@@ -15,6 +15,7 @@ from saturn import dbus_async, paths
 from saturn.desktop import Family
 from saturn.errors import ActionError
 from saturn.module import Module, action
+from saturn.ui_link import open_window
 from saturn.modules.capture import ocr
 from saturn.modules.clipboard.backends import SHELL_BUS_NAME, _feed
 from saturn.modules.color_picker.copier import copy_text
@@ -44,6 +45,7 @@ class CaptureModule(Module):
         self._opened: dict[int, str] = {}
         #: Image déjà rangée par le portail : inutile de l'enregistrer une seconde fois.
         self._portal_file = ""
+        self._last: Path | None = None
         self._subscription = 0
         self._bus: Gio.DBusConnection | None = None
         self._ocr_ready()
@@ -81,6 +83,16 @@ class CaptureModule(Module):
         if not self._ocr_ready():
             raise ActionError(f"Tesseract n'est pas installé (paquet {ocr.PACKAGE})")
         return self._begin("text")
+
+    @action()
+    async def edit(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Ouvre l'éditeur (annoter, recadrer, flouter, épingler) sur une image ou la dernière capture."""
+        path = Path(str(params.get("path") or self._last or ""))
+        if not str(path) or not path.is_file():
+            raise ActionError("Aucune capture à annoter : faites-en une d'abord")
+        if not await open_window("editor", str(path)):
+            raise ActionError("Interface de Saturn introuvable")
+        return {"opened": str(path)}
 
     @action()
     def status(self, _params: dict[str, Any]) -> dict[str, Any]:
@@ -252,8 +264,22 @@ class CaptureModule(Module):
         if not saved and not copied:
             raise RuntimeError("Ni copie ni enregistrement : activez-en un dans les Réglages")
         self.ctx.emit("captured", {"status": "ok", "path": saved, "copied": copied})
+        self._last = Path(saved) if saved else self._cache_copy(image)
+        if self.ctx.setting("editor"):
+            await open_window("editor", str(self._last))
+            return
         title = "Capture copiée" if copied else "Capture enregistrée"
         await self._notify(title, "Cliquez pour l'ouvrir." if saved else "", saved)
+
+    def _cache_copy(self, image: Path) -> Path:
+        """Une capture seulement copiée reste annotable : une copie privée, la dernière seulement."""
+        folder = Path(GLib.get_user_cache_dir()) / "saturn" / "captures"
+        folder.mkdir(parents=True, exist_ok=True)
+        os.chmod(folder, 0o700)
+        target = folder / "derniere-capture.png"
+        shutil.copyfile(image, target)
+        os.chmod(target, 0o600)
+        return target
 
     async def _copy_image(self, image: Path) -> bool:
         env = self.ctx.env

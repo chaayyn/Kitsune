@@ -7,6 +7,7 @@ Exposé au QML sous le nom ``Saturn``. Toute la logique métier reste dans
 from __future__ import annotations
 
 import functools
+import json
 import logging
 import os
 import shutil
@@ -19,7 +20,7 @@ from typing import Any
 import shiboken6
 from gi.repository import Gio, GLib
 from PySide6.QtCore import Property, QBuffer, QByteArray, QIODevice, QLibraryInfo, QObject, QPoint, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication, QIcon
+from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication, QIcon, QImage
 from PySide6.QtQuick import QQuickWindow
 
 from saturn import paths
@@ -764,6 +765,35 @@ class Backend(QObject):
         self.client.call_action("clipboard", "clear", {"keep_pinned": True}, None, self._report)
 
     # -- bloc-notes ------------------------------------------------------------------------
+
+    # -- éditeur de capture -------------------------------------------------------------
+
+    @Slot(str, str, str, result=str)
+    def renderEdit(self, path: str, ops: str, crop: str) -> str:
+        """Aperçu de l'image annotée (adresse data:), sans le recadrage : il se montre à part."""
+        from saturn.ui import editor
+
+        source = QImage(path)
+        if source.isNull():
+            return ""
+        return editor.to_data_url(editor.render(source, json.loads(ops or "[]"), None))
+
+    @Slot(str, str, str, str, result=str)
+    def exportEdit(self, path: str, ops: str, crop: str, mode: str) -> str:
+        """``copy``, ``save`` ou ``pin`` : rend l'image finale ; rend le chemin écrit, ou un message."""
+        from saturn.ui import editor
+
+        source = QImage(path)
+        if source.isNull():
+            return ""
+        image = editor.render(source, json.loads(ops or "[]"), json.loads(crop) if crop else None)
+        if mode == "copy":
+            QGuiApplication.clipboard().setImage(image)
+            return "copied"
+        target = editor.save_next_to(Path(path), image)
+        if mode == "pin":
+            self.windowRequested.emit("pin", str(target))
+        return str(target)
 
     @Slot(str, str)
     def openWindow(self, name: str, argument: str = "") -> None:

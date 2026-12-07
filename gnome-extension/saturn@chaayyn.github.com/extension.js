@@ -16,7 +16,7 @@ import {EXTENSION_FOLDER, LOADED_BUILD} from './build.js';
 import {CommandBar} from './commandbar.js';
 import {Core} from './core.js';
 import {CloseGuard, DockWatcher, QuitOnClose} from './dock.js';
-import {ShelfEdge} from './shelf.js';
+import {PinKeeper, ShelfEdge} from './shelf.js';
 import {Island} from './island.js';
 import {SaturnIndicator} from './menu.js';
 import {WindowSwitcher} from './switcher.js';
@@ -80,6 +80,7 @@ export default class SaturnExtension extends Extension {
         this._guard = new CloseGuard(this._core, this._settings);
         this._quitter = new QuitOnClose(this._core);
         this._shelfEdge = new ShelfEdge(this._core);
+        this._pins = new PinKeeper();
     }
 
     /** Depuis le menu ou l'îlot : ils se ferment d'abord, la fenêtre reprend le clavier. */
@@ -93,7 +94,7 @@ export default class SaturnExtension extends Extension {
     }
 
     disable() {
-        for (const part of ['_dock', '_guard', '_quitter', '_shelfEdge']) {
+        for (const part of ['_dock', '_guard', '_quitter', '_shelfEdge', '_pins']) {
             this[part]?.destroy();
             this[part] = null;
         }

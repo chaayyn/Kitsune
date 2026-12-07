@@ -108,7 +108,13 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `wand` | `wand-sparkles` |
 | `wifi` | `wifi` |
 | `wrench` | `wrench` |
+| `arrow-up-right` | dessinée pour Saturn, même trait |
+| `square` | dessinée pour Saturn, même trait |
+| `type` | dessinée pour Saturn, même trait |
+| `scan` | dessinée pour Saturn, même trait |
+| `eye-off` | dessinée pour Saturn, même trait |
+| `pin` | dessinée pour Saturn, même trait |
 | `x` | `x` |
 
-Dessinées pour Saturn dans le même style, sans fichier Lucide : `chart-column` (histogramme), `minus` (réduire), `shelf` (étagère).
+Dessinées pour Saturn dans le même style, sans fichier Lucide : `chart-column` (histogramme), `minus` (réduire), `shelf` (étagère), et pour l'éditeur de capture `arrow-up-right`, `square`, `type`, `scan`, `eye-off`, `pin`.
 Elles commencent par `<!-- saturn `.

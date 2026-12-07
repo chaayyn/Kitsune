@@ -122,3 +122,27 @@ export class ShelfEdge {
         global.display.disconnectObject(this);
     }
 }
+
+/** Les images épinglées par l'éditeur de capture : au-dessus des fenêtres, sur tous les espaces. */
+export class PinKeeper {
+    constructor() {
+        global.display.connectObject('window-created', (_display, window) => this._watch(window), this);
+    }
+
+    _watch(window) {
+        const check = () => {
+            const app = `${window.get_wm_class() ?? ''}`.toLowerCase();
+            if (!(window.get_title() ?? '').includes('Épingle') || !app.includes('saturn'))
+                return;
+            window.disconnectObject(this);
+            window.make_above();
+            window.stick();
+        };
+        window.connectObject('notify::title', check, 'notify::wm-class', check, 'unmanaged', () => window.disconnectObject(this), this);
+        check();
+    }
+
+    destroy() {
+        global.display.disconnectObject(this);
+    }
+}

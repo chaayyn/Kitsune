@@ -15,6 +15,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {EXTENSION_FOLDER, LOADED_BUILD} from './build.js';
 import {CommandBar} from './commandbar.js';
 import {DimOverlays} from './displays.js';
+import {RadialMenu} from './radial.js';
 import {Core} from './core.js';
 import {CloseGuard, DockWatcher, QuitOnClose} from './dock.js';
 import {PinKeeper, ShelfEdge} from './shelf.js';
@@ -41,6 +42,7 @@ export default class SaturnExtension extends Extension {
         this._indicator = new SaturnIndicator(this, this._core);
         this._island = new Island(this._core);
         this._command = new CommandBar(this._core, item => this._island.runDetached(item));
+        this._radial = new RadialMenu(this._core, item => this._island.runDetached(item));
         this._switcher = new WindowSwitcher(this._core);
         this._placer = new WindowPlacer(this._core);
         this._core.connectObject('place-window', (_core, id) => this._placeWindow(id), this);
@@ -74,6 +76,7 @@ export default class SaturnExtension extends Extension {
             'paste-plain': () => this._core.pastePlain(),
             'paste-image': () => this._core.call('paste_plain', 'save_image'),
             'record-screen': () => this._core.call('recorder', 'toggle'),
+            'radial': () => this._radial.toggle(),
         };
         for (const [key, run] of Object.entries(this._keys)) {
             Main.wm.addKeybinding(key, this._settings, Meta.KeyBindingFlags.NONE,
@@ -118,6 +121,8 @@ export default class SaturnExtension extends Extension {
         this._placer = null;
         this._command?.destroy();
         this._command = null;
+        this._radial?.destroy();
+        this._radial = null;
         this._island?.destroy();
         this._island = null;
         this._indicator?.destroy();

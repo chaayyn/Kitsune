@@ -126,6 +126,11 @@
       <summary>Enregistrer l'écran</summary>
       <description>Lance un enregistrement de tout l'écran, ou l'arrête.</description>
     </key>
+    <key name="radial" type="as">
+      <default><![CDATA[['<Super><Shift>a']]]></default>
+      <summary>Menu radial</summary>
+      <description>Ouvre la roue d'applis, de fichiers et d'outils autour du pointeur.</description>
+    </key>
     <key name="paste-image" type="as">
       <default><![CDATA[['<Super><Alt>i']]]></default>
       <summary>Enregistrer l'image copiée</summary>

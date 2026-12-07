@@ -1549,3 +1549,37 @@
     color: rgba(255, 255, 255, 0.62);
     padding-left: 2px;
 }
+
+/* Menu radial */
+.saturn-radial {
+    background-color: rgba(18, 18, 20, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 138px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+.saturn-radial-item {
+    border-radius: 28px;
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition-duration: 120ms;
+}
+.saturn-radial-item:hover,
+.saturn-radial-item:selected {
+    background-color: rgba(52, 120, 246, 0.9);
+    border-color: rgba(255, 255, 255, 0.24);
+}
+.saturn-radial-center {
+    border-radius: 48px;
+    background-color: rgba(255, 255, 255, 0.04);
+    padding: 10px 8px;
+    spacing: 2px;
+}
+.saturn-radial-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #ededef;
+}
+.saturn-radial-profile {
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.5);
+}

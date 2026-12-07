@@ -155,6 +155,7 @@ SHORTCUTS = (
     ("speaker", "Sortie audio suivante", "Super + Maj + O", "saturn --call audio.next_output"),
     ("island", "Îlot", "Super + Maj + I", "saturn --island"),
     ("sparkles", "Mode nettoyage", "", "saturn --clean"),
+    ("radial", "Menu radial (GNOME)", "Super + Maj + A", ""),
 )
 
 
@@ -815,6 +816,16 @@ class Backend(QObject):
             return list(chosen)
         chosen, _ = QFileDialog.getOpenFileName(None, "Choisir une vidéo", str(Path.home()), filters)
         return [chosen] if chosen else []
+
+    @Slot(bool, result=str)
+    def pickPath(self, folder: bool) -> str:
+        """Un fichier ou un dossier, pour le menu radial."""
+        from PySide6.QtWidgets import QFileDialog
+
+        if folder:
+            return QFileDialog.getExistingDirectory(None, "Choisir un dossier", str(Path.home()))
+        chosen, _ = QFileDialog.getOpenFileName(None, "Choisir un fichier", str(Path.home()))
+        return chosen
 
     @Slot(str)
     def revealFile(self, path: str) -> None:

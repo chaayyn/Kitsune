@@ -11,12 +11,12 @@ Back to the [README](../README.md) · Technical details: [modules](MODULES.md), 
 3. [The island](#the-island)
 4. [Command bar](#command-bar)
 5. [Clipboard](#clipboard)
-6. [Scratchpad](#scratchpad)
+6. [Shelf](#shelf) and [scratchpad](#scratchpad)
 7. [AI agents](#ai-agents)
 8. [System monitor, network and alerts](#system-monitor-network-and-alerts)
 9. [Sound](#sound)
 10. [Timer and calendar](#timer-and-calendar)
-11. [Capture, text recognition and camera](#capture-text-recognition-and-camera)
+11. [Capture, recording and media](#capture-recording-and-media)
 12. [Windows (GNOME)](#windows-gnome)
 13. [Quick toggles, keep awake, cleaning mode, colour picker](#quick-toggles-keep-awake-cleaning-mode-colour-picker)
 14. [Apps, cleaner and ports](#apps-cleaner-and-ports)
@@ -126,8 +126,15 @@ It searches applications, open windows (GNOME), files by name, clipboard history
 - **Never stored**: anything a password manager marks as secret, private keys, GitHub/GitLab/Slack tokens, AWS, Google and Stripe keys, `sk-…` API keys and JWTs.
 - **Paste as plain text**: `Super+Alt+V` pastes without formatting, then puts the original clipboard back.
 - **Auto clear**: empties the system clipboard after a delay, on lock and before sleep. The history is kept.
+- **Copied image to PNG**: `Super+Alt+I` saves the image in the clipboard as a PNG file in **Images › Images collées** (folder in **Réglages › Coller en texte brut**).
 - **Clean URL**: removes tracking parameters (`utm_*`, `fbclid`, `gclid`, `si`…) from copied links, with your own lists of parameters to remove or keep.
 - **Snippets**: texts with an abbreviation and `{date}`, `{heure}` (time) and `{jour}` (day) placeholders. Insert them from the command bar or the clipboard tab; Saturn pastes them and restores your clipboard.
+
+## Shelf
+
+<img src="screenshots/shelf.png" width="320" alt="Shelf holding a note, two files and a link">
+
+The shelf holds files, text and links between two drag-and-drops. Open it with `Super+Shift+F` or from the island; on GNOME it also appears on its own when you drag something against the **right edge of the screen**, and goes away again if you drop nothing. Drag items back out to any app, or hover one to copy it, open it, show it in its folder or remove it. Files are kept by their path, never copied; a file moved since shows as missing.
 
 ## Scratchpad
 
@@ -172,11 +179,38 @@ Works with PipeWire (`wpctl`, `pw-dump`) or PulseAudio (`pactl`).
 - **Timer and stopwatch**: presets, ±1 minute, pause, laps; a notification at the end. The timer survives a daemon restart and keeps time through sleep.
 - **Calendar** (read only): ongoing and upcoming events from GNOME calendars (evolution-data-server, including online accounts) or from `.ics` files, with repeats, exceptions and time zones.
 
-## Capture, text recognition and camera
+## Capture, recording and media
 
 - **Capture**: `Super+Shift+S` for an area, or window and full screen from the tools. Captures are copied and saved (folder in settings).
 - **Copy text from the screen**: `Super+Shift+T`, then draw an area. Recognition runs on your computer with Tesseract (`tesseract-ocr` plus a language pack); the text is copied and shown in a notification.
 - **Mirror**: a camera preview in the island before a call. Capture runs in a separate process that stops when the page closes.
+
+### Capture editor and pinned images
+
+<img src="screenshots/capture-editor.png" width="620" alt="Capture editor with a frame, an arrow, text and a blurred area">
+
+Turn on **Ouvrir l'éditeur après une capture** in **Réglages › Capture d'écran**, or use **Annoter la capture** in the island to reopen the last one. Pick a tool and drag on the image: **Flèche** (arrow), **Cadre** (frame), **Texte** (click, type, `Enter`), **Flou** (pixelates an area so text can no longer be read), **Masque** (black box) and **Recadrer** (crop). Four colours, `Ctrl+Z` to undo. Then **Copier** (`Ctrl+C`), **Enregistrer** (`Ctrl+S`, saved as “… annotée.png” next to the original, never over it) or **Épingler** (`Ctrl+P`).
+
+A pinned image floats above every window and on every workspace: drag it around, scroll to change its opacity, double-click or press `Escape` to remove it.
+
+### Screen recording (GNOME)
+
+<img src="screenshots/recording-indicator.png" width="500" alt="Red recording indicator with the elapsed time in the top bar">
+
+`Super+Shift+R` records the whole screen; **Enregistrer une zone** in the island lets you draw an area first. A red pill with the elapsed time appears in the top bar: click it, or press `Super+Shift+R` again, to stop. The image comes from GNOME's own screen recorder; the system sound and the microphone (each can be turned off) are recorded separately and end up on **separate tracks** of an MKV file, so you can mute or adjust one in any video editor. Optionally, a GIF of the first 30 seconds is made too. Files go to **Vidéos › Enregistrements d'écran** by default.
+
+Other desktops: not yet; Saturn says so instead of failing silently.
+
+### Media tools
+
+<img src="screenshots/media-tools.png" width="520" alt="Media tools window, video tab">
+
+**Outils médias** (island or quick panel, or `saturn --open media`) works on your computer only:
+
+- **Video**: trim between two times, compress (**Légère** 1080p, **Moyenne** 720p, **Forte** 480p) or make a GIF. **Dernier enregistrement** picks your last screen recording.
+- **Images**: convert a batch to JPEG, PNG or WebP with an optional maximum width, or add a text **watermark** in a corner or the centre.
+
+Drop files on the window or use **Choisir**. Results are saved next to the originals with a suffix (“coupée”, “compressée”, “réduite”, “filigrane”); originals are never replaced. One job runs at a time.
 
 ## Windows (GNOME)
 
@@ -258,6 +292,7 @@ Nothing happens without confirmation, and anything that needs `sudo` opens in a 
 | `saturn --panel` | Quick panel |
 | `saturn --clean` | Cleaning mode |
 | `saturn --pick` | Colour picker |
+| `saturn --open shelf` / `media` / `editor IMAGE` | Shelf, media tools, capture editor |
 | `saturn --paste-plain` | Paste as plain text |
 | `saturn --action ID` | Run a quick toggle (`dark_theme`, `dnd`, `night_light`, `mic_mute`, `lock`, `eject`) |
 | `saturn --call MODULE.ACTION` | Call a module action without parameters, e.g. `audio.next_output` |

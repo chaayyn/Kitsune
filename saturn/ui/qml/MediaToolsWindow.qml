@@ -17,9 +17,9 @@ Window {
     readonly property var recorder: Saturn.state("recorder", Saturn.statesRevision)
 
     width: 620
-    height: 560
+    height: 440
     minimumWidth: 480
-    minimumHeight: 460
+    minimumHeight: 400
     title: "Saturn — Outils médias"
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Window

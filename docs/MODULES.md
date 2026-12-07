@@ -66,6 +66,14 @@ Action `status`, returning per tool `sessions`, `limits`, `periods`, `last_activ
 - **Capture** (`capture`): area (`Super+Shift+S`), window or screen, copied and saved; `Super+Shift+T` reads the text of an area and copies it. Through the extension on GNOME, the portal elsewhere. Text recognition runs locally with Tesseract (`tesseract-ocr` plus a language pack), optional. Actions `area`, `window`, `screen`, `text`, `status`.
 - **Mirror** (`camera`): camera preview in the island. Capture (GStreamer: `gir1.2-gstreamer-1.0`, `gstreamer1.0-plugins-good`) runs in a separate process, killed as soon as the page closes, when nobody asked for a frame for 4 seconds, or when the daemon stops. Only one frame exists, in memory, readable by you only. Actions `status`, `start`, `stop`.
 
+## Shelf, recording and media
+
+- **Shelf** (`shelf`): files (kept by path), texts and links in `shelf.json`, newest first, without duplicates, up to `max_items`. On GNOME the extension opens it when a drag reaches the right edge of the screen (`Main.xdndHandler` / `dnd-position-change`), places it there above other windows, and closes it after the drag if nothing was dropped. Actions `list`, `add` (`uris`, `text`), `remove`, `clear`, `copy`, `open`, `reveal` (`org.freedesktop.FileManager1`).
+- **Copied image** (`paste_plain.save_image`): on GNOME Wayland the extension reads the clipboard image and sends it as `data`; elsewhere `wl-paste` or `xclip`. Converted to PNG with PIL and saved under a dated name.
+- **Capture editor** (`capture.edit`, setting `editor`): the Qt editor replays annotations on the original with `QPainter` (`saturn/ui/editor.py`); pins are Qt windows that the extension keeps above and on all workspaces.
+- **Screen recording** (`recorder`, GNOME): the extension calls `org.gnome.Shell.Screencast` (it records H.264 in MP4 on GNOME 51); the daemon records `pw-record` streams for the system sound (`stream.capture.sink=true`) and the microphone, then `saturn/media/gst.py` muxes them into MKV without re-encoding the image. Actions `screen`, `area`, `toggle`, `finish`, `status`; `started` and `stopped` are the extension's replies.
+- **Media tools** (`media_tools`): GStreamer for video (`transcode` with a time window, scale and bitrate; `to_gif` through an app sink and PIL), PIL for images. Actions `trim`, `compress`, `gif`, `convert`, `watermark`, `status`; results through the `done` event.
+
 ## Windows and dock (GNOME)
 
 `windows` holds the settings; the GNOME extension does the work (`windows.js`, `layouts.js`, `switcher.js`, `dock.js`).

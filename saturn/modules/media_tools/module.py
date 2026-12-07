@@ -7,9 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from saturn.errors import ActionError
-from saturn.media import gst
 from saturn.module import Module, action
-from saturn.modules.media_tools import images
 
 #: Compression : (largeur maximale, débit vidéo en bit/s).
 QUALITY = {"light": (1920, 4_000_000), "medium": (1280, 1_500_000), "strong": (854, 600_000)}
@@ -33,6 +31,19 @@ def _file(value: Any) -> Path:
     return path
 
 
+def _gst():
+    """GStreamer n'est chargé qu'au premier traitement vidéo : au repos, le démon reste léger."""
+    from saturn.media import gst
+
+    return gst
+
+
+def _images():
+    from saturn.modules.media_tools import images
+
+    return images
+
+
 class MediaToolsModule(Module):
     async def start(self) -> None:
         self._task: asyncio.Task[None] | None = None
@@ -43,7 +54,7 @@ class MediaToolsModule(Module):
     @action()
     def status(self, _params: dict[str, Any]) -> dict[str, Any]:
         return {"busy": self._busy, "job": self._job, "results": self._results, "error": self._error,
-                "formats": list(images.FORMATS), "positions": list(images.POSITIONS), "qualities": list(QUALITY)}
+                "qualities": list(QUALITY)}
 
     @property
     def _busy(self) -> bool:
@@ -59,7 +70,7 @@ class MediaToolsModule(Module):
             try:
                 produced = await asyncio.to_thread(work)
                 self._results = [str(path) for path in produced]
-            except (gst.MediaError, OSError, ValueError) as exc:
+            except (RuntimeError, OSError, ValueError) as exc:  # MediaError hérite de RuntimeError
                 self._error = str(exc)
             finally:
                 self.ctx.emit("done", {"job": job, "results": self._results, "error": self._error})
@@ -74,8 +85,8 @@ class MediaToolsModule(Module):
     def trim(self, params: dict[str, Any]) -> dict[str, Any]:
         source = _video(params.get("path"))
         start, end = float(params.get("start", 0) or 0), float(params.get("end", 0) or 0)
-        target = gst.free_name(source.parent, f"{source.stem} coupée", ".mkv" if source.suffix == ".mkv" else ".webm")
-        return self._run("trim", lambda: [gst.transcode(source, target, start=start or None, end=end or None)])
+        target = _gst().free_name(source.parent, f"{source.stem} coupée", ".mkv" if source.suffix == ".mkv" else ".webm")
+        return self._run("trim", lambda: [_gst().transcode(source, target, start=start or None, end=end or None)])
 
     @action()
     def compress(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -84,16 +95,16 @@ class MediaToolsModule(Module):
         if quality not in QUALITY:
             raise ActionError(f"Qualité inconnue : {quality}")
         width, bitrate = QUALITY[quality]
-        target = gst.free_name(source.parent, f"{source.stem} compressée", ".webm")
-        return self._run("compress", lambda: [gst.transcode(source, target, width=width, bitrate=bitrate)])
+        target = _gst().free_name(source.parent, f"{source.stem} compressée", ".webm")
+        return self._run("compress", lambda: [_gst().transcode(source, target, width=width, bitrate=bitrate)])
 
     @action()
     def gif(self, params: dict[str, Any]) -> dict[str, Any]:
         source = _video(params.get("path"))
         start, end = float(params.get("start", 0) or 0), float(params.get("end", 0) or 0)
         width = int(params.get("width", 640) or 640)
-        target = gst.free_name(source.parent, source.stem, ".gif")
-        return self._run("gif", lambda: [gst.to_gif(source, target, width=max(120, min(width, 1280)),
+        target = _gst().free_name(source.parent, source.stem, ".gif")
+        return self._run("gif", lambda: [_gst().to_gif(source, target, width=max(120, min(width, 1280)),
                                                     start=start or None, end=end or None)])
 
     # -- images --------------------------------------------------------------------------
@@ -108,10 +119,10 @@ class MediaToolsModule(Module):
     def convert(self, params: dict[str, Any]) -> dict[str, Any]:
         paths = self._images(params)
         kind = str(params.get("format", "png"))
-        if kind not in images.FORMATS:
+        if kind not in _images().FORMATS:
             raise ActionError(f"Format inconnu : {kind}")
         width = int(params.get("max_width", 0) or 0)
-        return self._run("convert", lambda: [images.convert(path, kind, width) for path in paths])
+        return self._run("convert", lambda: [_images().convert(path, kind, width) for path in paths])
 
     @action()
     def watermark(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -120,6 +131,6 @@ class MediaToolsModule(Module):
         if not text:
             raise ActionError("Indiquez le texte du filigrane")
         position = str(params.get("position", "bottom-right"))
-        if position not in images.POSITIONS:
+        if position not in _images().POSITIONS:
             raise ActionError(f"Position inconnue : {position}")
-        return self._run("watermark", lambda: [images.watermark(path, text, position) for path in paths])
+        return self._run("watermark", lambda: [_images().watermark(path, text, position) for path in paths])

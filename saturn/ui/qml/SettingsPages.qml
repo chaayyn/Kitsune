@@ -61,72 +61,233 @@ ColumnLayout {
     }
 
     // -- Fonctions ----------------------------------------------------------------------
+    readonly property bool onFeatures: page === "app:features"
+    property string featureQuery: ""
+    readonly property var preview: Saturn.profilePreview
+    readonly property var shownFeatures: {
+        if (!onFeatures) return []
+        const words = featureQuery.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/).filter(w => w)
+        return Saturn.features.filter(f => {
+            const text = (f.name + " " + f.description + " " + f.categoryLabel).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            return words.every(w => text.includes(w))
+        })
+    }
+    onOnFeaturesChanged: if (onFeatures) { Saturn.loadPresets(); featureQuery = "" } else Saturn.cancelProfile()
+    // Paquets d'après « binaire (paquet) » : Saturn n'installe rien, il donne la commande.
+    function installCommand(missing) {
+        const packages = []
+        for (const item of missing) {
+            const match = /\(([^)]+)\)/.exec(item)
+            const name = match ? match[1] : item
+            if (/^[a-z0-9.+-]+$/.test(name) && !packages.includes(name)) packages.push(name)
+        }
+        return packages.length ? "sudo apt install " + packages.join(" ") : ""
+    }
+
     PageHeader {
-        visible: pages.page === "app:features"
+        visible: pages.onFeatures
         title: "Fonctions"
-        description: "Une fonction désactivée disparaît du menu et de l'îlot."
+        description: "Activer une fonction l'installe : elle se charge, apparaît dans le menu et l'îlot. La désactiver la décharge complètement ; ses réglages sont gardés."
     }
     Card {
-        visible: pages.page === "app:features"
+        padding: 16
+        spacing: 8
+        visible: pages.onFeatures
+        Text {
+            Layout.fillWidth: true
+            text: "Profils de départ"
+            color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 13; font.variableAxes: ({ "wght": 600 })
+        }
+        Text {
+            Layout.fillWidth: true
+            text: "Un profil choisit les fonctions actives. Celles qui changent un comportement (vidage du presse-papiers, Bluetooth en veille…) restent comme vous les avez laissées."
+            color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+        }
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+            Repeater {
+                model: Saturn.presets
+                delegate: Chip {
+                    required property var modelData
+                    text: modelData.name
+                    checked: pages.preview.kind === "preset" && pages.preview.id === modelData.id
+                    onClicked: Saturn.previewPreset(modelData.id)
+                }
+            }
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: pages.preview.kind === "preset"
+            text: (Saturn.presets.find(p => p.id === pages.preview.id) || {}).description || ""
+            color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+        }
+    }
+    Card {
+        padding: 16
+        spacing: 8
+        visible: pages.onFeatures
+        Text {
+            Layout.fillWidth: true
+            text: "Sauvegarde des réglages"
+            color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 13; font.variableAxes: ({ "wght": 600 })
+        }
+        Text {
+            Layout.fillWidth: true
+            text: "Un fichier JSON avec les fonctions actives et les réglages modifiés, à garder avec vos dotfiles. Il ne contient ni historique, ni notes, ni données. En ligne de commande : saturn --export-settings FICHIER."
+            color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+        }
+        RowLayout {
+            spacing: 8
+            ActionButton { compact: true; icon: "download"; text: "Exporter…"; onClicked: Saturn.exportSettings() }
+            ActionButton { compact: true; icon: "folder"; text: "Importer…"; onClicked: Saturn.importSettings() }
+        }
+    }
+    // Aperçu d'un profil ou d'un import : rien ne change avant « Appliquer ».
+    Card {
+        padding: 16
+        spacing: 8
+        id: previewCard
+        visible: pages.onFeatures && pages.preview.kind !== undefined
+        readonly property var enable: pages.preview.enable || []
+        readonly property var disable: pages.preview.disable || []
+        readonly property var skipped: pages.preview.skipped || []
+        Text {
+            Layout.fillWidth: true
+            text: (pages.preview.kind === "import" ? "Importer " : "Profil ") + (pages.preview.name || "")
+                  + (pages.preview.changes ? " : " + pages.preview.changes + " changement(s)" : " : rien ne change")
+            color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 13; font.variableAxes: ({ "wght": 600 })
+            elide: Text.ElideRight
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: previewCard.enable.length > 0
+            text: "Activées : " + previewCard.enable.join(", ")
+            color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: previewCard.disable.length > 0
+            text: "Désactivées : " + previewCard.disable.join(", ")
+            color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: (pages.preview.settings || 0) > 0
+            text: pages.preview.settings + " réglage(s) modifié(s)"
+            color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 11
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: previewCard.skipped.length > 0
+            text: "Ignoré : " + previewCard.skipped.slice(0, 6).join(" · ") + (previewCard.skipped.length > 6 ? " · …" : "")
+            color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
+        }
+        RowLayout {
+            spacing: 8
+            ConfirmButton { label: "Appliquer"; ask: "Confirmer"; enabled: (pages.preview.changes || 0) > 0; onConfirmed: Saturn.confirmProfile() }
+            ActionButton { compact: true; text: "Annuler"; onClicked: Saturn.cancelProfile() }
+        }
+    }
+    TextInputField {
+        visible: pages.onFeatures
+        Layout.fillWidth: true
+        placeholderText: "Chercher une fonction"
+        font.family: Theme.displayFont
+        text: pages.featureQuery
+        onTextEdited: pages.featureQuery = text
+    }
+    Card {
+        visible: pages.onFeatures && pages.shownFeatures.length > 0
         Repeater {
-            model: pages.page === "app:features" ? Saturn.features : []
-            delegate: Item {
+            model: pages.shownFeatures
+            delegate: ColumnLayout {
                 id: feature
                 required property var modelData
                 required property int index
+                readonly property bool newGroup: index === 0 || pages.shownFeatures[index - 1].category !== modelData.category
+                readonly property string command: modelData.available ? "" : pages.installCommand(modelData.missing)
                 Layout.fillWidth: true
-                implicitHeight: 58
+                spacing: 0
 
-                Rectangle { visible: feature.index > 0; x: 16; width: parent.width - 32; height: 1; color: Theme.border }
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 16
-                    anchors.rightMargin: 16
-                    spacing: 14
-                    Icon {
-                        name: feature.modelData.icon
-                        size: 18
-                        tint: feature.modelData.available ? Theme.accent : Theme.textFaint
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 2
-                        Text {
-                            text: feature.modelData.name
-                            color: feature.modelData.available ? Theme.text : Theme.textMuted
-                            font.family: Theme.displayFont
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                            font.variableAxes: ({ "wght": 500 })
+                Text {
+                    visible: feature.newGroup
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 16
+                    Layout.topMargin: feature.index > 0 ? 14 : 4
+                    Layout.bottomMargin: 2
+                    text: feature.modelData.categoryLabel.toUpperCase()
+                    color: Theme.textFaint; font.family: Theme.monoFont; font.pixelSize: 10; font.letterSpacing: 1
+                }
+                Item {
+                    Layout.fillWidth: true
+                    implicitHeight: 58
+
+                    Rectangle { visible: !feature.newGroup; x: 16; width: parent.width - 32; height: 1; color: Theme.border }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
+                        spacing: 14
+                        Icon {
+                            name: feature.modelData.icon
+                            size: 18
+                            tint: feature.modelData.available ? Theme.accent : Theme.textFaint
                         }
-                        Text {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            text: feature.modelData.available
-                                  ? (feature.modelData.error || feature.modelData.notice || feature.modelData.description)
-                                  : "Il manque : " + feature.modelData.missing.join(", ")
-                            color: feature.modelData.error || feature.modelData.notice ? Theme.danger : Theme.textMuted
-                            font.family: Theme.displayFont
-                            font.variableAxes: ({ "wght": 450 })
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
+                            spacing: 2
+                            Text {
+                                Layout.fillWidth: true
+                                text: feature.modelData.name
+                                color: feature.modelData.available ? Theme.text : Theme.textMuted
+                                font.family: Theme.displayFont
+                                font.pixelSize: 13
+                                font.weight: Font.Medium
+                                font.variableAxes: ({ "wght": 500 })
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: feature.modelData.available
+                                      ? (feature.modelData.error || feature.modelData.notice || feature.modelData.description)
+                                      : "Il manque : " + feature.modelData.missing.join(", ")
+                                color: feature.modelData.error || feature.modelData.notice ? Theme.danger : Theme.textMuted
+                                font.family: Theme.displayFont
+                                font.variableAxes: ({ "wght": 450 })
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
                         }
-                    }
-                    IconButton {
-                        visible: feature.modelData.available
-                        icon: "chevron-right"
-                        label: "Réglages de " + feature.modelData.name
-                        onClicked: Saturn.openPage(feature.modelData.moduleId)
-                    }
-                    Toggle {
-                        label: feature.modelData.name
-                        checked: feature.modelData.isEnabled
-                        busy: feature.modelData.pending
-                        enabled: feature.modelData.available || feature.modelData.isEnabled
-                        onToggled: (value) => Saturn.setModuleEnabled(feature.modelData.moduleId, value)
+                        ActionButton {
+                            visible: feature.command !== ""
+                            compact: true
+                            icon: "copy"
+                            text: "Commande"
+                            onClicked: Saturn.copyText(feature.command)
+                        }
+                        IconButton {
+                            visible: feature.modelData.available
+                            icon: "chevron-right"
+                            label: "Réglages de " + feature.modelData.name
+                            onClicked: Saturn.openPage(feature.modelData.moduleId)
+                        }
+                        Toggle {
+                            label: feature.modelData.name
+                            checked: feature.modelData.isEnabled
+                            busy: feature.modelData.pending
+                            enabled: feature.modelData.available || feature.modelData.isEnabled
+                            onToggled: (value) => Saturn.setModuleEnabled(feature.modelData.moduleId, value)
+                        }
                     }
                 }
             }
         }
+    }
+    Text {
+        visible: pages.onFeatures && pages.shownFeatures.length === 0
+        text: "Aucune fonction ne correspond."
+        color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 12
     }
 
     // -- Raccourcis clavier ---------------------------------------------------------------

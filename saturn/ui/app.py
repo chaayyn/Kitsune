@@ -75,6 +75,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--call", metavar="MODULE.ACTION", help="appeler une action sans paramètre (ex. audio.next_output)")
     parser.add_argument("--paste-plain", action="store_true", help="coller en texte brut dans l'appli active")
     parser.add_argument("--pick", action="store_true", help="prélever une couleur à l'écran")
+    parser.add_argument("--export-settings", metavar="FICHIER", help="écrire les réglages dans un fichier JSON (- : sortie)")
+    parser.add_argument("--import-settings", metavar="FICHIER", help="lire des réglages exportés ; montre les changements d'abord")
+    parser.add_argument("--yes", action="store_true", help="avec --import-settings : appliquer sans demander")
     parser.add_argument("-v", "--verbose", action="store_true", help="journal détaillé")
     parser.add_argument("--version", action="version", version=f"saturn {__version__}")
     return parser.parse_args(argv)
@@ -325,6 +328,13 @@ def main(argv: list[str] | None = None) -> int:
             session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
             return 0 if daemon_action(session, module_id, action_name) else 1
 
+    if args.export_settings or args.import_settings:
+        from saturn.ui import settings_cli
+
+        session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        if args.export_settings:
+            return settings_cli.export_settings(session, args.export_settings)
+        return settings_cli.import_settings(session, args.import_settings, yes=args.yes)
     if args.call:
         module_id, _, action_name = args.call.partition(".")
         session = Gio.bus_get_sync(Gio.BusType.SESSION, None)

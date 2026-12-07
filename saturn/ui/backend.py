@@ -190,6 +190,7 @@ class Backend(QObject):
     islandPageRequested = Signal(str)
     pageChanged = Signal()
     notify = Signal(str, str)  # message, niveau ("error" ou "info")
+    profilesChanged = Signal()
 
     def __init__(self, client: DaemonClient, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -225,6 +226,9 @@ class Backend(QObject):
         self._icons: dict[str, str] = {}
         self._awake_settings: dict[str, Any] = {}
         self._recent: list[dict[str, Any]] = []
+        self._presets: list[dict[str, Any]] = []
+        self._profile_preview: dict[str, Any] = {}
+        self._import_text = ""
         self._page = "app:general"
         self._history: list[str] = [self._page]
         self._history_at = 0
@@ -1298,6 +1302,104 @@ class Backend(QObject):
         if starting != self._starting:
             self._starting = starting
             self.startingChanged.emit()
+
+    # -- profils, export et import des réglages -----------------------------------------
+
+    @Property("QVariantList", notify=profilesChanged)
+    def presets(self) -> list[dict[str, Any]]:
+        return list(self._presets)
+
+    @Property("QVariantMap", notify=profilesChanged)
+    def profilePreview(self) -> dict[str, Any]:
+        """Ce qu'un profil ou un import changerait, en attente de confirmation."""
+        return dict(self._profile_preview)
+
+    def _set_preview(self, preview: dict[str, Any]) -> None:
+        self._profile_preview = preview
+        self.profilesChanged.emit()
+
+    @Slot()
+    def loadPresets(self) -> None:
+        def done(result: list[dict[str, Any]]) -> None:
+            self._presets = list(result)
+            self.profilesChanged.emit()
+
+        self.client.call("ListPresets", None, done, self._report)
+
+    @Slot(str)
+    def previewPreset(self, preset_id: str) -> None:
+        name = next((p["name"] for p in self._presets if p["id"] == preset_id), preset_id)
+        self.client.call("ApplyPreset", GLib.Variant("(sb)", (preset_id, False)),
+                         lambda r: self._set_preview({**r, "kind": "preset", "id": preset_id, "name": name}),
+                         self._report)
+
+    @Slot()
+    def cancelProfile(self) -> None:
+        self._import_text = ""
+        self._set_preview({})
+
+    @Slot()
+    def confirmProfile(self) -> None:
+        preview = self._profile_preview
+        if not preview:
+            return
+
+        def done(result: dict[str, Any]) -> None:
+            self.cancelProfile()
+            self.refresh()
+            self.notify.emit(f"{result['changes']} changement(s) appliqué(s)", "info")
+
+        if preview.get("kind") == "import":
+            self.client.call("ImportSettings", GLib.Variant("(sb)", (self._import_text, True)), done, self._report)
+        else:
+            self.client.call("ApplyPreset", GLib.Variant("(sb)", (preview["id"], True)), done, self._report)
+
+    @Slot()
+    def exportSettings(self) -> None:
+        from PySide6.QtWidgets import QFileDialog
+
+        target, _ = QFileDialog.getSaveFileName(None, "Exporter les réglages", str(Path.home() / "saturn-reglages.json"),
+                                                "Réglages Saturn (*.json)")
+        if not target:
+            return
+
+        def done(text: str) -> None:
+            try:
+                Path(target).write_text(text, encoding="utf-8")
+            except OSError as exc:
+                self.notify.emit(f"Export impossible : {exc.strerror}", "error")
+                return
+            self.notify.emit(f"Réglages exportés dans {Path(target).name}", "info")
+
+        self.client.call("ExportSettings", None, done, self._report)
+
+    @Slot()
+    def importSettings(self) -> None:
+        from PySide6.QtWidgets import QFileDialog
+
+        source, _ = QFileDialog.getOpenFileName(None, "Importer des réglages", str(Path.home()),
+                                                "Réglages Saturn (*.json)")
+        if source:
+            self.previewImport(source)
+
+    @Slot(str)
+    def previewImport(self, source: str) -> None:
+        try:
+            with open(source, "rb") as handle:
+                raw = handle.read(1_000_001)
+            text = raw.decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            self.notify.emit("Fichier illisible", "error")
+            return
+        self._import_text = text
+        self.client.call("ImportSettings", GLib.Variant("(sb)", (text, False)),
+                         lambda r: self._set_preview({**r, "kind": "import", "name": Path(source).name}),
+                         self._report)
+
+    @Slot(str)
+    def copyText(self, text: str) -> None:
+        QGuiApplication.clipboard().setText(text)
+        self.notify.emit("Commande copiée", "info")
 
     def _report(self, error: CallError) -> None:
         self.notify.emit(error.message, "error")

@@ -18,7 +18,7 @@ from typing import Any
 
 from gi.repository import Gio, GLib
 
-from saturn import BUS_NAME, INTERFACE, OBJECT_PATH, __version__
+from saturn import BUS_NAME, INTERFACE, OBJECT_PATH, __version__, profiles
 from saturn.desktop import Environment
 from saturn.errors import SaturnError
 from saturn.manager import ModuleManager, ModuleState
@@ -75,6 +75,25 @@ INTROSPECTION_XML = f"""
       <arg name="params" type="a{{sv}}" direction="in"/>
       <arg name="result" type="a{{sv}}" direction="out"/>
     </method>
+    <!-- Profils de départ : id, name, description, modules (as). -->
+    <method name="ListPresets">
+      <arg name="presets" type="aa{{sv}}" direction="out"/>
+    </method>
+    <!-- apply=false : seulement ce qui changerait (enable, disable, settings, skipped, changes). -->
+    <method name="ApplyPreset">
+      <arg name="id" type="s" direction="in"/>
+      <arg name="apply" type="b" direction="in"/>
+      <arg name="summary" type="a{{sv}}" direction="out"/>
+    </method>
+    <!-- Fonctions actives et réglages modifiés, en JSON. -->
+    <method name="ExportSettings">
+      <arg name="json" type="s" direction="out"/>
+    </method>
+    <method name="ImportSettings">
+      <arg name="json" type="s" direction="in"/>
+      <arg name="apply" type="b" direction="in"/>
+      <arg name="summary" type="a{{sv}}" direction="out"/>
+    </method>
     <property name="Version" type="s" access="read"/>
     <signal name="ModuleStateChanged">
       <arg name="id" type="s"/>
@@ -129,6 +148,10 @@ class DBusService:
             "SetSetting": self._set_setting,
             "ResetSetting": self._reset_setting,
             "CallAction": self._call_action,
+            "ListPresets": lambda: ([vardict(p) for p in profiles.presets(self.manager)],),
+            "ApplyPreset": self._apply_preset,
+            "ExportSettings": lambda: (profiles.export_settings(self.manager),),
+            "ImportSettings": self._import_settings,
         }
 
     # -- cycle de vie --------------------------------------------------------------
@@ -242,6 +265,12 @@ class DBusService:
 
     def _reset_setting(self, module_id: str, key: str) -> None:
         self.manager.reset_setting(module_id, key)
+
+    async def _apply_preset(self, preset_id: str, apply: bool) -> tuple[Any, ...]:
+        return (vardict(await profiles.apply_preset(self.manager, preset_id, apply=apply)),)
+
+    async def _import_settings(self, text: str, apply: bool) -> tuple[Any, ...]:
+        return (vardict(await profiles.import_settings(self.manager, text, apply=apply)),)
 
     async def _call_action(
         self, module_id: str, action: str, params: dict[str, Any]

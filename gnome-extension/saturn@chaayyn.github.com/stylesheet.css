@@ -945,6 +945,22 @@
   color: #74757c;
 }
 
+/* -- quitter des applis ---------------------------------------------------------------- */
+
+.saturn-quit {
+  spacing: 8px;
+}
+
+.saturn-quit-list {
+  spacing: 2px;
+}
+
+.saturn-quit-row {
+  spacing: 12px;
+  min-height: 40px;
+  padding: 0 4px;
+}
+
 /* -- enregistrement d'écran ------------------------------------------------------------- */
 
 .saturn-recording {

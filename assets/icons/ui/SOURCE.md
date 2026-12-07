@@ -13,6 +13,7 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `battery` | `battery-medium` |
 | `bell-off` | `bell-off` |
 | `bell-ring` | `bell-ring` |
+| `bluetooth` | `bluetooth` |
 | `brush-cleaning` | `brush-cleaning` |
 | `calculator` | `calculator` |
 | `calendar` | `calendar-days` |

@@ -63,6 +63,13 @@ XML = """
       <arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/>
     </method>
   </interface>
+  <interface name="org.bluez.Adapter1">
+    <property name="Powered" type="b" access="readwrite"/>
+    <property name="Name" type="s" access="read"/>
+  </interface>
+  <interface name="org.freedesktop.DBus.ObjectManager">
+    <method name="GetManagedObjects"><arg type="a{oa{sa{sv}}}" direction="out"/></method>
+  </interface>
   <interface name="org.saturn.Test1">
     <method name="State"><arg type="s" direction="out"/></method>
     <method name="SetBattery">
@@ -80,6 +87,10 @@ state: dict[str, dict[str, object]] = {"gnome": {}, "screensaver": {}, "logind":
 PORTAL = sys.argv[sys.argv.index("--portal") + 1] if "--portal" in sys.argv else ""
 PICK = sys.argv[sys.argv.index("--pick") + 1] if "--pick" in sys.argv else ""
 battery = {"on_battery": False, "percentage": 80.0}
+#: --bluez on|off : un adaptateur Bluetooth factice, allumé ou éteint au départ.
+BLUEZ = sys.argv[sys.argv.index("--bluez") + 1] if "--bluez" in sys.argv else ""
+if BLUEZ:  # absent de State sinon : les tests qui comptent les inhibitions ne le voient pas
+    state["bluez"] = {"powered": BLUEZ == "on", "changes": []}
 counter = iter(range(1, 1_000_000))
 used_handles: set[str] = set()
 
@@ -166,6 +177,10 @@ def on_call(conn, _sender, path, interface, method, params, invocation) -> None:
             return GLib.SOURCE_REMOVE
 
         GLib.timeout_add(150, respond)  # l'utilisateur vise
+    elif interface == "org.freedesktop.DBus.ObjectManager" and method == "GetManagedObjects":
+        adapter = {"org.bluez.Adapter1": {"Powered": GLib.Variant("b", state["bluez"]["powered"]),
+                                          "Name": GLib.Variant("s", "Adaptateur de test")}}
+        invocation.return_value(GLib.Variant("(a{oa{sa{sv}}})", ({"/org/bluez/hci0": adapter},)))
     elif interface == "org.saturn.Test1" and method == "State":
         invocation.return_value(GLib.Variant("(s)", (json.dumps(state),)))
     elif interface == "org.saturn.Test1" and method == "Sleep":
@@ -191,7 +206,21 @@ def on_call(conn, _sender, path, interface, method, params, invocation) -> None:
         invocation.return_dbus_error("org.freedesktop.DBus.Error.UnknownMethod", method)
 
 
+def on_set(conn, _sender, path, interface, prop, value):
+    if interface == "org.bluez.Adapter1" and prop == "Powered":
+        state["bluez"]["powered"] = value.unpack()
+        state["bluez"]["changes"].append(value.unpack())
+        conn.emit_signal(None, path, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                         GLib.Variant("(sa{sv}as)", (interface, {"Powered": value}, [])))
+        return True
+    return False
+
+
 def on_get(_conn, _sender, _path, _interface, prop):
+    if prop == "Powered":
+        return GLib.Variant("b", state["bluez"]["powered"])
+    if prop == "Name":
+        return GLib.Variant("s", "Adaptateur de test")
     if prop == "Display":
         return GLib.Variant("(so)", ("2", "/org/freedesktop/login1/session/fake"))
     if prop == "OnBattery":
@@ -216,13 +245,17 @@ def main() -> None:
         objects.append(("/org/freedesktop/portal/desktop", "org.freedesktop.portal.Inhibit"))
     if PICK:
         objects.append(("/org/freedesktop/portal/desktop", "org.freedesktop.portal.Screenshot"))
+    if BLUEZ:
+        objects += [("/", "org.freedesktop.DBus.ObjectManager"), ("/org/bluez/hci0", "org.bluez.Adapter1")]
     for path, name in objects:
-        conn.register_object(path, iface(name), on_call, on_get, None)
+        conn.register_object(path, iface(name), on_call, on_get, on_set)
     names = ["org.freedesktop.ScreenSaver", "org.freedesktop.login1", "org.freedesktop.UPower"]
     if gnome:
         names.append("org.gnome.SessionManager")
     if PORTAL or PICK:
         names.append("org.freedesktop.portal.Desktop")
+    if BLUEZ:
+        names.append("org.bluez")
     for name in names:
         conn.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
                        "RequestName", GLib.Variant("(su)", (name, 4)), None, Gio.DBusCallFlags.NONE, -1, None)

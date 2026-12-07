@@ -37,8 +37,10 @@ class PowerWatcher:
     def __init__(
         self, on_lock: Callable[[], None], on_sleep: Callable[[], Awaitable[None]],
         spawn: Callable[[Any], None], log: logging.Logger,
+        on_resume: Callable[[], Awaitable[None]] | None = None, why: str = "Vider le presse-papiers",
     ) -> None:
         self._on_lock, self._on_sleep, self._spawn, self.log = on_lock, on_sleep, spawn, log
+        self._on_resume, self._why = on_resume, why
         self._subscriptions: list[tuple[Gio.DBusConnection, int]] = []
         self._system: Gio.DBusConnection | None = None
         self._fd = -1
@@ -84,7 +86,7 @@ class PowerWatcher:
         try:
             reply, fds = await dbus_async.call_with_fds(
                 self._system, LOGIN, "/org/freedesktop/login1", MANAGER, "Inhibit",
-                GLib.Variant("(ssss)", ("sleep", "Saturn", "Vider le presse-papiers", "delay")), "(h)",
+                GLib.Variant("(ssss)", ("sleep", "Saturn", self._why, "delay")), "(h)",
             )
         except GLib.Error as exc:
             self.log.info("La veille ne peut pas être retenue : %s", exc.message)
@@ -97,7 +99,14 @@ class PowerWatcher:
             self._fd = -1
 
     def _sleep_signal(self, params: GLib.Variant) -> None:
-        self._spawn(self._sleeping() if params.unpack()[0] else self._hold_sleep())
+        self._spawn(self._sleeping() if params.unpack()[0] else self._resumed())
+
+    async def _resumed(self) -> None:
+        try:
+            if self._on_resume is not None:
+                await self._on_resume()
+        finally:
+            await self._hold_sleep()
 
     async def _sleeping(self) -> None:
         try:

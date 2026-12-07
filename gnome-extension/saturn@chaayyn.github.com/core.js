@@ -29,6 +29,7 @@ const STATES = {
     media: ['status', 'changed'],
     audio: ['status', 'changed'],
     brightness: ['status', 'changed'],
+    displays: ['status', 'changed'],
     timer: ['status', 'changed'],
     calendar: ['upcoming', 'changed'],
     agents: ['status', 'changed'],

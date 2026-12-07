@@ -9,7 +9,7 @@ ColumnLayout {
     readonly property var module: Saturn.currentModule
     // Modules dont la page a un contenu à eux, au-dessus des réglages.
     readonly property var special: ({ island: "IslandEditor.qml", audio: "AudioSettings.qml", menubar: "MenubarPreview.qml", alerts: "AlertsSettings.qml", snippets: "SnippetsSettings.qml",
-        apps: "AppsSettings.qml", cleaner: "CleanerSettings.qml", ports: "PortsSettings.qml" })
+        apps: "AppsSettings.qml", cleaner: "CleanerSettings.qml", ports: "PortsSettings.qml", displays: "DisplaysSettings.qml" })
     // Une page peut montrer ses réglages en plusieurs volets.
     readonly property var shownKeys: extra.item && extra.item.shownKeys !== undefined ? extra.item.shownKeys : null
     readonly property bool isModule: !page.startsWith("app:")

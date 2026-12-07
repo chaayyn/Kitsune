@@ -14,6 +14,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {EXTENSION_FOLDER, LOADED_BUILD} from './build.js';
 import {CommandBar} from './commandbar.js';
+import {DimOverlays} from './displays.js';
 import {Core} from './core.js';
 import {CloseGuard, DockWatcher, QuitOnClose} from './dock.js';
 import {PinKeeper, ShelfEdge} from './shelf.js';
@@ -84,6 +85,7 @@ export default class SaturnExtension extends Extension {
         this._shelfEdge = new ShelfEdge(this._core);
         this._pins = new PinKeeper();
         this._recorder = new Recorder(this._core);
+        this._dim = new DimOverlays(this._core);
     }
 
     /** Depuis le menu ou l'îlot : ils se ferment d'abord, la fenêtre reprend le clavier. */
@@ -97,7 +99,7 @@ export default class SaturnExtension extends Extension {
     }
 
     disable() {
-        for (const part of ['_dock', '_guard', '_quitter', '_shelfEdge', '_pins', '_recorder']) {
+        for (const part of ['_dock', '_guard', '_quitter', '_shelfEdge', '_pins', '_recorder', '_dim']) {
             this[part]?.destroy();
             this[part] = null;
         }

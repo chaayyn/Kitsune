@@ -37,6 +37,33 @@ def find_device(target: str, sys: Path) -> Path | None:
     return min(found, key=lambda p: p.name, default=None)
 
 
+async def set_backlight(target: str, value: float, sys: Path = SYS) -> None:
+    """Par systemd-logind (sans droits root). ``target`` : display ou keyboard ; ``value`` de 0 à 1."""
+    device = find_device(target, sys)
+    if device is None:
+        raise ActionError("Rien à régler sur cet ordinateur")
+    maximum = _int(device / "max_brightness")
+    floor = MIN_DISPLAY if target == "display" else 0.0
+    level = round(max(floor, min(1.0, value)) * maximum)
+    if target == "display":
+        level = max(1, level)
+    try:
+        bus = await dbus_async.get_bus(Gio.BusType.SYSTEM)
+        await dbus_async.call(
+            bus, LOGIN, await session_path(bus), SESSION, "SetBrightness",
+            GLib.Variant("(ssu)", ("backlight" if target == "display" else "leds", device.name, level)),
+        )
+    except GLib.Error as exc:
+        Gio.DBusError.strip_remote_error(exc)
+        raise ActionError(exc.message) from exc
+
+
+def backlight_level(target: str, sys: Path = SYS) -> float:
+    """De 0 à 1, ou -1 si rien n'est réglable."""
+    device = find_device(target, sys)
+    return -1.0 if device is None else _int(device / "brightness") / _int(device / "max_brightness")
+
+
 class BrightnessModule(Module):
     sys: Path = SYS  # remplaçable dans les tests
 
@@ -44,9 +71,7 @@ class BrightnessModule(Module):
         self._lock = asyncio.Lock()
 
     def _level(self, target: str) -> float:
-        """De 0 à 1, ou -1 si rien n'est réglable."""
-        device = find_device(target, self.sys)
-        return -1.0 if device is None else _int(device / "brightness") / _int(device / "max_brightness")
+        return backlight_level(target, self.sys)
 
     @action()
     def status(self, _params: dict[str, Any]) -> dict[str, Any]:
@@ -61,22 +86,6 @@ class BrightnessModule(Module):
             raise ActionError("« target » : display ou keyboard")
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ActionError("« value » : nombre de 0 à 1")
-        device = find_device(target, self.sys)
-        if device is None:
-            raise ActionError("Rien à régler sur cet ordinateur")
-        maximum = _int(device / "max_brightness")
-        floor = MIN_DISPLAY if target == "display" else 0.0
-        level = round(max(floor, min(1.0, float(value))) * maximum)
-        if target == "display":
-            level = max(1, level)
         async with self._lock:
-            try:
-                bus = await dbus_async.get_bus(Gio.BusType.SYSTEM)
-                await dbus_async.call(
-                    bus, LOGIN, await session_path(bus), SESSION, "SetBrightness",
-                    GLib.Variant("(ssu)", ("backlight" if target == "display" else "leds", device.name, level)),
-                )
-            except GLib.Error as exc:
-                Gio.DBusError.strip_remote_error(exc)
-                raise ActionError(exc.message) from exc
+            await set_backlight(target, float(value), self.sys)
         return self.status({})

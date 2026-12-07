@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Icône et curseur. kind : "volume", "mic", "stream" (avec target), "display" ou "keyboard".
+// Icône et curseur. kind : "volume", "mic", "stream" (avec target), "display", "keyboard" ou "monitor" (avec target).
 RowLayout {
     id: level
 
@@ -11,12 +11,14 @@ RowLayout {
     readonly property bool sound: ["volume", "mic", "stream"].includes(kind)
     property int barHeight: 8
     property int iconSize: 16
-    readonly property string moduleId: sound ? "audio" : "brightness"
+    readonly property bool monitor: kind === "monitor"
+    readonly property string moduleId: sound ? "audio" : monitor ? "displays" : "brightness"
     readonly property var info: Saturn.state(moduleId, Saturn.statesRevision)
     readonly property var stream: kind === "stream" ? (info.streams || []).find(x => x.id === target) : null
+    readonly property var screen: monitor ? (info.monitors || []).find(x => x.id === target) : null
     readonly property bool muted: kind === "volume" ? info.muted === true : kind === "mic" ? info.mic_muted === true : stream ? stream.muted : false
-    readonly property real current: kind === "volume" ? (info.volume || 0) : kind === "mic" ? (info.mic_volume || 0) : kind === "stream" ? (stream ? stream.volume : 0) : (info[kind] || 0)
-    readonly property bool usable: info.available === true && (kind === "volume" || (kind === "mic" ? info.mic_volume >= 0 : kind === "stream" ? stream !== undefined && stream !== null : info[kind] >= 0))
+    readonly property real current: kind === "volume" ? (info.volume || 0) : kind === "mic" ? (info.mic_volume || 0) : kind === "stream" ? (stream ? stream.volume : 0) : monitor ? (screen ? Math.max(0, screen.level) : 0) : (info[kind] || 0)
+    readonly property bool usable: monitor ? !!screen && screen.method !== "none" : info.available === true && (kind === "volume" || (kind === "mic" ? info.mic_volume >= 0 : kind === "stream" ? stream !== undefined && stream !== null : info[kind] >= 0))
     readonly property var address: kind === "mic" ? ({ kind: "input" }) : kind === "stream" ? ({ kind: "stream", target: target }) : ({})
     property real dragged: -1
     readonly property real value: Math.max(0, Math.min(maximum, dragged >= 0 ? dragged : current))
@@ -33,7 +35,7 @@ RowLayout {
         id: throttle
         interval: 60
         onTriggered: if (level.dragged >= 0)
-            Saturn.act(level.moduleId, "set", level.sound ? Object.assign({ volume: level.dragged }, level.address) : { target: level.kind, value: level.dragged })
+            Saturn.act(level.moduleId, "set", level.sound ? Object.assign({ volume: level.dragged }, level.address) : level.monitor ? { id: level.target, value: level.dragged } : { target: level.kind, value: level.dragged })
     }
 
     Item {
@@ -45,7 +47,7 @@ RowLayout {
         Icon {
             anchors.centerIn: parent
             size: level.iconSize
-            name: level.kind === "mic" ? (level.muted ? "mic-off" : "mic") : level.sound ? (level.muted ? "volume-off" : "volume") : level.kind === "display" ? "sun" : "keyboard"
+            name: level.kind === "mic" ? (level.muted ? "mic-off" : "mic") : level.sound ? (level.muted ? "volume-off" : "volume") : level.kind === "display" ? "sun" : level.monitor ? "display" : "keyboard"
             tint: level.muted ? Theme.textMuted : Theme.text
         }
         HoverHandler { id: iconHover }
@@ -58,7 +60,7 @@ RowLayout {
         activeFocusOnTab: true
         opacity: level.muted ? 0.45 : 1
         Accessible.role: Accessible.Slider
-        Accessible.name: level.kind === "volume" ? "Volume" : level.kind === "display" ? "Luminosité" : "Éclairage du clavier"
+        Accessible.name: level.kind === "volume" ? "Volume" : level.kind === "display" ? "Luminosité" : level.monitor ? "Luminosité de " + (level.screen ? level.screen.name : "l'écran") : "Éclairage du clavier"
         Keys.onLeftPressed: { level.send(level.value - 0.05); release.restart() }
         Keys.onRightPressed: { level.send(level.value + 0.05); release.restart() }
         Timer { id: release; interval: 600; onTriggered: level.dragged = -1 }

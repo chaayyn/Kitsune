@@ -6,6 +6,7 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {DeviceChips, LevelSlider, MediaCard, MicLevel, Mixer} from './cards.js';
+import {MonitorLevels} from './displays.js';
 import {AgentsSection} from './agents.js';
 import {CalendarSection} from './calendar.js';
 import {SystemSection} from './system.js';
@@ -436,13 +437,17 @@ class DisplaySection {
     constructor(core) {
         this._core = core;
         this._levels = [new LevelSlider(core, 'display'), new LevelSlider(core, 'keyboard')];
+        this._monitors = new MonitorLevels(core);
         this._toggles = quickToggles(core, ['dark_theme', 'night_light']);
-        this.actor = column('saturn-card', ...this._levels.map(level => level.actor), this._toggles);
+        this.actor = column('saturn-card', ...this._levels.map(level => level.actor), this._monitors.actor, this._toggles);
         core.reload('brightness');
+        core.reload('displays');
     }
 
     update(id) {
         this._levels.forEach(level => level.update());
+        if (!id || id === 'displays')
+            this._monitors.update();
         if (!id || id === 'quick_actions')
             this._toggles.sync();
     }
@@ -451,8 +456,9 @@ class DisplaySection {
 /** Dans l'ordre des onglets. Une section s'ajoute ici (mélangeur, calendrier…). */
 export const SECTIONS = [
     {id: 'awake', icon: 'moon', title: 'Rester éveillé', modules: ['keep_awake'], Section: AwakeSection},
-    {id: 'display', icon: 'sun', title: 'Écran', modules: ['brightness'],
-        shown: core => ['display', 'keyboard'].some(kind => LevelSlider.available(core, kind)), Section: DisplaySection},
+    {id: 'display', icon: 'sun', title: 'Écran', modules: ['brightness', 'displays'],
+        shown: core => ['display', 'keyboard'].some(kind => LevelSlider.available(core, kind)) ||
+            MonitorLevels.externals(core).length > 0, Section: DisplaySection},
     {id: 'sound', icon: 'volume', title: 'Son', modules: ['audio', 'media'], Section: SoundSection},
     {id: 'system', icon: 'cpu', title: 'Système', modules: ['monitor', 'network', 'sensors'],
         Section: SystemSection},

@@ -99,6 +99,7 @@ STATES = {
     "media": ("status", "changed"),
     "audio": ("status", "changed"),
     "brightness": ("status", ""),
+    "displays": ("status", "changed"),
     "monitor": ("sample", ""),
     "timer": ("status", "changed"),
     "calendar": ("upcoming", "changed"),
@@ -129,6 +130,7 @@ ISLAND_KNOWS = {
 STATE_ACTIONS = {
     "audio": {"set", "select", "route", "prefer_mic", "next_output"},
     "brightness": {"set"},
+    "displays": {"set", "rename", "refresh"},
     "island": {"place", "remove", "reset"},
     "camera": {"start", "stop"},
     "snippets": {"save", "delete"},

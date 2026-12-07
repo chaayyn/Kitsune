@@ -12,7 +12,7 @@ import {COLORS, button, column, icon, label, row, slider} from './ui.js';
 const THROTTLE_MS = 60;
 
 /** Envoie la dernière valeur, au plus toutes les 60 ms. */
-function throttle(send) {
+export function throttle(send) {
     let id = 0, pending = null;
     const flush = () => {
         id = 0;

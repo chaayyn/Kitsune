@@ -1540,3 +1540,12 @@
   background-color: #3478f6;
 }
 
+
+/* Écrans externes : nom au-dessus de son curseur */
+.saturn-monitors { spacing: 8px; }
+.saturn-monitor { spacing: 2px; }
+.saturn-monitor-name {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.62);
+    padding-left: 2px;
+}

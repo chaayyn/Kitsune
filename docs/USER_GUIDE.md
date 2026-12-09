@@ -20,11 +20,12 @@ Back to the [README](../README.md) · Technical details: [modules](MODULES.md), 
 12. [Windows (GNOME)](#windows-gnome)
 13. [Radial menu (GNOME)](#radial-menu-gnome)
 14. [Displays](#displays)
-15. [Quick toggles, keep awake, cleaning mode, colour picker](#quick-toggles-keep-awake-cleaning-mode-colour-picker)
-16. [Apps, cleaner and ports](#apps-cleaner-and-ports)
-17. [Settings](#settings), [profiles and backup](#starter-profiles-and-backup)
-18. [Command line](#command-line)
-19. [Troubleshooting](#troubleshooting)
+15. [Keyboard and mouse](#keyboard-and-mouse)
+16. [Quick toggles, keep awake, cleaning mode, colour picker](#quick-toggles-keep-awake-cleaning-mode-colour-picker)
+17. [Apps, cleaner and ports](#apps-cleaner-and-ports)
+18. [Settings](#settings), [profiles and backup](#starter-profiles-and-backup)
+19. [Command line](#command-line)
+20. [Troubleshooting](#troubleshooting)
 
 ## Getting started
 
@@ -270,6 +271,35 @@ An item can be an app, a file or folder, a link (`http`, `https`, `mailto`), a k
 - the **built-in backlight** for a laptop screen;
 - **DDC/CI** for an external monitor that accepts it: the monitor's own backlight changes, as with its buttons. It needs `ddcutil` and access to the I²C bus (`sudo apt install ddcutil`, then add yourself to the `i2c` group and log in again). It can be turned off with **Utiliser DDC/CI**;
 - otherwise **software dimming**: on GNOME, a dark veil over that display (clicks go through it; it also appears in screenshots); on X11, a gamma change with `xrandr`. The panel's own light stays the same, so this saves no power. Software dimming never goes below 30 %, and it is removed when you turn the feature off or quit Saturn.
+
+## Keyboard and mouse
+
+<p>
+  <img src="screenshots/settings-mouse.png" width="420" alt="Mouse settings: natural scrolling, no acceleration, slow pointer">
+  <img src="screenshots/settings-keyboard.png" width="420" alt="Keyboard settings: 100 ms debounce, Caps Lock as Super, a lone Super press opens the command bar">
+</p>
+
+Both features are off by default, and once on, every setting starts at **Système** (leave the system's choice). Saturn writes down the original value before changing anything; it comes back when you pick **Système** again, turn the feature off or quit Saturn, and even at the next start after a crash. If you changed the same setting elsewhere in the meantime (GNOME Settings, Tweaks), your newer choice is kept.
+
+**Souris** (Mouse), category **Clavier et souris**:
+
+- **Sens du défilement**: natural or classic scrolling for the mouse; the touchpad keeps its own.
+- **Accélération du pointeur**: off (the pointer always travels the same distance for the same movement) or adaptive. **Vitesse du pointeur**: from very slow to very fast.
+- **Clic du milieu avec gauche + droit**: pressing both buttons together makes a middle click. **Coller la sélection au clic du milieu**: turns the Linux primary paste on or off (GNOME only).
+- **Défiler en maintenant un bouton**: hold a side button (or the middle button) and move the mouse to scroll; a short press stays a normal click.
+
+These go through GNOME's settings, or `swaymsg` / `hyprctl` on Sway and Hyprland (until the compositor reloads its configuration). On KDE and other desktops, use the desktop's own mouse settings.
+
+**Clavier** (Keyboard), GNOME only:
+
+- **Anti-rebond des touches**: a second press of the same key within 50 to 500 ms is ignored, for a keyboard that doubles letters. It is GNOME's bounce keys accessibility feature, so its icon shows in the top bar while it is on.
+- **Autre touche Super**: Caps Lock, Menu, right Ctrl or right Alt becomes an extra Super key, through a keyboard (xkb) option added next to yours. Right Alt is AltGr on many layouts: with it, characters such as @, # or € can no longer be typed. If one of your options already uses that key (for example Caps Lock as Escape), nothing is changed and the page says so; turn on **Remplacer une option clavier en conflit** to set yours aside while the feature is on.
+- **Appui seul sur Super**: what a lone Super press does: GNOME's overview (unchanged), the app grid, Saturn's command bar, the island, the radial menu, or nothing. It applies to every Super key, since GNOME does not say which one was pressed. If another extension also reacts to a lone Super press, Saturn leaves both alone and says so.
+
+What Saturn does not do, and why:
+
+- **Other actions for side buttons**, and a **filter for unwanted double clicks**: on Wayland, GNOME hands the click to the app even when an extension sees it first, so Saturn could only add an action, not replace one. That takes a system service with access to the input devices, such as `input-remapper`. Very fast button bounces are already filtered by libinput.
+- **Smooth, linear scrolling for the mouse wheel**: neither GNOME nor libinput offers it. Faking it would mean turning each wheel notch into a stream of touchpad-like events, which changes how apps read the wheel (zoom with Ctrl, lists, games) and adds delay. Some apps have their own setting (Firefox: **Use smooth scrolling**).
 
 ## Quick toggles, keep awake, cleaning mode, colour picker
 

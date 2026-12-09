@@ -36,6 +36,7 @@ class Category(StrEnum):
     SOUND = "sound"
     WINDOWS = "windows"
     ENERGY = "energy"
+    INPUT = "input"
     CAPTURE = "capture"
 
 

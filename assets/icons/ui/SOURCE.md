@@ -62,6 +62,7 @@ trait de 1,75 au lieu de 2, commandes de lecture pleines, fichiers sur une ligne
 | `mixer` | `audio-lines` |
 | `minus` | dessinée pour Saturn, même trait |
 | `moon` | `moon` |
+| `mouse` | `mouse` |
 | `music` | `music` |
 | `network` | `network` |
 | `next` | `fast-forward` |

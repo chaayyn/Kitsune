@@ -25,6 +25,7 @@ CATEGORIES: dict[str, str] = {
     "sound": "Son",
     "energy": "Énergie et écran",
     "windows": "Fenêtres",
+    "input": "Clavier et souris",
     "clipboard": "Fichiers",
     "capture": "Capture",
     "system": "Système",

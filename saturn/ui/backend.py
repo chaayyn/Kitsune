@@ -25,6 +25,7 @@ from PySide6.QtQuick import QQuickWindow
 
 from saturn import paths
 from saturn.ui import camera_view  # noqa: F401  (type QML)
+from saturn.ui import grabber
 from saturn.shell_extension import ShellWatch
 from saturn.ui.client import CallError, DaemonClient
 from saturn.ui.settings_nav import build_nav
@@ -219,6 +220,7 @@ class Backend(QObject):
         self._cleaning_was_running = False
         self._colors: list[str] = []
         self._picking_from_panel = False
+        self._grab: grabber.GrabSession | None = None
         self._picker_was_running = False
         self._quick: list[dict[str, Any]] = []
         self._quick_was_running = False
@@ -1048,6 +1050,49 @@ class Backend(QObject):
             QTimer.singleShot(250, lambda: QGuiApplication.clipboard().setText(text))
             self.notify.emit(f"{text} copié", "info")
 
+    # -- capture et pipette sous X11 (sans portail) -----------------------------------------
+
+    def _start_grab(self, mode: str, done: Any) -> bool:
+        if self._grab is not None:
+            return False
+        session = self._grab = grabber.GrabSession(mode, done)
+        # Le panneau ou le menu se ferme d'abord : ils ne doivent pas figurer sur l'image.
+        QTimer.singleShot(grabber.GRAB_DELAY_MS, session.begin)
+        return True
+
+    def _grab_for_capture(self, data: dict[str, Any]) -> None:
+        token = str(data.get("token", ""))
+        target = grabber.capture_target(str(data.get("path", "")))
+        mode = str(data.get("mode", "area"))
+        if target is None or mode not in {"area", "window", "screen"}:
+            log.warning("Demande de capture refusée : %s", data.get("path"))
+            return
+        reply = functools.partial(self.client.call_action, "capture", "taken")
+
+        def done(status: str, value: Any) -> None:
+            self._grab = None
+            if status == "ok":
+                try:
+                    grabber.write_png(target, value)
+                except OSError as exc:
+                    status, value = "error", f"Image non enregistrée : {exc}"
+            reply({"token": token, "status": status, **({"message": str(value)} if status == "error" else {})})
+
+        if self._start_grab(mode, done):
+            self.client.call_action("capture", "ack", {"token": token})
+
+    def _grab_for_pick(self, data: dict[str, Any]) -> None:
+        token = str(data.get("token", ""))
+
+        def done(status: str, value: Any) -> None:
+            self._grab = None
+            answer: dict[str, Any] = {"token": token, "status": status}
+            answer["hex" if status == "ok" else "message"] = str(value or "")
+            self.client.call_action("color_picker", "chosen", answer)
+
+        if self._start_grab("pick", done):
+            self.client.call_action("color_picker", "ack", {"token": token})
+
     def _load_colors(self) -> None:
         if not self.pickerAvailable:
             if self._colors:
@@ -1240,6 +1285,10 @@ class Backend(QObject):
                 self._load_note(self._current_note)
         elif module_id == "quick_actions" and event == "changed":
             self.refreshQuick()
+        elif module_id == "capture" and event == "capture-request" and data.get("by") == "ui":
+            self._grab_for_capture(data)
+        elif module_id == "color_picker" and event == "pick-request" and data.get("by") == "ui":
+            self._grab_for_pick(data)
         elif module_id == "color_picker" and event == "picked":
             self._on_picked(data)
         elif module_id == "color_picker" and event == "history-changed":

@@ -185,7 +185,7 @@ Works with PipeWire (`wpctl`, `pw-dump`) or PulseAudio (`pactl`).
 
 ## Capture, recording and media
 
-- **Capture**: `Super+Shift+S` for an area, or window and full screen from the tools. Captures are copied and saved (folder in settings).
+- **Capture**: `Super+Shift+S` for an area, or window and full screen from the tools. Captures are copied and saved (folder in settings). On X11, the screen freezes under a dark veil: drag an area (Enter takes the whole screen), or click a window; Escape or a right click cancels.
 - **Copy text from the screen**: `Super+Shift+T`, then draw an area. Recognition runs on your computer with Tesseract (`tesseract-ocr` plus a language pack); the text is copied and shown in a notification.
 - **Mirror**: a camera preview in the island before a call. Capture runs in a separate process that stops when the page closes.
 
@@ -308,7 +308,7 @@ What Saturn does not do, and why:
 
   <img src="screenshots/settings-keep-awake.png" width="560" alt="Keep awake settings">
 - **Cleaning mode** (`Mode nettoyage`): a black veil that blocks the keyboard (and optionally the mouse) while you wipe the screen and keys. Hold the button for 1.5 s or wait for the timer to exit.
-- **Colour picker**: `Super+Shift+C`, then click anywhere. The colour is copied as HEX, RGB or HSL and added to a swatch history.
+- **Colour picker**: `Super+Shift+C`, then click anywhere (on X11, a magnifier shows the pixels and the colour under the pointer). The colour is copied as HEX, RGB or HSL and added to a swatch history.
 
 ## Apps, cleaner and ports
 

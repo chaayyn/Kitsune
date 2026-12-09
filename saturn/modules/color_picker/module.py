@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import uuid
 from typing import Any
 
 from saturn.errors import ActionError
@@ -15,8 +16,12 @@ from saturn.modules.color_picker.colors import (
 from saturn.modules.color_picker.copier import copy_text
 from saturn.modules.color_picker.pickers import PickCancelled, PickUnavailable, pick_color
 from saturn.modules.color_picker.store import ColorStore
+from saturn.ui_link import ui_present
 
 FORMATS = ("hex", "rgb", "hsl")
+#: L'interface accuse réception aussitôt ; on peut ensuite viser longtemps.
+ACK_TIMEOUT = 1.5
+PICK_TIMEOUT = 180.0
 
 
 def _hex_param(params: dict[str, Any]) -> str:
@@ -42,6 +47,9 @@ class ColorPickerModule(Module):
     async def start(self) -> None:
         self.store = ColorStore(self.ctx.database().connection)
         self._task: asyncio.Task[None] | None = None
+        self._token = ""
+        self._ack = asyncio.Event()
+        self._answer: asyncio.Future[dict[str, Any]] | None = None
 
     async def stop(self) -> None:
         if self._task is not None:
@@ -94,9 +102,48 @@ class ColorPickerModule(Module):
 
     # -- prélèvement ----------------------------------------------------------------------
 
+    @action()
+    def ack(self, params: dict[str, Any]) -> dict[str, Any]:
+        """L'interface Qt (X11) a pris la demande en charge."""
+        if params.get("token") == self._token:
+            self._ack.set()
+        return {}
+
+    @action()
+    def chosen(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Réponse de l'interface Qt : ``status`` ok (avec ``hex``), cancelled ou error."""
+        if params.get("token") == self._token and self._answer is not None and not self._answer.done():
+            self._answer.set_result(dict(params))
+        return {}
+
+    async def _pick_with_ui(self, unavailable: PickUnavailable):
+        """Sous X11, l'interface fige l'écran et laisse viser un point, loupe à l'appui."""
+        self._token = uuid.uuid4().hex
+        self._ack.clear()
+        self._answer = asyncio.get_running_loop().create_future()
+        self.ctx.emit("pick-request", {"token": self._token, "by": "ui"})
+        try:
+            await asyncio.wait_for(self._ack.wait(), ACK_TIMEOUT)
+        except TimeoutError:
+            raise unavailable from None
+        try:
+            answer = await asyncio.wait_for(self._answer, PICK_TIMEOUT)
+        except TimeoutError:
+            raise PickCancelled from None
+        if answer.get("status") == "cancelled":
+            raise PickCancelled
+        if answer.get("status") != "ok":
+            raise RuntimeError(str(answer.get("message") or "Prélèvement impossible"))
+        return parse_hex(str(answer.get("hex", "")))
+
     async def _pick(self) -> None:
         try:
-            rgb = await self.picker(self.ctx.log)
+            try:
+                rgb = await self.picker(self.ctx.log)
+            except PickUnavailable as exc:
+                if not (self.ctx.env.is_x11 and await ui_present()):
+                    raise
+                rgb = await self._pick_with_ui(exc)
         except PickCancelled:
             self.ctx.emit("picked", {"status": "cancelled"})
             return

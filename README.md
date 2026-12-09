@@ -90,7 +90,7 @@ Optional, per feature:
 | `python3-dateutil` | Repeating calendar events |
 | `wl-clipboard` | Clipboard on KDE, Hyprland, Sway |
 | `libxcb-cursor0` | Qt on X11 sessions |
-| `hyprpicker`, `grim` + `slurp`, `xcolor` | Colour picker outside GNOME and KDE |
+| `hyprpicker`, `grim` + `slurp` | Colour picker on Wayland outside GNOME and KDE (on X11 Saturn needs nothing) |
 | `ddcutil` (and membership of the `i2c` group) | Hardware brightness of external monitors |
 
 Saturn tells you in its settings when a feature is missing something, and never installs packages by itself.
@@ -125,7 +125,7 @@ Defaults on GNOME, changeable in the extension's GSettings schema. Other desktop
 |---|---|
 | **GNOME 50 and 51, Wayland** | Developed and tested here, on a real session (50) and in an isolated nested GNOME Shell (50 and 51). The menu, the island and the window tools live in a GNOME Shell extension. |
 | **KDE Plasma, Hyprland, Sway, other Wayland** | Supported by the code (tray icon, Qt island, portals, `wl-clipboard`, layer-shell when available) and covered by automated tests with fake services, but **not yet tried on a real session**. Window tools are GNOME only. |
-| **X11** | Same as above: code paths exist and are unit tested, not tried on a real session. |
+| **X11** | Tried on Xfce 4 (X11) in an isolated session, not yet on a real one: tray icon, island, command bar, clipboard history, cleaning mode, timer notifications, capture and colour picker work. Without a compositor, the transparent windows (island, command bar) show a black box around them. The menu bar, radial menu and window tools are GNOME only. |
 
 Reports from other desktops are very welcome.
 

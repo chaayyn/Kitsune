@@ -341,7 +341,7 @@ export class Core extends Signals.EventEmitter {
         } else if (id === 'audio' && event === 'selected') {
             Main.osdWindowManager.showOne(Main.layoutManager.primaryIndex,
                 gicon(data.kind === 'input' ? 'mic' : 'speaker', '#ffffff'), data.label, null);
-        } else if (id === 'capture' && event === 'capture-request') {
+        } else if (id === 'capture' && event === 'capture-request' && data.by !== 'ui') {
             this._capturer?.run(data).catch(error => logError(error, 'Saturn : capture'));
         } else if (id === 'capture' && event === 'captured' && data.status === 'error') {
             Main.notifyError('Saturn', data.message);

@@ -195,3 +195,38 @@ def test_extension_answers_and_old_extension_falls_back(setup, env, tmp_path: Pa
     events = scenario(gnome, body)
     assert [e["status"] for e in events] == ["ok", "cancelled", "error", "error", "cancelled"]
     assert not list((tmp_path / "run/saturn").glob("*.png"))
+
+
+def test_x11_capture_goes_through_the_qt_interface(setup, env, tmp_path: Path, monkeypatch) -> None:
+    """Sous X11 sans portail de capture, l'interface Qt fige l'écran et dépose l'image."""
+    x11 = dataclasses.replace(env, family=capture.Family.OTHER, session=SessionType.X11)
+    asked: list[dict[str, Any]] = []
+    portal: list[int] = []
+
+    async def present():
+        return True
+
+    async def by_portal(self):
+        portal.append(1)
+        raise capture.CaptureCancelled
+
+    monkeypatch.setattr(capture, "ui_present", present)
+    monkeypatch.setattr(capture.CaptureModule, "_portal", by_portal)
+    monkeypatch.setattr(capture, "ACK_TIMEOUT", 0.2)
+
+    async def body(manager, call, idle):
+        manager.set_setting("capture", "folder", str(tmp_path / "images"))
+        manager.event_listeners.append(lambda mid, ev, d: ev == "capture-request" and asked.append(dict(d)))
+        await call("window")
+        await asyncio.sleep(0.05)
+        request = asked[-1]
+        assert request["by"] == "ui" and request["mode"] == "window" and request["copy"] is False
+        await call("ack", token=request["token"])
+        Path(request["path"]).write_bytes(PNG)
+        await call("taken", token=request["token"], status="ok")
+        await idle()
+        assert not portal
+
+    events = scenario(x11, body)
+    assert [e["status"] for e in events] == ["ok"]
+    assert len(list((tmp_path / "images").glob("*.png"))) == 1

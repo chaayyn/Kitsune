@@ -244,3 +244,53 @@ def test_pick_works_while_the_portal_holds_an_inhibition(bus, monkeypatch: pytes
     finally:
         assert stop_process(daemon) == 0, daemon.stderr.read()
         stop_process(fakes)
+
+
+def test_x11_pick_falls_back_to_the_qt_interface(colors, run, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ni portail ni outil installé sous X11 : l'interface Qt laisse viser, sinon l'avertissement reste."""
+    import dataclasses
+
+    from saturn.desktop import Family, SessionType
+
+    manager, results, copied = colors
+    manager.env = dataclasses.replace(manager.env, family=Family.OTHER, session=SessionType.X11)
+    async def ui_present():
+        return True
+
+    monkeypatch.setattr(picker_module, "ui_present", ui_present)
+    monkeypatch.setattr(picker_module, "ACK_TIMEOUT", 0.2)
+    asked: list[dict] = []
+    picked: list[dict] = []
+    manager.event_listeners.append(lambda mid, ev, d: mid == "color_picker" and (
+        asked.append(dict(d)) if ev == "pick-request" else picked.append(dict(d)) if ev == "picked" else None))
+
+    async def scenario() -> None:
+        await manager.start()
+        call = manager.call_action
+        results.append(pickers.PickUnavailable("Aucune pipette ici"))
+        await call("color_picker", "pick", {})
+        await asyncio.sleep(0.05)
+        token = asked[-1]["token"]
+        await call("color_picker", "ack", {"token": token})
+        await call("color_picker", "chosen", {"token": "autre", "status": "ok", "hex": "#000000"})
+        await call("color_picker", "chosen", {"token": token, "status": "ok", "hex": "#e8b44a"})
+        await asyncio.sleep(0.05)
+        assert picked[-1]["status"] == "ok" and copied == ["#E8B44A"]
+
+        results.append(pickers.PickUnavailable("Aucune pipette ici"))
+        await call("color_picker", "pick", {})
+        await asyncio.sleep(0.05)
+        await call("color_picker", "ack", {"token": asked[-1]["token"]})
+        await call("color_picker", "chosen", {"token": asked[-1]["token"], "status": "cancelled"})
+        await asyncio.sleep(0.05)
+        assert picked[-1]["status"] == "cancelled"
+
+        # Interface qui ne répond pas : on retombe sur l'avertissement.
+        results.append(pickers.PickUnavailable("Aucune pipette ici"))
+        await call("color_picker", "pick", {})
+        await asyncio.sleep(0.4)
+        assert picked[-1]["status"] == "error"
+        assert manager.state("color_picker").notice == "Aucune pipette ici"
+        await manager.stop()
+
+    run(scenario())

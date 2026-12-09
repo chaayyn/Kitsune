@@ -36,3 +36,14 @@ async def open_window(name: str, argument: str = "") -> bool:
     except OSError as exc:
         log.warning("Interface introuvable : %s", exc)
         return False
+
+
+async def ui_present() -> bool:
+    """L'interface Qt tourne-t-elle ? (Sous X11, elle sait capturer l'écran et prélever une couleur.)"""
+    try:
+        bus = await dbus_async.get_bus(Gio.BusType.SESSION)
+        reply = await dbus_async.call(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                                      "NameHasOwner", GLib.Variant("(s)", (UI_BUS_NAME,)), "(b)")
+    except GLib.Error:
+        return False
+    return bool(reply.unpack()[0])

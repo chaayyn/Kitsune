@@ -15,7 +15,7 @@ from saturn import dbus_async, paths
 from saturn.desktop import Family
 from saturn.errors import ActionError
 from saturn.module import Module, action
-from saturn.ui_link import open_window
+from saturn.ui_link import open_window, ui_present
 from saturn.modules.capture import ocr
 from saturn.modules.clipboard.backends import SHELL_BUS_NAME, _feed
 from saturn.modules.color_picker.copier import copy_text
@@ -34,7 +34,7 @@ class CaptureCancelled(Exception):
 
 
 class CaptureModule(Module):
-    """L'image est prise par l'extension GNOME, ou par le portail du bureau."""
+    """L'image est prise par l'extension GNOME, par l'interface Qt sous X11, ou par le portail du bureau."""
 
     async def start(self) -> None:
         self._task: asyncio.Task[None] | None = None
@@ -152,18 +152,24 @@ class CaptureModule(Module):
         env = self.ctx.env
         paths.ensure_dir(self._folder)
         if env.is_wayland and env.family is Family.GNOME and await self._shell_present():
+            by = "shell"
+        elif env.is_x11 and await ui_present():
+            by = "ui"  # X11 laisse toute appli lire l'écran : pas besoin de portail
+        else:
+            by = ""
+        if by:
             target = self._folder / f"capture-{uuid.uuid4().hex}.png"
             self._token = uuid.uuid4().hex
             self._ack.clear()
             self._answer = asyncio.get_running_loop().create_future()
             self.ctx.emit("capture-request", {
-                "mode": mode, "path": str(target), "token": self._token,
-                "copy": mode != "text" and bool(self.ctx.setting("copy")),
+                "mode": mode, "path": str(target), "token": self._token, "by": by,
+                "copy": by == "shell" and mode != "text" and bool(self.ctx.setting("copy")),
             })
             try:
                 await asyncio.wait_for(self._ack.wait(), ACK_TIMEOUT)
             except TimeoutError:
-                self.ctx.log.info("Extension trop ancienne pour capturer : passage par le portail")
+                self.ctx.log.info("Pas de réponse pour capturer (%s) : passage par le portail", by)
             else:
                 try:
                     return await self._from_shell(target)

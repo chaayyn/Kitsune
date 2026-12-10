@@ -76,8 +76,8 @@ class ShellBackend(ClipboardBackend):
             Gio.BusNameWatcherFlags.NONE,
             lambda *_: self.ctx.set_notice(""),
             lambda *_: self.ctx.set_notice(
-                "L'extension GNOME de Saturn est nécessaire pour suivre le presse-papiers "
-                "(scripts/install.sh, puis reconnexion)."
+                "L'extension GNOME de Saturn est nécessaire pour suivre le presse-papiers : "
+                "activez « Saturn » dans l'application Extensions."
             ),
         )
 

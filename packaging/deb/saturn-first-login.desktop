@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Saturn (first login)
+Comment=Turns Saturn on once for a newly created account
+Exec=/usr/libexec/saturn/first-login
+NoDisplay=true
+Terminal=false
+X-GNOME-Autostart-Phase=Applications

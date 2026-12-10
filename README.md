@@ -19,7 +19,8 @@
   <a href="#keyboard-shortcuts">Shortcuts</a> ·
   <a href="#desktop-support">Desktop support</a> ·
   <a href="docs/MODULES.md">Modules</a> ·
-  <a href="docs/ARCHITECTURE.md">Architecture</a>
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="docs/PACKAGING.md">Packaging</a>
 </p>
 
 <p align="center">
@@ -69,6 +70,8 @@ cd saturn
 The script installs for the current user, without `sudo`: the `saturnd` and `saturn` launchers in `~/.local/bin` (pointing to this checkout), D-Bus activation for the daemon, the Space Grotesk font, the GNOME Shell extension, and a Saturn entry in the application list. On GNOME, log out and back in once so the shell loads the extension. Outside GNOME, Saturn starts with the session through an XDG autostart entry (`--no-autostart` skips it); Sway and Hyprland need `exec saturn --background` in their configuration.
 
 To remove it: `./scripts/uninstall.sh`.
+
+For every user of a machine, or for a distribution, build the Debian package with `scripts/build-deb.sh`: launchers in `/usr/bin`, the extension in `/usr/share/gnome-shell/extensions`, declared dependencies, and an optional package that turns Saturn on for new accounts. See [packaging](docs/PACKAGING.md).
 
 ### Requirements
 

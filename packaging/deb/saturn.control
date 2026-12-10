@@ -1,0 +1,24 @@
+Package: saturn
+Version: @VERSION@
+Architecture: all
+Maintainer: chaayyn <243658593+chaayyn@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: python3 (>= 3.12), python3-gi, gir1.2-glib-2.0, dbus-user-session | default-dbus-session-bus | dbus-session-bus, python3-pil, python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtwidgets, python3-pyside6.qtqml, python3-pyside6.qtquick, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript, fonts-jetbrains-mono
+Recommends: wireplumber | pulseaudio-utils, pipewire-bin, gir1.2-gtk-3.0, gir1.2-gdkpixbuf-2.0, iproute2, python3-dateutil, libxcb-cursor0
+Suggests: tesseract-ocr, gir1.2-gstreamer-1.0, gstreamer1.0-plugins-good, wl-clipboard, xclip, xdotool, ddcutil, grim, slurp, hyprpicker
+Enhances: gnome-shell
+Section: utils
+Priority: optional
+Homepage: https://github.com/chaayyn/Saturn
+Description: modular, local-first toolbox for the Linux desktop
+ Saturn adds a clipboard history, an island with media controls and quick
+ tools, a per-app volume mixer, a command bar, a scratchpad, screen capture
+ and recording, window layouts and more. Each feature can be turned off.
+ .
+ A small daemon (saturnd) does the work and starts on demand over D-Bus; a
+ Qt/QML interface shows the settings and windows. On GNOME 50 and 51 a Shell
+ extension (installed here, off until you enable it) adds the top bar menu,
+ the island and the keyboard shortcuts. Other desktops start Saturn with the
+ session and get a tray icon.
+ .
+ Nothing is sent over the network unless you allow it in the settings.

@@ -1,0 +1,3 @@
+This file was copied from /etc/skel when the account was created (package
+saturn-default-on). At the first login Saturn turns itself on for this
+account, then removes this file. Delete it now to keep Saturn off.

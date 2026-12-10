@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+# Remove what postinst compiled (not tracked by dpkg).
+find "${DPKG_ROOT:-}/usr/share/saturn" -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
+exit 0

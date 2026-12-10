@@ -1,0 +1,18 @@
+Package: saturn-default-on
+Version: @VERSION@
+Architecture: all
+Maintainer: chaayyn <243658593+chaayyn@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: saturn (= @VERSION@)
+Section: utils
+Priority: optional
+Homepage: https://github.com/chaayyn/Saturn
+Description: turn Saturn on for new user accounts
+ For distributions and shared machines: every account created after this
+ package is installed gets Saturn on at its first login, including the GNOME
+ Shell extension. Existing accounts are left exactly as they are.
+ .
+ It drops a marker in /etc/skel; at the first login of a new account, a
+ one-shot autostart entry adds the extension to that account's enabled
+ extensions and removes the marker. Removing this package stops it for
+ accounts created later; accounts already set up keep their choice.

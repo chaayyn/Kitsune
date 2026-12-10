@@ -5,8 +5,12 @@ set -euo pipefail
 
 UUID="saturn@chaayyn.github.com"
 DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
+SYSTEM_SHARE="${SATURN_SYSTEM_SHARE:-/usr/share}"  # où le paquet saturn s'installe
+# Le paquet système fournit la même extension (même identifiant) : la désactiver le couperait aussi.
+PACKAGED=""
+[[ -d "${SYSTEM_SHARE}/saturn" ]] && PACKAGED=1
 
-if command -v gnome-extensions >/dev/null; then
+if [[ -z "${PACKAGED}" ]] && command -v gnome-extensions >/dev/null; then
     gnome-extensions disable "${UUID}" 2>/dev/null || true
 fi
 rm -f "${DATA_HOME}/gnome-shell/extensions/${UUID}"
@@ -22,4 +26,9 @@ for name in saturnd saturn; do
         rm -f "${HOME}/.local/bin/${name}"
     fi
 done
-echo "Saturn est désinstallé (réglages conservés dans ~/.config/saturn)."
+if [[ -n "${PACKAGED}" ]]; then
+    echo "L'installation de développement est retirée (réglages conservés dans ~/.config/saturn)."
+    echo "Le paquet système saturn reste installé : il prend le relais à la prochaine connexion."
+else
+    echo "Saturn est désinstallé (réglages conservés dans ~/.config/saturn)."
+fi

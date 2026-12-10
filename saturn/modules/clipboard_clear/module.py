@@ -40,7 +40,8 @@ class _Shell(backends.ClipboardBackend):
 
     name = "gnome-shell"
 
-    MISSING = "L'extension GNOME de Saturn est nécessaire (scripts/install.sh, puis reconnexion)."
+    MISSING = ("L'extension GNOME de Saturn est nécessaire : "
+               "activez « Saturn » dans l'application Extensions.")
     OUTDATED = "Extension GNOME trop ancienne : déconnectez-vous puis reconnectez-vous."
 
     async def start(self) -> None:

@@ -8,6 +8,10 @@
 #  - extension GNOME Shell (lien symbolique) et police Space Grotesk
 #
 # Relancer le script est sans danger. Désinstaller : scripts/uninstall.sh
+#
+# Pour le développement. Pour tous les utilisateurs d'une machine, construire plutôt le
+# paquet Debian (scripts/build-deb.sh). Si ce paquet est aussi installé, cette installation
+# passe devant lui pour ce compte : le script le signale à la fin.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -18,6 +22,7 @@ DBUS_DIR="${DATA_HOME}/dbus-1/services"
 EXT_DIR="${DATA_HOME}/gnome-shell/extensions"
 FONT_DIR="${DATA_HOME}/fonts"
 PYTHON="$(command -v python3)"
+SYSTEM_SHARE="${SATURN_SYSTEM_SHARE:-/usr/share}"  # où le paquet saturn s'installe
 
 step() { printf '\033[1;33m→\033[0m %s\n' "$*"; }
 
@@ -96,3 +101,23 @@ fi
 
 echo
 echo "Saturn est installé. Le démon démarre tout seul à la première demande."
+
+if [[ -d "${SYSTEM_SHARE}/saturn" ]]; then
+    echo
+    step "Le paquet système saturn est aussi installé sur cette machine"
+    echo "  Pour ce compte, cette installation de développement passe devant lui : services D-Bus,"
+    echo "  extension GNOME, entrée d'application et démarrage du dossier personnel sont prioritaires."
+    echo "  Le démon et l'extension viennent donc de ce dépôt ; les autres comptes gardent le paquet."
+    first=""
+    IFS=: read -ra entries <<< "${PATH}"
+    for entry in "${entries[@]}"; do
+        [[ "${entry}" == "${BIN_DIR}" || "${entry}" == /usr/bin ]] && { first="${entry}"; break; }
+    done
+    case "${first}" in
+        "${BIN_DIR}") ;;
+        *) echo "  Attention : ${BIN_DIR} ne vient pas avant /usr/bin dans le PATH : « saturn » tapé dans"
+           echo "  un terminal lance la version du paquet, alors que D-Bus lance celle du dépôt." ;;
+    esac
+    echo "  Si le démon du paquet tourne déjà, déconnectez-vous puis reconnectez-vous."
+    echo "  Revenir au paquet : scripts/uninstall.sh (réglages et données sont communs aux deux)."
+fi

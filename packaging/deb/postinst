@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+# Byte-compile Saturn's Python modules; prerm removes the result.
+if [ "$1" = configure ] && command -v python3 >/dev/null; then
+    python3 -m compileall -q "${DPKG_ROOT:-}/usr/share/saturn/saturn" >/dev/null 2>&1 || true
+fi
+exit 0

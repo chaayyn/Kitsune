@@ -70,7 +70,7 @@ def test_secrets_are_detected(text, mimes, reason) -> None:
 
 
 @pytest.mark.parametrize(
-    "text", ["Bonjour", "https://github.com/chaayyn/Kitsune", "sk-court", "-----BEGIN PUBLIC KEY-----"]
+    "text", ["Bonjour", "https://github.com/chaayyn/Saturn", "sk-court", "-----BEGIN PUBLIC KEY-----"]
 )
 def test_ordinary_text_is_not_a_secret(text) -> None:
     assert secret_reason(text, ["text/plain"]) is None

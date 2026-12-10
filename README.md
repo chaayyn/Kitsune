@@ -61,7 +61,7 @@ The [user guide](docs/USER_GUIDE.md) walks through every screen. The [module ref
 ## Install
 
 ```bash
-git clone https://github.com/chaayyn/Kitsune.git saturn
+git clone https://github.com/chaayyn/Saturn.git saturn
 cd saturn
 ./scripts/install.sh
 ```

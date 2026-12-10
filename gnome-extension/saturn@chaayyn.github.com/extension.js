@@ -17,6 +17,7 @@ import {CommandBar} from './commandbar.js';
 import {DimOverlays} from './displays.js';
 import {RadialMenu} from './radial.js';
 import {SuperTap} from './keyboard.js';
+import {ShortcutSync} from './shortcuts.js';
 import {Core} from './core.js';
 import {CloseGuard, DockWatcher, QuitOnClose} from './dock.js';
 import {PinKeeper, ShelfEdge} from './shelf.js';
@@ -32,6 +33,7 @@ const WINDOW_KEYS = ['left', 'right', 'maximize', 'center', 'top-left', 'top-rig
 const SHELL_BUS_NAME = 'org.saturn.Shell';
 const SHELL_XML = `<node><interface name="org.saturn.Shell1">
   <method name="OpenIsland"><arg type="s" name="page" direction="in"/></method>
+  <method name="SuspendShortcuts"><arg type="b" name="suspend" direction="in"/></method>
   <property name="BuildId" type="s" access="read"/>
   <property name="Folder" type="s" access="read"/>
 </interface></node>`;
@@ -51,6 +53,7 @@ export default class SaturnExtension extends Extension {
         // Pour l'interface Qt : elle ne peut pas ouvrir l'îlot du Shell elle-même.
         this._exported = Gio.DBusExportedObject.wrapJSObject(SHELL_XML, {
             OpenIsland: page => this._island.openAt(page),
+            SuspendShortcuts: on => this._shortcuts?.suspend(on),
             BuildId: LOADED_BUILD,
             Folder: EXTENSION_FOLDER,
         });
@@ -68,6 +71,11 @@ export default class SaturnExtension extends Extension {
             'island': () => this._island.toggle(),
             'capture-area': () => this._core.call('capture', 'area'),
             'capture-text': () => this._core.call('capture', 'text'),
+            'capture-window': () => this._core.call('capture', 'window'),
+            'capture-screen': () => this._core.call('capture', 'screen'),
+            'record-area': () => this._core.call('recorder', 'area'),
+            'keep-awake': () => this._core.call('keep_awake', 'toggle'),
+            'cleaning': () => this._core.startCleaning(),
             'window-switcher': () => this._switcher.toggle(),
             'window-restore': () => this._placer.restore(),
             'window-next-monitor': () => this._placer.nextMonitor(),
@@ -79,10 +87,9 @@ export default class SaturnExtension extends Extension {
             'record-screen': () => this._core.call('recorder', 'toggle'),
             'radial': () => this._radial.toggle(),
         };
-        for (const [key, run] of Object.entries(this._keys)) {
-            Main.wm.addKeybinding(key, this._settings, Meta.KeyBindingFlags.NONE,
-                Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, run);
-        }
+        Object.keys(this._keys).forEach(key => this._bindKey(key));
+        this._shortcuts = new ShortcutSync(this._core, this._settings,
+            key => this._bindKey(key), key => Main.wm.removeKeybinding(key));
         this._dock = new DockWatcher(this._core, this._placer);
         this._guard = new CloseGuard(this._core, this._settings);
         this._quitter = new QuitOnClose(this._core);
@@ -99,6 +106,11 @@ export default class SaturnExtension extends Extension {
         });
     }
 
+    _bindKey(key) {
+        Main.wm.addKeybinding(key, this._settings, Meta.KeyBindingFlags.NONE,
+            Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, this._keys[key]);
+    }
+
     /** Depuis le menu ou l'îlot : ils se ferment d'abord, la fenêtre reprend le clavier. */
     _placeWindow(id) {
         const window = targetWindow();
@@ -110,7 +122,7 @@ export default class SaturnExtension extends Extension {
     }
 
     disable() {
-        for (const part of ['_superTap', '_dock', '_guard', '_quitter', '_shelfEdge', '_pins', '_recorder', '_dim']) {
+        for (const part of ['_shortcuts', '_superTap', '_dock', '_guard', '_quitter', '_shelfEdge', '_pins', '_recorder', '_dim']) {
             this[part]?.destroy();
             this[part] = null;
         }

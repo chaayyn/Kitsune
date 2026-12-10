@@ -20,6 +20,7 @@ saturn (PySide6 + QML interface, no business logic)
 
 gnome-extension/saturn@chaayyn.github.com (GNOME Shell 50+, GJS)
 ├── extension.js    shortcuts, org.saturn.Shell name
+├── shortcuts.js    copies the shortcuts chosen in Saturn's settings to the extension's GSettings keys
 ├── core.js         module state, events, actions: everything else only reads it
 ├── menu.js         top bar menu: tabs, one section at a time
 ├── sections.js     menu sections
@@ -80,6 +81,8 @@ A module is a sub-package of `saturn/modules/`:
 - The implementation (for example `module.py`) subclasses `saturn.module.Module`. It is imported only when the module starts: `start()` and `stop()` for resources, `on_setting_changed()`, and methods marked `@action()` that D-Bus can call.
 
 The context `self.ctx` gives the settings, the detected environment (`ctx.env`), a lazy SQLite database (`ctx.database()`), `ctx.emit()` to push events, `ctx.set_notice()` to show a warning under the module, and `ctx.call_module()` to call another module's action. A requirement can be limited to some desktops: `Requirement.binary("wl-paste", sessions=("wayland",), families=("kde", "wlroots"))`. `saturn/modules/clean_url/` is a small example.
+
+A keyboard shortcut is a setting of type `shortcut` (a GNOME accelerator such as `<Super><Shift>r`, empty for none), declared once in `saturn/shortcuts.py`: every module listed there gets the setting in its manifest, so it shows on the module's page, on **Raccourcis clavier**, and in exported profiles. On GNOME, `shortcuts.js` writes the value to the extension key of the same name and GNOME rebinds it at once; the extension also needs the key in its schema and a handler in `extension.js` (a test checks that the three agree). While the settings window listens for a new combination, it calls `org.saturn.Shell1.SuspendShortcuts(true)` so Saturn's own bindings do not catch the keys (released after 30 s at most).
 
 A new island page needs an entry in the island catalogue (`saturn/modules/island/catalog.py`), the extension (`island.js`, `core.js`) and the Qt interface (`IslandView.qml`, `backend.py`); a test checks that they agree.
 

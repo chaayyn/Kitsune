@@ -115,6 +115,11 @@ export class Core extends Signals.EventEmitter {
         return this.settings[id]?.[key];
     }
 
+    /** Réglages d'un module, même arrêté (raccourcis). */
+    readSettings(id) {
+        return this._client.getSettings(id);
+    }
+
     quick(actionId) {
         return (this.state('quick_actions').actions ?? []).find(action => action.id === actionId);
     }

@@ -24,11 +24,12 @@ from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication, QIcon, QIm
 from PySide6.QtQuick import QQuickWindow
 
 from saturn import paths
+from saturn import shortcuts as shortcut_table
 from saturn.ui import camera_view  # noqa: F401  (type QML)
 from saturn.ui import grabber
 from saturn.shell_extension import ShellWatch
 from saturn.ui.client import CallError, DaemonClient
-from saturn.ui.settings_nav import build_nav
+from saturn.ui.settings_nav import build_nav, fold
 from saturn.ui.models import ClipboardModel, ModuleListModel, NotesModel, SettingsModel, module_status
 
 log = logging.getLogger(__name__)
@@ -138,27 +139,6 @@ STATE_ACTIONS = {
     "timer": {"start", "pause", "resume", "add", "stop", "sw_toggle", "sw_lap", "sw_reset"},
 }
 
-#: Raccourcis de l'extension GNOME (schéma GSettings) et commandes équivalentes.
-SHORTCUTS = (
-    ("clipboard", "Historique du presse-papiers", "Super + Maj + V", "saturn --clipboard"),
-    ("paste-text", "Coller en texte brut", "Super + Alt + V", "saturn --paste-plain"),
-    ("command", "Barre de commande", "Super + Maj + K", "saturn --command"),
-    ("layout-grid", "Sélecteur de fenêtres", "Super + Maj + W", ""),
-    ("panel-left", "Moitié gauche, moitié droite", "Ctrl + Super + ← →", ""),
-    ("maximize", "Agrandir, centrer", "Ctrl + Super + ↑ ↓", ""),
-    ("layout", "Quarts", "Ctrl + Super + U I J K", ""),
-    ("layout", "Tiers", "Ctrl + Super + E R T", ""),
-    ("undo", "Remettre la fenêtre en place", "Ctrl + Super + Retour", ""),
-    ("note", "Bloc-notes", "Super + Maj + N", "saturn --scratchpad"),
-    ("pipette", "Pipette", "Super + Maj + C", "saturn --pick"),
-    ("crop", "Capturer une zone", "Super + Maj + S", "saturn --call capture.area"),
-    ("scan-text", "Copier le texte à l'écran", "Super + Maj + T", "saturn --call capture.text"),
-    ("speaker", "Sortie audio suivante", "Super + Maj + O", "saturn --call audio.next_output"),
-    ("island", "Îlot", "Super + Maj + I", "saturn --island"),
-    ("sparkles", "Mode nettoyage", "", "saturn --clean"),
-    ("radial", "Menu radial (GNOME)", "Super + Maj + A", ""),
-)
-
 
 class Backend(QObject):
     connectedChanged = Signal()
@@ -193,6 +173,7 @@ class Backend(QObject):
     islandRequested = Signal()
     islandPageRequested = Signal(str)
     pageChanged = Signal()
+    shortcutsChanged = Signal()
     notify = Signal(str, str)  # message, niveau ("error" ou "info")
     profilesChanged = Signal()
 
@@ -221,6 +202,9 @@ class Backend(QObject):
         self._colors: list[str] = []
         self._picking_from_panel = False
         self._grab: grabber.GrabSession | None = None
+        self._shortcut_values: dict[tuple[str, str], str] = {}
+        self._shortcut_conflicts: dict[tuple[str, str], list[str]] = {}
+        self._system_bindings: list[shortcut_table.Binding] | None = None
         self._picker_was_running = False
         self._quick: list[dict[str, Any]] = []
         self._quick_was_running = False
@@ -525,9 +509,94 @@ class Backend(QObject):
     def canGoForward(self) -> bool:
         return self._history_at < len(self._history) - 1
 
-    @Property("QVariantList", constant=True)
-    def shortcuts(self) -> list[dict[str, str]]:
-        return [dict(zip(("icon", "label", "keys", "command"), row, strict=True)) for row in SHORTCUTS]
+    # -- raccourcis clavier --------------------------------------------------------------
+
+    @Property("QVariantList", notify=shortcutsChanged)
+    def shortcuts(self) -> list[dict[str, Any]]:
+        """Tous les raccourcis de Saturn, groupés par fonction (page « Raccourcis clavier »)."""
+        rows = []
+        for item in shortcut_table.SHORTCUTS:
+            module = self._modules.module(item.module) or {}
+            if not module.get("available", False):
+                continue
+            value = self._shortcut_values.get((item.module, item.key), item.default)
+            rows.append({
+                "module": item.module, "key": item.key, "label": item.label,
+                "moduleName": module.get("name", item.module), "icon": module.get("icon", "command"),
+                "enabled": bool(module.get("isEnabled")), "value": value, "defaultValue": item.default,
+                "display": shortcut_table.display(value), "command": item.command,
+                "conflicts": self._shortcut_conflicts.get((item.module, item.key), []),
+            })
+        return rows
+
+    @Slot(str, result="QVariantList")
+    def shortcutConflicts(self, key: str) -> list[str]:
+        """Conflits d'un raccourci du module ouvert dans les Réglages."""
+        return self._shortcut_conflicts.get((self._current_id, key), [])
+
+    @Slot(str, result=str)
+    def shortcutCommand(self, key: str) -> str:
+        item = shortcut_table.find(self._current_id, key)
+        return item.command if item else ""
+
+    @Slot(str, result=str)
+    def foldText(self, text: str) -> str:
+        """Minuscules sans accents, pour les recherches en QML."""
+        return fold(text)
+
+    @Slot(str, result=str)
+    def shortcutDisplay(self, accel: str) -> str:
+        return shortcut_table.display(accel)
+
+    @Slot(int, int, result=str)
+    def shortcutFromKey(self, key: int, modifiers: int) -> str:
+        """« » : touche de modification seule (attendre) ; « ? » : touche inconnue ; « ! » : sans Super, Ctrl ni Alt."""
+        accel = shortcut_table.from_qt(key, modifiers)
+        if accel is None:
+            return ""
+        if not accel:
+            return "?"
+        return accel if shortcut_table.usable(accel) else "!"
+
+    @Slot(str, str, str)
+    def setShortcut(self, module_id: str, key: str, accel: str) -> None:
+        self.client.set_setting(module_id, key, "s", accel, None, self._report)
+
+    @Slot(str, str)
+    def resetShortcut(self, module_id: str, key: str) -> None:
+        self.client.reset_setting(module_id, key, None, self._report)
+
+    @Slot(bool)
+    def suspendShortcuts(self, on: bool) -> None:
+        """Pendant la saisie d'une combinaison, l'extension GNOME lâche les raccourcis de Saturn :
+        sinon la combinaison déclencherait la fonction au lieu d'arriver ici."""
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            bus.call("org.saturn.Shell", "/org/saturn/Shell", "org.saturn.Shell1", "SuspendShortcuts",
+                     GLib.Variant("(b)", (on,)), None, Gio.DBusCallFlags.NO_AUTO_START, 1000, None, None, None)
+        except GLib.Error:
+            pass  # pas d'extension (autre bureau) ou extension plus ancienne
+
+    @Slot()
+    def refreshShortcuts(self) -> None:
+        """Relit les valeurs, et les raccourcis de GNOME et des extensions (conflits)."""
+        if self.desktop == "gnome":
+            self._system_bindings = shortcut_table.system_bindings()
+        else:
+            self._system_bindings = []
+        modules = {item.module for item in shortcut_table.SHORTCUTS}
+        for module_id in modules:
+            def got(values: dict[str, Any], module_id: str = module_id) -> None:
+                for item in shortcut_table.for_module(module_id):
+                    if isinstance(values.get(item.key), str):
+                        self._shortcut_values[(module_id, item.key)] = values[item.key]
+                self._update_shortcut_conflicts()
+
+            self.client.get_settings(module_id, got, None)
+
+    def _update_shortcut_conflicts(self) -> None:
+        self._shortcut_conflicts = shortcut_table.conflicts(self._shortcut_values, self._system_bindings or [])
+        self.shortcutsChanged.emit()
 
     @Property(bool, constant=True)
     def hasLayerShell(self) -> bool:
@@ -560,6 +629,7 @@ class Backend(QObject):
             self.openPage(module_id)
         if self._shell_watch is not None:
             self._shell_watch.check()
+        self.refreshShortcuts()
         self.settingsRequested.emit(module_id)
 
     @Slot(str, result=str)
@@ -712,6 +782,8 @@ class Backend(QObject):
 
     def _show_page(self, page: str) -> None:
         self._page = page
+        if page == "app:shortcuts":
+            self.refreshShortcuts()
         if not page.startswith("app:"):
             self.selectModule(page)
         self.pageChanged.emit()
@@ -1253,6 +1325,7 @@ class Backend(QObject):
             self._start_timer.stop()
             self._set_starting(False)
             self.refresh()
+            self.refreshShortcuts()
             if self._current_id:
                 self._load_settings(self._current_id)
         else:
@@ -1263,6 +1336,9 @@ class Backend(QObject):
         self._modules.update(state)
 
     def _on_setting_changed(self, module_id: str, key: str, value: Any) -> None:
+        if shortcut_table.find(module_id, key) is not None and isinstance(value, str):
+            self._shortcut_values[(module_id, key)] = value
+            self._update_shortcut_conflicts()
         if module_id == self._current_id:
             self._settings.set_value(key, value)
         if module_id == "keep_awake":
@@ -1303,6 +1379,7 @@ class Backend(QObject):
 
     def _on_modules_changed(self, *_args: Any) -> None:
         self.currentModuleChanged.emit()
+        self.shortcutsChanged.emit()  # noms, disponibilité
         # Le module presse-papiers vient de démarrer (ou de s'arrêter) : on recharge la fenêtre.
         active = self.clipboardActive
         if active != self._clip_was_active:

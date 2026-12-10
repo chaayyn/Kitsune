@@ -59,11 +59,13 @@ def test_export_then_import_round_trip(env, monkeypatch: pytest.MonkeyPatch) -> 
         monkeypatch.setattr(manager, "set_enabled", set_enabled)
         manager.config.set_module_enabled("timer", False)
         manager.config.set_module_setting("clipboard_clear", "delay", 120)
+        manager.config.set_module_setting("recorder", "shortcut", "<Control><Alt>r")  # raccourci changé
         exported = profiles.export_settings(manager)
         data = json.loads(exported)
         assert data["format"] == "saturn-settings" and data["modules"]["timer"] == {"enabled": False}
         assert data["modules"]["clipboard_clear"]["settings"] == {"delay": 120}
         assert "settings" not in data["modules"]["island"]  # seulement ce qui a été modifié
+        assert data["modules"]["recorder"]["settings"] == {"shortcut": "<Control><Alt>r"}
 
         other = _manager(env)
         other.config = Config(env_path := manager.config.path.with_name("other.json"))
@@ -73,12 +75,13 @@ def test_export_then_import_round_trip(env, monkeypatch: pytest.MonkeyPatch) -> 
         data["modules"]["timer"]["settings"] = {}
         text = json.dumps(data)
         preview = await profiles.import_settings(other, text, apply=False)
-        assert preview["disable"] == ["Minuteur"] and preview["settings"] == 1
+        assert preview["disable"] == ["Minuteur"] and preview["settings"] == 2  # délai + raccourci
         assert other.is_enabled("timer")  # rien n'est appliqué pendant l'aperçu
         assert any("ghost" in s for s in preview["skipped"]) and any("unknown" in s for s in preview["skipped"])
         await profiles.import_settings(other, text, apply=True)
         assert not other.is_enabled("timer")
         assert other.settings("clipboard_clear")["delay"] == 120
+        assert other.settings("recorder")["shortcut"] == "<Control><Alt>r"
         assert env_path.exists()
 
         for bad in ("[]", "not json", json.dumps({"format": "saturn-settings", "version": 99, "modules": {}}),

@@ -106,6 +106,13 @@ class ModuleInfo:
             raise ValueError(f"Identifiant de module invalide : {self.id!r}")
         if self.entrypoint.count(":") != 1:
             raise ValueError(f"{self.id} : entrypoint attendu sous la forme 'module:Classe'")
+        # Les raccourcis clavier du module sont des réglages comme les autres (voir saturn.shortcuts).
+        from saturn import shortcuts  # noqa: PLC0415
+
+        present = {setting.key for setting in self.settings}
+        extra = tuple(s for s in shortcuts.settings_for(self.id) if s.key not in present)
+        if extra:
+            object.__setattr__(self, "settings", self.settings + extra)
         keys = [setting.key for setting in self.settings]
         if len(keys) != len(set(keys)):
             raise ValueError(f"{self.id} : clés de réglages en double")
@@ -128,6 +135,8 @@ class ModuleHost(Protocol):
     def is_running(self, module_id: str) -> bool: ...
 
     def set_setting(self, module_id: str, key: str, value: Any) -> Any: ...
+
+    def settings(self, module_id: str) -> dict[str, Any]: ...
 
     async def call_action(
         self, module_id: str, action: str, params: Mapping[str, Any]
@@ -198,6 +207,21 @@ class ModuleContext:
 
     def is_module_running(self, module_id: str) -> bool:
         return self._host is not None and self._host.is_running(module_id)
+
+    def shortcut_label(self, gkey: str) -> str:
+        """« Super + Maj + K » : la combinaison choisie pour ce raccourci (vide si aucune)."""
+        from saturn import shortcuts  # noqa: PLC0415
+
+        item = next((s for s in shortcuts.SHORTCUTS if s.gkey == gkey), None)
+        if item is None:
+            return ""
+        value = item.default
+        if self._host is not None:
+            try:
+                value = self._host.settings(item.module).get(item.key, item.default)
+            except Exception:  # noqa: BLE001 - module inconnu : la valeur par défaut
+                value = item.default
+        return shortcuts.display(value)
 
     async def call_module(
         self, module_id: str, action: str, params: Mapping[str, Any] | None = None

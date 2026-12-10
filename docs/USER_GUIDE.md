@@ -328,10 +328,26 @@ Nothing happens without confirmation, and anything that needs `sudo` opens in a 
 - The sidebar groups pages (**Essentiel**, **Utilitaires**, **Son**…) and can be collapsed. The search box finds pages and individual settings, ignoring accents.
 - **Fonctions** (Features) turns modules on and off, grouped by category, with a search field. A module that misses a dependency says which package to install, and **Commande** copies the matching `sudo apt install` command (Saturn never runs it).
 - **Îlot** (Island) is a visual editor for the island layout.
-- **Raccourcis clavier** (Keyboard shortcuts) lists Saturn's keyboard shortcuts.
+- **Raccourcis clavier** (Keyboard shortcuts) lists all of Saturn's keyboard shortcuts in one place, with a search field (see below).
 - Each feature has its own page, like the AI agents page below.
 
 <img src="screenshots/settings-ai-agents.png" width="560" alt="AI agents settings">
+
+### Keyboard shortcuts
+
+<p>
+  <img src="screenshots/settings-shortcuts.png" width="420" alt="Keyboard shortcuts page filtered on capture: Super+Maj+W for capture a window is flagged as already used by the window switcher">
+  <img src="screenshots/settings-shortcut-conflict.png" width="420" alt="Keep awake page with its shortcut row: Super+L is flagged as already used by GNOME to lock the screen">
+</p>
+
+Every feature that has a shortcut shows a **Raccourci** row on its page; **Raccourcis clavier** gathers them all, grouped by feature, with a search field (by name, feature, key or command).
+
+- **Click the combination**, then press the new one. `Esc` cancels, `Backspace` leaves no shortcut. A combination needs Super, Ctrl or Alt, so a plain letter never stops working in your apps. While you type it, Saturn's own shortcuts step aside so the keys reach the field.
+- **Effacer** (clear) removes the shortcut, **Par défaut** puts the default back.
+- **Conflicts**: Saturn checks the combination against its other shortcuts, GNOME's (window manager, shell, media keys, your custom shortcuts) and those of your other enabled extensions, and shows who already uses it in red. Nothing is changed for you: pick another combination or change the other one.
+- On GNOME the change applies at once, without logging out (it is copied to the extension's GSettings key, which GNOME follows). Changed shortcuts are saved with Saturn's settings and included in exported profiles.
+- Capture a window, capture the whole screen, record an area, keep awake and cleaning mode have a shortcut too, **empty at first** so they never take a combination you already use.
+- **Other desktops**: Saturn cannot register a global shortcut there. Each row shows the command to bind in the desktop's keyboard settings, with a **Copier** button.
 
 ### Starter profiles and backup
 

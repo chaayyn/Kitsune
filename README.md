@@ -97,7 +97,7 @@ Saturn tells you in its settings when a feature is missing something, and never 
 
 ## Keyboard shortcuts
 
-Defaults on GNOME, changeable in the extension's GSettings schema. Other desktops can bind the matching `saturn` command line options (see the [user guide](docs/USER_GUIDE.md#command-line)).
+Defaults on GNOME. Change any of them in **Réglages › Raccourcis clavier**, or on the page of the feature: click the combination and press a new one. The change applies at once, without logging out, and Saturn warns you when the combination is already taken by another Saturn shortcut, by GNOME or by another extension. Changed shortcuts are saved with your settings and go with exported profiles. Capture a window or the whole screen, record an area, keep awake and cleaning mode also have a shortcut, empty at first. Other desktops: Saturn cannot set a global shortcut there, so each page gives the `saturn` command to bind in the desktop's keyboard settings (see the [user guide](docs/USER_GUIDE.md#keyboard-shortcuts)).
 
 | Shortcut | Action |
 |---|---|

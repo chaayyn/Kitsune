@@ -65,7 +65,7 @@ Item {
             }
 
             Text {
-                visible: !row.isDefault
+                visible: !row.isDefault && row.type !== "shortcut"
                 text: "Rétablir"
                 color: resetHover.hovered ? Theme.accent : Theme.textMuted
                 font.family: Theme.displayFont
@@ -131,6 +131,19 @@ Item {
                     onClicked: Saturn.setSetting(row.key, modelData)
                 }
             }
+        }
+
+        // Raccourci clavier
+        ShortcutField {
+            visible: row.type === "shortcut"
+            Layout.fillWidth: true
+            value: row.type === "shortcut" ? row.value : ""
+            defaultValue: row.type === "shortcut" ? row.defaultValue : ""
+            // Saturn.shortcuts : relit les conflits quand un raccourci change.
+            conflicts: row.type === "shortcut" && Saturn.shortcuts ? Saturn.shortcutConflicts(row.key) : []
+            command: row.type === "shortcut" ? Saturn.shortcutCommand(row.key) : ""
+            onPicked: (accel) => Saturn.setSetting(row.key, accel)
+            onResetRequested: Saturn.resetSetting(row.key)
         }
 
         // Liste de textes

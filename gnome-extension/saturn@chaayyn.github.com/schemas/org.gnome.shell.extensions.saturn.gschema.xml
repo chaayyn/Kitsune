@@ -136,6 +136,31 @@
       <summary>Enregistrer l'image copiée</summary>
       <description>Enregistre l'image du presse-papiers en fichier PNG.</description>
     </key>
+    <key name="capture-window" type="as">
+      <default><![CDATA[[]]]></default>
+      <summary>Capturer une fenêtre</summary>
+      <description>Capture la fenêtre choisie. Aucun raccourci au départ. Réglé dans les Réglages de Saturn.</description>
+    </key>
+    <key name="capture-screen" type="as">
+      <default><![CDATA[[]]]></default>
+      <summary>Capturer tout l'écran</summary>
+      <description>Capture l'écran entier. Aucun raccourci au départ. Réglé dans les Réglages de Saturn.</description>
+    </key>
+    <key name="record-area" type="as">
+      <default><![CDATA[[]]]></default>
+      <summary>Enregistrer une zone</summary>
+      <description>Choisit une zone puis l'enregistre. Aucun raccourci au départ. Réglé dans les Réglages de Saturn.</description>
+    </key>
+    <key name="keep-awake" type="as">
+      <default><![CDATA[[]]]></default>
+      <summary>Rester éveillé</summary>
+      <description>Empêche la mise en veille, ou arrête. Aucun raccourci au départ. Réglé dans les Réglages de Saturn.</description>
+    </key>
+    <key name="cleaning" type="as">
+      <default><![CDATA[[]]]></default>
+      <summary>Mode nettoyage</summary>
+      <description>Bloque clavier et souris le temps de les nettoyer. Aucun raccourci au départ. Réglé dans les Réglages de Saturn.</description>
+    </key>
     <key name="guard-quit" type="as">
       <default><![CDATA[['<Control>q']]]></default>
       <summary>Raccourci protégé : quitter</summary>

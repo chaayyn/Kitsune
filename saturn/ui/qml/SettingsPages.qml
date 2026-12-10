@@ -291,26 +291,90 @@ ColumnLayout {
     }
 
     // -- Raccourcis clavier ---------------------------------------------------------------
+    property string shortcutQuery: ""
+    readonly property var shownShortcuts: {
+        if (page !== "app:shortcuts")
+            return []
+        const words = Saturn.foldText(shortcutQuery).split(/\s+/).filter(w => w.length > 0)
+        return Saturn.shortcuts.filter(s => {
+            const text = Saturn.foldText(s.label + " " + s.moduleName + " " + s.display + " " + s.command)
+            return words.every(w => text.includes(w))
+        })
+    }
     PageHeader {
         visible: pages.page === "app:shortcuts"
         title: "Raccourcis clavier"
         description: Saturn.desktop === "gnome"
-                     ? "Actifs partout sous GNOME, grâce à l'extension."
-                     : "À lier dans les réglages clavier de votre bureau, avec ces commandes."
+                     ? "Actifs partout sous GNOME, grâce à l'extension. Cliquez une combinaison pour en taper une autre : elle s'applique tout de suite."
+                     : "Saturn ne peut pas poser de raccourci global sur ce bureau : liez ces commandes dans ses réglages clavier."
+    }
+    TextInputField {
+        visible: pages.page === "app:shortcuts"
+        Layout.fillWidth: true
+        objectName: "shortcutSearch"
+        placeholderText: "Chercher un raccourci, une fonction, une touche…"
+        text: pages.shortcutQuery
+        onTextChanged: pages.shortcutQuery = text
     }
     Card {
-        visible: pages.page === "app:shortcuts"
+        visible: pages.page === "app:shortcuts" && pages.shownShortcuts.length > 0
         Repeater {
-            model: pages.page === "app:shortcuts" ? Saturn.shortcuts : []
-            delegate: InfoRow {
+            model: pages.shownShortcuts
+            delegate: Item {
+                id: shortcutRow
                 required property var modelData
                 required property int index
-                first: index === 0
-                icon: modelData.icon
-                label: modelData.label
-                value: Saturn.desktop === "gnome" && modelData.keys ? modelData.keys : modelData.command
+                readonly property bool newGroup: index === 0 || pages.shownShortcuts[index - 1].module !== modelData.module
+                Layout.fillWidth: true
+                implicitHeight: shortcutLayout.implicitHeight + 20
+
+                Rectangle { visible: shortcutRow.index > 0; x: 16; width: parent.width - 32; height: 1; color: Theme.border }
+                ColumnLayout {
+                    id: shortcutLayout
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.margins: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+                    RowLayout {
+                        visible: shortcutRow.newGroup
+                        spacing: 8
+                        Icon { name: shortcutRow.modelData.icon; size: 14; tint: Theme.textMuted }
+                        Text {
+                            text: shortcutRow.modelData.moduleName + (shortcutRow.modelData.enabled ? "" : " · désactivé")
+                            color: Theme.textMuted
+                            font.family: Theme.monoFont
+                            font.pixelSize: 10
+                            font.capitalization: Font.AllUppercase
+                            font.letterSpacing: 0.6
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: shortcutRow.modelData.label
+                        color: Theme.text
+                        font.family: Theme.displayFont
+                        font.pixelSize: 13
+                        font.variableAxes: ({ "wght": 500 })
+                        elide: Text.ElideRight
+                    }
+                    ShortcutField {
+                        Layout.fillWidth: true
+                        value: shortcutRow.modelData.value
+                        defaultValue: shortcutRow.modelData.defaultValue
+                        conflicts: shortcutRow.modelData.conflicts
+                        command: shortcutRow.modelData.command
+                        onPicked: (accel) => Saturn.setShortcut(shortcutRow.modelData.module, shortcutRow.modelData.key, accel)
+                        onResetRequested: Saturn.resetShortcut(shortcutRow.modelData.module, shortcutRow.modelData.key)
+                    }
+                }
             }
         }
+    }
+    Text {
+        visible: pages.page === "app:shortcuts" && pages.shownShortcuts.length === 0
+        text: "Aucun raccourci ne correspond."
+        color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 12
     }
 
     // -- À propos -------------------------------------------------------------------------

@@ -97,9 +97,8 @@ class IslandModule(Module):
             return False
         return not item.modules or any(self.ctx.is_module_running(module) for module in item.modules)
 
-    @staticmethod
-    def _describe(item: Item) -> dict[str, Any]:
+    def _describe(self, item: Item) -> dict[str, Any]:
         return {
             "id": item.id, "label": item.label, "icon": item.icon, "kind": item.kind, "target": item.target,
-            "places": sorted(item.places), "shortcut": item.shortcut,
+            "places": sorted(item.places), "shortcut": self.ctx.shortcut_label(item.shortcut),
         }

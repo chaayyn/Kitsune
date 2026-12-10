@@ -18,7 +18,7 @@ ColumnLayout {
     readonly property var panes: [
         { id: "layout", label: "Disposition", icon: "layout", keys: ["scale"] },
         { id: "content", label: "Contenu", icon: "sliders", keys: ["sliders", "media"] },
-        { id: "behavior", label: "Comportement", icon: "settings", keys: ["trigger"] }
+        { id: "behavior", label: "Comportement", icon: "settings", keys: ["trigger", "shortcut"] }
     ]
     property string pane: "layout"
     readonly property var currentPane: panes.find(p => p.id === pane)

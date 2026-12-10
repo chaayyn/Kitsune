@@ -17,6 +17,8 @@ class SettingType(StrEnum):
     STRING = "string"
     CHOICE = "choice"
     STRING_LIST = "string_list"
+    #: Combinaison de touches façon GNOME (« <Super><Shift>r ») ; vide = aucune.
+    SHORTCUT = "shortcut"
 
 
 #: Signature D-Bus de chaque type, utilisée pour sérialiser les valeurs.
@@ -27,6 +29,7 @@ DBUS_SIGNATURES: dict[SettingType, str] = {
     SettingType.STRING: "s",
     SettingType.CHOICE: "s",
     SettingType.STRING_LIST: "as",
+    SettingType.SHORTCUT: "s",
 }
 
 
@@ -106,6 +109,12 @@ class Setting:
                 ):
                     raise self._error(value, "une liste de textes")
                 return list(value)
+            case SettingType.SHORTCUT:
+                from saturn import shortcuts  # noqa: PLC0415 - shortcuts importe ce module
+
+                if not isinstance(value, str) or not shortcuts.is_valid(value) or not shortcuts.usable(value):
+                    raise self._error(value, "une combinaison avec Super, Ctrl ou Alt (« <Super><Shift>r »), ou rien")
+                return value
         raise AssertionError(f"Type de réglage non géré : {self.type}")  # pragma: no cover
 
     def describe(self) -> dict[str, Any]:
